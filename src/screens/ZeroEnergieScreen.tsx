@@ -9,12 +9,37 @@ import { useTheme } from '../hooks/useTheme';
 import { fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
 
+// Pool dédié Mode Zéro Énergie (carnet — 25 quêtes, plafond -1 bonbon maximum, jamais plus,
+// quel que soit le geste. Répartition : 9 bonifiées (repos actif), 8 neutres (geste minimal,
+// sans impact), 8 à -1 (le plafond maximal de ce pool). "Prendre son traitement"/"Se brosser
+// les dents" sont coûtés à -1 malgré leur apparente banalité : ils demandent une charge mentale
+// réelle (se souvenir, s'organiser, initier le geste) précisément le jour où c'est le plus dur.
 const SURVIVAL_QUESTS = [
-  { id: 1, icon: '💧', name: "Boire une gorgée d'eau", desc: 'Même si tu es dans ton lit, une gorgée suffit.' },
-  { id: 2, icon: '🥨', name: 'Manger un truc rapide', desc: 'Directement dans la boîte, sans cuisiner ni vaisselle.' },
-  { id: 3, icon: '🧻', name: 'Toilette de chat', desc: "Une lingette sur le visage ou un peu d'eau fraîche." },
-  { id: 4, icon: '☁️', name: 'Regarder le plafond', desc: "S'autoriser à ne absolument rien faire. Sans culpabiliser." },
-  { id: 5, icon: '🛏️', name: 'Changer de position', desc: "Si tu es couché·e, tourne-toi de l'autre côté pour soulager ton dos." },
+  { id: 1,  icon: '🛌', name: 'Rester allongée, sans rien faire d\'autre',            value: 1 },
+  { id: 2,  icon: '🌫️', name: 'Se laisser exister sans objectif',                    value: 1 },
+  { id: 3,  icon: '😴', name: 'Faire une sieste',                                     value: 2 },
+  { id: 4,  icon: '♨️', name: 'S\'allonger avec une bouillotte',                      value: 1 },
+  { id: 5,  icon: '🧸', name: 'Câliner une peluche ou un animal',                     value: 1 },
+  { id: 6,  icon: '🌸', name: 'Regarder quelque chose de doux',                       value: 1 },
+  { id: 7,  icon: '🎵', name: 'Écouter une berceuse ou musique très douce',           value: 1 },
+  { id: 8,  icon: '🎮', name: 'Jouer à un jeu réconfortant',                          value: 1 },
+  { id: 9,  icon: '⏸️', name: 'Faire une pause',                                      value: 1 },
+  { id: 10, icon: '🌧️', name: 'Écouter un son apaisant (pluie, playlist)',           value: 0 },
+  { id: 11, icon: '🖼️', name: 'Regarder une photo qui rassure',                      value: 0 },
+  { id: 12, icon: '🧣', name: 'Se couvrir d\'une couverture',                         value: 0 },
+  { id: 13, icon: '🥪', name: 'Manger quelque chose déjà prêt',                       value: 0 },
+  { id: 14, icon: '🛏️', name: 'Changer de position dans le lit',                     value: 0 },
+  { id: 15, icon: '📱', name: 'Traîner sur internet',                                 value: 0 },
+  { id: 16, icon: '🧺', name: 'Jeter un mouchoir/déchet à portée de main',            value: 0 },
+  { id: 17, icon: '🧻', name: 'Lingette pour le visage',                              value: 0 },
+  { id: 18, icon: '🪟', name: 'Ouvrir les rideaux ou une fenêtre',                     value: -1 },
+  { id: 19, icon: '🧎', name: 'S\'asseoir dans le lit quelques instants',              value: -1 },
+  { id: 20, icon: '🐈', name: 'Toilette de chat (visage, aisselles)',                  value: -1 },
+  { id: 21, icon: '🤝', name: 'Demander de l\'aide à quelqu\'un',                      value: -1 },
+  { id: 22, icon: '💊', name: 'Prendre son traitement habituel',                       value: -1 },
+  { id: 23, icon: '🪥', name: 'Se brosser les dents',                                  value: -1 },
+  { id: 24, icon: '💧', name: 'Prendre une bouteille d\'eau à côté du lit',            value: -1 },
+  { id: 25, icon: '🐾', name: 'Nourrir ses animaux',                                   value: -1 },
 ];
 
 export function ZeroEnergieScreen() {
@@ -34,15 +59,28 @@ export function ZeroEnergieScreen() {
 
   const exitZeroEnergie = () => {
     toggleStoreFlag('zeroEnergieMode');
-    // Ajoute 15% de la capacité max à la réserve actuelle (restoreBonbons plafonne déjà à bonbonsMax).
-    restoreBonbons(Math.round(bonbonsMax * 0.15));
+    // Sortie à 20% de la capacité max (carnet) — restoreBonbons plafonne déjà à bonbonsMax.
+    restoreBonbons(Math.round(bonbonsMax * 0.2));
     // navigation.goBack() peut renvoyer vers n'importe quel onglet visité avant (historique des tabs) —
     // on veut toujours revenir sur Quête, d'où on vient systématiquement ici.
     (navigation as any).navigate('Quête');
   };
 
+  // Applique l'effet bonbon de la quête (borné à -1 côté carnet, jamais plus) — symétrique à
+  // l'annulation, sur le même principe que handleDone/handleUndo du Panier du jour.
   const toggleQuest = (id: number) => {
-    setDone(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    const q = SURVIVAL_QUESTS.find(x => x.id === id);
+    if (!q) return;
+    const isDone = done.includes(id);
+    if (isDone) {
+      setDone(prev => prev.filter(x => x !== id));
+      if (q.value > 0) consumeBonbons(q.value);
+      else if (q.value < 0) restoreBonbons(-q.value);
+    } else {
+      setDone(prev => [...prev, id]);
+      if (q.value > 0) restoreBonbons(q.value);
+      else if (q.value < 0) consumeBonbons(-q.value);
+    }
   };
 
   // Alimente la réserve commune du Jardin (Accueil) — même barème que le Panier du jour.
@@ -116,7 +154,9 @@ export function ZeroEnergieScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[s.qName, { fontFamily: th.bodyBold, fontSize: th.fs(14) }, isDone && s.qNameDone]}>{q.icon} {q.name}</Text>
-                  <Text style={[s.qDesc, { fontFamily: th.body, fontSize: th.fs(12) }]}>{q.desc}</Text>
+                  <Text style={[s.qDesc, { fontFamily: th.body, fontSize: th.fs(12) }]}>
+                    {q.value > 0 ? `+${q.value}⭐` : q.value < 0 ? `${q.value}⭐` : 'neutre'}
+                  </Text>
                 </View>
               </TouchableOpacity>
             );

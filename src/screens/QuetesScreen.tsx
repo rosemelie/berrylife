@@ -240,6 +240,14 @@ export function QuetesScreen() {
     const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
     setBonbons(bonbonsDebut, tailleBocal);
 
+    // Bonbonnière entre 0 et 1 dès le matin (ex. chip "exténué·e", mauvaise récupération) — même
+    // seuil de déclenchement automatique que pendant la journée (carnet, seuil 0-1 bonbon).
+    if (bonbonsDebut <= 1) {
+      if (!zeroEnergieMode) toggle('zeroEnergieMode');
+      nav.navigate('ZeroEnergie');
+      return;
+    }
+
     // Pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS, p.29) — bridging non
     // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas tailleBocal
     // du jour : diviser par un bocal déjà rétréci par des chips négatifs faisait remonter les
@@ -274,10 +282,11 @@ export function QuetesScreen() {
     } else {
       const cost = getCost(q);
       consumeBonbons(cost);
-      // Un coût qui dépasserait la réserve bascule en Mode Zéro Énergie plutôt que d'afficher une dette —
-      // le panier du jour (dont les quêtes ajoutées par l'utilisateur) n'est jamais touché. On y renavigue
-      // à chaque dépassement, même si le mode était déjà actif (l'utilisateur a pu changer d'onglet entre-temps).
-      if (bonbonsCurrent - cost <= 0) {
+      // Un coût qui ramène la réserve à 0-1 bonbon bascule en Mode Zéro Énergie (seuil carnet)
+      // plutôt que d'afficher une dette — le panier du jour (dont les quêtes ajoutées par
+      // l'utilisateur) n'est jamais touché. On y renavigue à chaque déclenchement, même si le
+      // mode était déjà actif (l'utilisateur a pu changer d'onglet entre-temps).
+      if (bonbonsCurrent - cost <= 1) {
         if (!zeroEnergieMode) toggle('zeroEnergieMode');
         nav.navigate('ZeroEnergie');
       }
