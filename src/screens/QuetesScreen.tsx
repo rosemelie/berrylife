@@ -370,11 +370,21 @@ export function QuetesScreen() {
   // ── ÉTAPE 2 : COMPOSITION DU PANIER (4 catégories + chips spéciaux) ─────────
   if (phase === 'chips') {
     const CATEGORY_ORDER: ChipCategory[] = ['corps', 'mental', 'emotionnel', 'contexte'];
+    // Contraste WCAG vérifié pour chaque paire texte/fond (voir audit) — corps utilise une nuance
+    // plus foncée de raspberry (palette.magenta[2], déjà utilisée ailleurs dans l'app comme
+    // "subColor") plutôt que la nuance principale, trop claire pour du texte blanc à cette taille.
     const CATEGORY_COLOR: Record<ChipCategory, string> = {
-      corps: colors.raspberry,
+      corps: '#A72A8E',
       mental: colors.blueberry,
       emotionnel: colors.strawberryMilkshake,
       contexte: colors.bananaSplit,
+    };
+    // Fonds pastel clairs (émotionnel, contexte) → texte foncé ; fonds saturés/foncés → texte clair.
+    const CATEGORY_TEXT: Record<ChipCategory, string> = {
+      corps: '#FEEEFC',
+      mental: '#FEEEFC',
+      emotionnel: colors.chocolateKisses,
+      contexte: colors.chocolateKisses,
     };
 
     const renderRegularChip = (chip: (typeof REGULAR_CHIPS)[number]) => {
@@ -386,7 +396,7 @@ export function QuetesScreen() {
           activeOpacity={0.8}
           style={[s.ingredientChip, selected ? s.ingredientChipSoldOut : { backgroundColor: CATEGORY_COLOR[chip.category] }]}
         >
-          <Text style={[s.ingredientChipTxt, { color: '#FEEEFC' }, selected && s.ingredientChipTxtSoldOut]}>{chip.label}</Text>
+          <Text style={[s.ingredientChipTxt, { color: CATEGORY_TEXT[chip.category] }, selected && s.ingredientChipTxtSoldOut]}>{chip.label}</Text>
           {selected && (
             <View style={s.soldOutStamp}>
               <Text style={s.soldOutStampTxt}>ajouté</Text>
@@ -833,9 +843,13 @@ const s = StyleSheet.create({
   zeroHintTxt: { fontSize: 10, color: '#83216F', lineHeight: 15 },
 
   gentleHint: { backgroundColor: 'rgba(215,0,7,0.08)', borderRadius: 12, padding: 10, marginBottom: 14 },
-  gentleHintTxt: { fontSize: 11, color: colors.cerise, fontWeight: '600', textAlign: 'center' },
+  // '#750004' (palette.rouge[1], plus foncé) plutôt que colors.cerise : 3.60:1 sur ce fond
+  // rosé très clair — sous le seuil AA 4.5:1 pour du texte de cette taille.
+  gentleHintTxt: { fontSize: 11, color: '#750004', fontWeight: '600', textAlign: 'center' },
 
-  mixerPayBtn: { backgroundColor: colors.raspberry, borderRadius: 26, paddingVertical: 14, alignItems: 'center', shadowColor: colors.raspberry, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
+  // '#A72A8E' (palette.magenta[2]) plutôt que colors.raspberry : le texte blanc n'atteint que
+  // 4.02:1 sur la nuance principale, sous le seuil AA 4.5:1 (voir audit contraste Panier du jour).
+  mixerPayBtn: { backgroundColor: '#A72A8E', borderRadius: 26, paddingVertical: 14, alignItems: 'center', shadowColor: colors.raspberry, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
   mixerPayBtnTxt: { color: '#FEEEFC', fontFamily: 'Quicksand_700Bold', fontSize: 14 },
 
   // Composition du panier (ingrédients)
@@ -846,18 +860,23 @@ const s = StyleSheet.create({
   basketBox: { backgroundColor: 'rgba(204,232,183,0.45)', borderRadius: 22, borderWidth: 2, borderColor: colors.melonBlanc, padding: 16, marginBottom: 16 },
   basketBoxTitle: { fontSize: 16, fontWeight: '700', color: colors.chocolateKisses, marginBottom: 14 },
   basketRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
-  basketEmptyTxt: { fontSize: 12, color: '#77C23D', fontStyle: 'italic' },
+  // chocolateKisses plutôt que #77C23D (vert) : 1.66:1 sur le fond de la basketBox — sous le seuil.
+  basketEmptyTxt: { fontSize: 12, color: colors.chocolateKisses, fontStyle: 'italic' },
   ingredientSectionTitle: { fontSize: 13, fontWeight: '700', color: colors.chocolateKisses, marginTop: 6, marginBottom: 10 },
   ingredientRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
   ingredientChip: { width: 68, height: 68, borderRadius: 10, padding: 4, alignItems: 'center', justifyContent: 'center', gap: 2 },
   ingredientChipTxt: { fontSize: 9, fontWeight: '700', textAlign: 'center', lineHeight: 11 },
   ingredientChipSoldOut: { backgroundColor: 'transparent', borderWidth: 2, borderColor: '#8FCD60', borderStyle: 'dashed' },
-  ingredientChipTxtSoldOut: { color: '#8FCD60' },
+  // chocolateKisses plutôt que #8FCD60 (vert) : sur le fond pêche du Panier du jour, ce vert clair
+  // ne fait que 1.45:1 — illisible (voir audit contraste). La bordure pointillée reste verte,
+  // c'est un repère décoratif, pas le texte porteur d'information.
+  ingredientChipTxtSoldOut: { color: colors.chocolateKisses },
   soldOutStamp: { position: 'absolute', top: -6, right: -10, backgroundColor: colors.cerise, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: '-12deg' }] },
   soldOutStampTxt: { color: '#FEEEFC', fontSize: 8, fontWeight: '700' },
 
   sleepOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 14, borderWidth: 2, borderColor: 'transparent', paddingVertical: 14, paddingHorizontal: 16 },
-  sleepOptionActive: { backgroundColor: colors.raspberry, borderColor: colors.chocolateKisses },
+  // '#A72A8E' plutôt que colors.raspberry — même raison que mixerPayBtn (voir plus bas).
+  sleepOptionActive: { backgroundColor: '#A72A8E', borderColor: colors.chocolateKisses },
   sleepOptionTxt: { fontSize: 14, fontWeight: '700', color: colors.chocolateKisses },
   sleepOptionTxtActive: { color: '#FEEEFC' },
 
