@@ -1,0 +1,506 @@
+import { create } from 'zustand';
+
+export interface JournalEntry {
+  date: string; // 'YYYY-MM-DD'
+  note: string;
+  mood: number; // 1-5
+  emotions: string[]; // mots de la roue
+  questsDone: number;
+}
+import { persist, createJSONStorage } from 'zustand/middleware';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
+import { computeDailyBocal } from '../data/chips';
+
+export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
+
+export type AppLanguage = 'fr' | 'en' | 'es';
+
+export type BonbonVocabulary = 'bonbons' | 'etoiles';
+
+// Priorité d'action (feuille de route p.28) — ordre officiel neutre → urgente.
+export type Priority = 'neutre' | 'faible' | 'modere' | 'importante' | 'urgente';
+
+// Une plante plantée sur un des 8 emplacements de la serre — sa progression suit
+// sa propre énergie (voir data/gardenPlants.ts), jamais un total global.
+export interface JardinPlantInstance {
+  plotId: number;
+  speciesId: string;
+  energy: number;
+  plantedAt: number;
+}
+
+interface BerryState {
+  userName: string;
+  companion: CompanionKey;
+  appLanguage: AppLanguage; // stocké seulement pour l'instant — aucune traduction branchée dessus, réglable depuis l'icône langue de l'écran de chargement
+  hasCompletedAuth: boolean;
+  authEmail: string; // vide = compte invité, aucune synchronisation
+  wantsAccount: boolean; // true si "Créer un compte" choisi à l'écran d'entrée (vs "Passer")
+  restrictedMode: boolean; // 13-14 ans : IA libre et fonctionnalités sociales désactivées
+  hasProfileSetup: boolean;
+  hasSeenAdaptationSuggestions: boolean;
+  hasOnboarded: boolean;
+  avoidWords: string[]; // mots/expressions que le compagnon IA évite d'employer
+  userDob: string;
+  userGender: string;
+  userPronouns: string;
+  userNeurodivergences: string[];
+  customDateEnabled: boolean; // toggle "sur mesure" (création de compte, page 3)
+  customDate: string; // date associée au mode "sur mesure"
+
+  bonbonVocabulary: BonbonVocabulary; // choisi à la création de profil, modifiable ensuite dans Paramètres
+  bonbonsReference: number; // taille de base choisie dans Paramètres — le "référence" de la formule
+  bonbonsMax: number; // taille_bocal_aujourdhui — recalculée chaque jour à partir de bonbonsReference + Σ(effets)
+  bonbonsCurrent: number;
+  bonbonResetHour: number; // heure locale (0-8) à laquelle la bonbonnière se recharge chaque jour
+  lastBonbonRefillDate: string; // 'YYYY-MM-DD' effectif du dernier remplissage
+  defiModeActive: boolean; // activé par le chip spécial "rayonnant·e" (activate_mode_defi) — Mode Défi lui-même pas encore implémenté
+
+  // Paramètres
+  darkMode: boolean;
+  overstimulatedMode: boolean;
+  dyslexiaFont: boolean;
+  letterSpacing: boolean;
+  textSize: 'S' | 'M' | 'L' | 'XL';
+  alertAt75: boolean;
+  hideIfLow: boolean;
+  morningQuiz: boolean;
+  notifMatin: boolean;
+  notifSoir: boolean;
+  reduceAnimations: boolean;
+  hapticFeedback: boolean;
+  tracksPeriods: boolean;
+  separateGaugesEnabled: boolean;
+
+  // Jauges séparées physique / douleur — check-in du jour, échelle 0-10.
+  // La jauge "mentale" n'est pas un état distinct : c'est la bonbonnière elle-même
+  // (bonbonsCurrent/bonbonsMax), affichée sous une autre forme dans ce mode.
+  energyPhysical: number;
+  energyPain: number;
+
+  // Mode Règles
+  reglesModeActive: boolean;
+  reglesDayNum: number;
+
+  // Mode Zéro Énergie
+  zeroEnergieMode: boolean;
+
+  // Mode Malade
+  sickModeActive: boolean;
+
+  // Jardin — chaque plante a sa propre progression (voir JardinPlantInstance) ;
+  // les quêtes alimentent une réserve commune plutôt que de faire pousser tout
+  // le jardin en même temps.
+  totalQuestsCompleted: number;
+  growthPool: number; // points de croissance en réserve, alimentés par les quêtes
+  totalHarvests: number; // nombre total de récoltes — base du niveau/paliers du jardin
+  plantedInstances: JardinPlantInstance[]; // une par emplacement occupé
+  gardenName: string; // nom affiché sur le badge "jardin de ..." — vide = utilise userName
+  gardenEffectsEnabled: boolean; // petites animations coccinelle / high-five / arrosage
+  lastCompanionChangeDate: string; // 'YYYY-MM-DD' du dernier changement de compagnon
+  journalEntries: JournalEntry[];
+
+  // Suivi de cycle & contraception (écran dédié depuis le Journal)
+  cycleDays: Record<string, 'rules' | 'fertile' | 'luteal'>; // clé 'YYYY-M-D'
+  contraceptionDates: string[]; // dates 'YYYY-MM-DD' où la prise a été cochée
+
+  // Transition & genre (écran dédié depuis le Journal)
+  transitionEntries: { date: string; note: string }[]; // jalons / notes libres, plus récent en premier
+  hrtLogs: { date: string; medication: string; dose: string }[]; // suivi HRT, plus récent en premier
+  genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
+
+  // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority }[];
+  todayDoneIds: number[];
+  todaySkippedIds: number[];
+  todayScore: number;
+  // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
+  // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
+  scoreHistory: { date: string; score: number }[];
+
+  // Actions
+  setUserName: (name: string) => void;
+  setGardenName: (name: string) => void;
+  setCompanion: (c: CompanionKey) => void;
+  setAppLanguage: (lang: AppLanguage) => void;
+  setHasCompletedAuth: (v: boolean) => void;
+  setAuthEmail: (email: string) => void;
+  setWantsAccount: (v: boolean) => void;
+  setRestrictedMode: (v: boolean) => void;
+  setHasProfileSetup: (v: boolean) => void;
+  setHasSeenAdaptationSuggestions: (v: boolean) => void;
+  setCustomDateEnabled: (v: boolean) => void;
+  setCustomDate: (date: string) => void;
+  addAvoidWord: (word: string) => void;
+  removeAvoidWord: (word: string) => void;
+  setHasOnboarded: (v: boolean) => void;
+  setUserDob: (dob: string) => void;
+  setUserGender: (gender: string) => void;
+  setUserPronouns: (pronouns: string) => void;
+  setUserNeurodivergences: (list: string[]) => void;
+  setBonbonVocabulary: (v: BonbonVocabulary) => void;
+  setBonbons: (current: number, max?: number) => void;
+  setBonbonsReference: (value: number) => void;
+  consumeBonbons: (amount: number) => void;
+  restoreBonbons: (amount: number) => void;
+  setBonbonResetHour: (hour: number) => void;
+  // Formule de la bonbonnière (carnet p.34) : taille_bocal_aujourdhui = référence + Σ(effets),
+  // plafonnée 30-180% ; bonbons_debut_journee = min(bonbons_hier_soir × mult_sommeil, taille_bocal_aujourdhui).
+  // effectsBocal = Σ(effets.bocal) des chips normaux + spéciaux cochés (calculé par l'appelant, cf. data/chips.ts).
+  // override force_minimum/force_maximum vient des chips spéciaux "exténué·e"/"rayonnant·e".
+  applyDailyBocal: (effectsBocal: number, sleepMultiplier: number, override?: 'force_minimum' | 'force_maximum') => void;
+  toggleDarkMode: () => void;
+  toggleOverstimulated: () => void;
+  toggleDyslexia: () => void;
+  setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
+  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive') => void;
+  setReglesDayNum: (n: number) => void;
+  addQuestCompleted: (count?: number) => void;
+  setEnergyGauge: (key: 'energyPhysical' | 'energyPain', value: number) => void;
+  // Recharge les bonbons au début d'une nouvelle journée
+  newDayRefill: () => void;
+  addGrowthPoints: (amount: number) => void;
+  plantSeed: (plotId: number, speciesId: string) => void;
+  waterPlant: (plotId: number) => boolean;
+  harvestPlant: (plotId: number) => boolean;
+  canChangeCompanion: () => boolean;
+  addJournalEntry: (entry: Omit<JournalEntry, 'date'>) => void;
+  updateTodayNote: (note: string) => void;
+  toggleTodayEmotion: (id: string) => void;
+
+  toggleCycleDay: (key: string) => void;
+  toggleContraceptionToday: () => void;
+  addTransitionEntry: (note: string) => void;
+  addHrtLog: (medication: string, dose: string) => void;
+  addGenderCheckin: (value: number) => void;
+
+  setTodayBasket: (basket: BerryState['todayBasket'], score: number) => void;
+  recordDailyScore: (date: string, score: number) => void;
+  getAverageScore: () => number;
+  markTodayQuestDone: (id: number) => void;
+  unmarkTodayQuestDone: (id: number) => void;
+  markTodayQuestSkipped: (id: number) => void;
+  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority }) => void;
+  removeQuestFromBasket: (id: number) => void;
+  updateQuestCost: (id: number, cost: number) => void;
+  updateQuestLabel: (id: number, label: string) => void;
+  updateQuestPriority: (id: number, priority: Priority) => void;
+}
+
+const today = () => new Date().toISOString().split('T')[0];
+
+// Date locale (YYYY-MM-DD) décalée par l'heure de réinitialisation de la bonbonnière —
+// avant resetHour, on est encore "hier" (ex: à 2h avec resetHour=4, la journée n'a pas tourné).
+const effectiveDateStr = (resetHour: number) => {
+  const d = new Date();
+  if (d.getHours() < resetHour) d.setDate(d.getDate() - 1);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+export const useStore = create<BerryState>()(
+  persist(
+    (set, get) => ({
+      userName: 'toi',
+      companion: 'cherry',
+      appLanguage: 'fr',
+      hasCompletedAuth: false,
+      authEmail: '',
+      wantsAccount: false,
+      restrictedMode: false,
+      hasProfileSetup: false,
+      hasSeenAdaptationSuggestions: false,
+      hasOnboarded: false,
+      avoidWords: [],
+      userDob: '',
+      userGender: '',
+      userPronouns: 'iel',
+      userNeurodivergences: [],
+      customDateEnabled: false,
+      customDate: '',
+
+      bonbonVocabulary: 'bonbons',
+      bonbonsReference: 10,
+      bonbonsMax: 10,
+      bonbonsCurrent: 10,
+      bonbonResetHour: 0,
+      lastBonbonRefillDate: '',
+      defiModeActive: false,
+
+      darkMode: false,
+      overstimulatedMode: false,
+      dyslexiaFont: false,
+      letterSpacing: false,
+      textSize: 'M',
+      alertAt75: true,
+      hideIfLow: true,
+      morningQuiz: true,
+      notifMatin: true,
+      notifSoir: false,
+      reduceAnimations: false,
+      hapticFeedback: true,
+      tracksPeriods: false,
+      separateGaugesEnabled: false,
+      energyPhysical: 6,
+      energyPain: 0,
+
+      reglesModeActive: false,
+      reglesDayNum: 1,
+      zeroEnergieMode: false,
+      sickModeActive: false,
+
+      totalQuestsCompleted: 0,
+      growthPool: 0,
+      totalHarvests: 0,
+      plantedInstances: [],
+      gardenName: '',
+      gardenEffectsEnabled: true,
+      lastCompanionChangeDate: '',
+      journalEntries: [],
+
+      cycleDays: {},
+      contraceptionDates: [],
+      transitionEntries: [],
+      hrtLogs: [],
+      genderCheckins: [],
+
+      todayBasket: [],
+      scoreHistory: [],
+      todayDoneIds: [],
+      todaySkippedIds: [],
+      todayScore: 0,
+
+      setUserName: (name) => set({ userName: name }),
+      setGardenName: (name) => set({ gardenName: name }),
+      setAppLanguage: (appLanguage) => set({ appLanguage }),
+      setHasCompletedAuth: (hasCompletedAuth) => set({ hasCompletedAuth }),
+      setAuthEmail: (authEmail) => set({ authEmail }),
+      setWantsAccount: (wantsAccount) => set({ wantsAccount }),
+      setRestrictedMode: (restrictedMode) => set({ restrictedMode }),
+      setHasProfileSetup: (hasProfileSetup) => set({ hasProfileSetup }),
+      setHasSeenAdaptationSuggestions: (hasSeenAdaptationSuggestions) => set({ hasSeenAdaptationSuggestions }),
+      setCustomDateEnabled: (customDateEnabled) => set({ customDateEnabled }),
+      setCustomDate: (customDate) => set({ customDate }),
+      addAvoidWord: (word) => set((s) => {
+        const trimmed = word.trim();
+        if (!trimmed || s.avoidWords.some(w => w.toLowerCase() === trimmed.toLowerCase())) return s;
+        return { avoidWords: [...s.avoidWords, trimmed].slice(0, 30) };
+      }),
+      removeAvoidWord: (word) => set((s) => ({ avoidWords: s.avoidWords.filter(w => w !== word) })),
+      setHasOnboarded: (hasOnboarded) => set({ hasOnboarded }),
+      setUserDob: (userDob) => set({ userDob }),
+      setUserGender: (userGender) => set({ userGender }),
+      setUserPronouns: (userPronouns) => set({ userPronouns }),
+      setUserNeurodivergences: (userNeurodivergences) => set({ userNeurodivergences }),
+      setBonbonVocabulary: (bonbonVocabulary) => set({ bonbonVocabulary }),
+      setBonbons: (bonbonsCurrent, bonbonsMax) =>
+        set((s) => ({ bonbonsCurrent, bonbonsMax: bonbonsMax ?? s.bonbonsMax })),
+      setBonbonsReference: (value) =>
+        set((s) => {
+          const bonbonsReference = Math.max(1, Math.round(value));
+          // Tant que le panier du jour n'a pas encore recalculé taille_bocal_aujourdhui (nouvelle
+          // référence choisie en cours de journée), on garde bonbonsMax aligné sur la référence.
+          return { bonbonsReference, bonbonsMax: bonbonsReference, bonbonsCurrent: Math.min(s.bonbonsCurrent, bonbonsReference) };
+        }),
+      setBonbonResetHour: (hour) => set({ bonbonResetHour: Math.max(0, Math.min(8, Math.round(hour))) }),
+      // Ne descend jamais sous 0 — un dépassement bascule plutôt en Mode Zéro Énergie (QuetesScreen).
+      consumeBonbons: (amount) =>
+        set((s) => ({ bonbonsCurrent: Math.max(0, s.bonbonsCurrent - amount) })),
+      restoreBonbons: (amount) =>
+        set((s) => ({ bonbonsCurrent: Math.min(s.bonbonsMax, s.bonbonsCurrent + amount) })),
+      toggleDarkMode: () => set((s) => ({ darkMode: !s.darkMode })),
+      toggleOverstimulated: () => set((s) => ({ overstimulatedMode: !s.overstimulatedMode })),
+      toggleDyslexia: () => set((s) => ({ dyslexiaFont: !s.dyslexiaFont })),
+      setTextSize: (textSize) => set({ textSize }),
+      toggle: (key) => set((s) => ({ [key]: !s[key as keyof BerryState] })),
+      setReglesDayNum: (reglesDayNum) => set({ reglesDayNum }),
+      setEnergyGauge: (key, value) => set({ [key]: Math.max(0, Math.min(10, value)) }),
+      addQuestCompleted: (count = 1) =>
+        set((s) => ({ totalQuestsCompleted: s.totalQuestsCompleted + count })),
+
+      addGrowthPoints: (amount) =>
+        set((s) => ({ growthPool: Math.max(0, s.growthPool + amount) })),
+
+      plantSeed: (plotId, speciesId) =>
+        set((s) => {
+          if (s.plantedInstances.some(i => i.plotId === plotId)) return s;
+          return { plantedInstances: [...s.plantedInstances, { plotId, speciesId, energy: 0, plantedAt: Date.now() }] };
+        }),
+
+      // Consomme la réserve commune et ajoute de l'énergie à CETTE plante précisément —
+      // jamais aux autres en même temps. Renvoie false si le plot est vide ou la réserve à sec.
+      waterPlant: (plotId) => {
+        const s = get();
+        const instance = s.plantedInstances.find(i => i.plotId === plotId);
+        if (!instance || s.growthPool <= 0) return false;
+        const amount = Math.min(WATER_COST, s.growthPool);
+        set({
+          growthPool: s.growthPool - amount,
+          plantedInstances: s.plantedInstances.map(i => i.plotId === plotId ? { ...i, energy: i.energy + amount } : i),
+        });
+        return true;
+      },
+
+      // Ne récolte que si la plante a atteint le stade final (Verger) ; vide le plot
+      // et incrémente totalHarvests, qui pilote désormais le niveau/paliers du jardin.
+      harvestPlant: (plotId) => {
+        const s = get();
+        const instance = s.plantedInstances.find(i => i.plotId === plotId);
+        if (!instance) return false;
+        if (getInstanceStage(findSpecies(instance.speciesId), instance.energy) < 4) return false;
+        set({
+          totalHarvests: s.totalHarvests + 1,
+          plantedInstances: s.plantedInstances.filter(i => i.plotId !== plotId),
+        });
+        return true;
+      },
+
+      canChangeCompanion: () => {
+        const s = get();
+        return s.lastCompanionChangeDate !== today();
+      },
+
+      setCompanion: (companion) => {
+        set({ companion, lastCompanionChangeDate: today() });
+      },
+
+      addJournalEntry: (entry) => set((s) => {
+        const todayStr = today();
+        const existing = s.journalEntries.findIndex(e => e.date === todayStr);
+        const newEntry = { ...entry, date: todayStr };
+        if (existing >= 0) {
+          const updated = [...s.journalEntries];
+          updated[existing] = newEntry;
+          return { journalEntries: updated };
+        }
+        return { journalEntries: [newEntry, ...s.journalEntries].slice(0, 90) };
+      }),
+
+      updateTodayNote: (note) => set((s) => {
+        const todayStr = today();
+        const existing = s.journalEntries.findIndex(e => e.date === todayStr);
+        if (existing >= 0) {
+          const updated = [...s.journalEntries];
+          updated[existing] = { ...updated[existing], note };
+          return { journalEntries: updated };
+        }
+        return { journalEntries: [{ date: todayStr, note, mood: 3, emotions: [], questsDone: 0 }, ...s.journalEntries].slice(0, 90) };
+      }),
+
+      toggleTodayEmotion: (id) => set((s) => {
+        const todayStr = today();
+        const existing = s.journalEntries.findIndex(e => e.date === todayStr);
+        if (existing >= 0) {
+          const entry = s.journalEntries[existing];
+          const emotions = entry.emotions.includes(id) ? entry.emotions.filter(e => e !== id) : [...entry.emotions, id];
+          const updated = [...s.journalEntries];
+          updated[existing] = { ...entry, emotions };
+          return { journalEntries: updated };
+        }
+        return { journalEntries: [{ date: todayStr, note: '', mood: 3, emotions: [id], questsDone: 0 }, ...s.journalEntries].slice(0, 90) };
+      }),
+
+      toggleCycleDay: (key) => set((s) => {
+        const types: Array<'rules' | 'fertile' | 'luteal' | ''> = ['', 'rules', 'fertile', 'luteal'];
+        const current = s.cycleDays[key] || '';
+        const idx = types.indexOf(current);
+        const next = types[(idx + 1) % types.length];
+        const updated = { ...s.cycleDays };
+        if (next === '') delete updated[key];
+        else updated[key] = next;
+        return { cycleDays: updated };
+      }),
+
+      toggleContraceptionToday: () => set((s) => {
+        const todayStr = today();
+        return s.contraceptionDates.includes(todayStr)
+          ? { contraceptionDates: s.contraceptionDates.filter(d => d !== todayStr) }
+          : { contraceptionDates: [...s.contraceptionDates, todayStr].slice(-365) };
+      }),
+
+      addTransitionEntry: (note) => set((s) => ({
+        transitionEntries: [{ date: today(), note }, ...s.transitionEntries].slice(0, 200),
+      })),
+
+      addHrtLog: (medication, dose) => set((s) => ({
+        hrtLogs: [{ date: today(), medication, dose }, ...s.hrtLogs].slice(0, 200),
+      })),
+
+      addGenderCheckin: (value) => set((s) => {
+        const todayStr = today();
+        const rest = s.genderCheckins.filter(c => c.date !== todayStr);
+        return { genderCheckins: [{ date: todayStr, value }, ...rest].slice(0, 90) };
+      }),
+
+      // Marque le passage à un nouveau jour et remet le panier à zéro — mais NE touche PAS
+      // bonbonsCurrent : cette valeur reste "bonbons_hier_soir" jusqu'à ce que applyDailyBocal()
+      // calcule la vraie récupération nocturne (déclenché depuis le Panier du jour, une fois la
+      // question de sommeil et les chips renseignés). Voir formule complète, carnet p.34.
+      newDayRefill: () => {
+        const s = get();
+        const todayStr = effectiveDateStr(s.bonbonResetHour);
+        if (s.lastBonbonRefillDate === todayStr) return;
+        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr });
+      },
+
+      applyDailyBocal: (effectsBocal, sleepMultiplier, override) => {
+        const s = get();
+        // bonbonsCurrent = bonbons_hier_soir tel quel (newDayRefill ne le touche jamais).
+        const { tailleBocal, bonbonsDebut } = computeDailyBocal(s.bonbonsReference, s.bonbonsCurrent, effectsBocal, sleepMultiplier, override);
+        set({ bonbonsMax: tailleBocal, bonbonsCurrent: bonbonsDebut });
+      },
+
+      setTodayBasket: (todayBasket, todayScore) => {
+        get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);
+        set({ todayBasket, todayScore, todayDoneIds: [], todaySkippedIds: [] });
+      },
+      recordDailyScore: (date, score) =>
+        set((s) => {
+          const rest = s.scoreHistory.filter((h) => h.date !== date);
+          // Ne garde que les 30 derniers jours renseignés — largement suffisant pour la moyenne sur 7 jours.
+          return { scoreHistory: [...rest, { date, score }].slice(-30) };
+        }),
+      getAverageScore: () => {
+        const s = get();
+        if (s.scoreHistory.length === 0) return 7; // aucun historique → repli "journée équilibrée" (stade normal)
+        const last7 = [...s.scoreHistory].sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
+        return Math.round(last7.reduce((sum, h) => sum + h.score, 0) / last7.length);
+      },
+      markTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id] })),
+      unmarkTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.filter(i => i !== id) })),
+      markTodayQuestSkipped: (id) => set((s) => ({ todaySkippedIds: s.todaySkippedIds.includes(id) ? s.todaySkippedIds : [...s.todaySkippedIds, id] })),
+      addCustomQuest: (quest) => set((s) => ({
+        todayBasket: [...s.todayBasket, { id: Date.now(), type: 'routine', priority: 'neutre' as Priority, ...quest }],
+      })),
+      removeQuestFromBasket: (id) => set((s) => ({
+        todayBasket: s.todayBasket.filter(q => q.id !== id),
+      })),
+      updateQuestCost: (id, cost) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, cost } : q),
+      })),
+      updateQuestLabel: (id, label) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, label } : q),
+      })),
+      updateQuestPriority: (id, priority) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, priority } : q),
+      })),
+    }),
+    {
+      name: 'berry-life-store',
+      storage: createJSONStorage(() => AsyncStorage),
+      version: 1,
+      // v0 -> v1 : introduction de bonbonsReference (formule de la bonbonnière, carnet p.34).
+      // Les comptes existants gardent leur bonbonsMax d'avant comme référence, pour ne pas
+      // faire chuter brutalement la taille de leur bocal au premier chargement.
+      migrate: (persisted: any, version) => {
+        if (version < 1 && persisted && persisted.bonbonsReference === undefined) {
+          persisted.bonbonsReference = persisted.bonbonsMax ?? 10;
+        }
+        return persisted;
+      },
+    }
+  )
+);

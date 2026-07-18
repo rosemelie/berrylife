@@ -1,0 +1,289 @@
+import { StatusBar } from 'expo-status-bar';
+import { useState } from 'react';
+import { Text, View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { useFonts } from 'expo-font';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Ionicons from '@expo/vector-icons/Ionicons';
+
+import { HomeScreen } from './src/screens/HomeScreen';
+import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
+import { SettingsScreen } from './src/screens/SettingsScreen';
+import { QuetesScreen } from './src/screens/QuetesScreen';
+import { JournalScreen } from './src/screens/JournalScreen';
+import { JournalEntryScreen } from './src/screens/JournalEntryScreen';
+import { CycleTrackingScreen } from './src/screens/CycleTrackingScreen';
+import { GenderJourneyScreen } from './src/screens/GenderJourneyScreen';
+import { RoueEmotionsScreen } from './src/screens/RoueEmotionsScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { AuthScreen } from './src/screens/AuthScreen';
+import { InformationDebutScreen } from './src/screens/InformationDebutScreen';
+import { AdaptationSuggestionsScreen } from './src/screens/AdaptationSuggestionsScreen';
+import { PrivacyScreen } from './src/screens/PrivacyScreen';
+import { CompagnonsScreen } from './src/screens/CompagnonsScreen';
+import { CompagnonChatScreen } from './src/screens/CompagnonChatScreen';
+import { ZeroEnergieScreen } from './src/screens/ZeroEnergieScreen';
+import { DicoDoucScreen } from './src/screens/DicoDoucScreen';
+import { ShopScreen } from './src/screens/ShopScreen';
+import { SplashScreen } from './src/screens/SplashScreen';
+import { useStore } from './src/store/useStore';
+import { useTheme } from './src/hooks/useTheme';
+
+const Tab = createBottomTabNavigator();
+const Stack = createNativeStackNavigator();
+const navRef = createNavigationContainerRef();
+
+function MainTabs() {
+  const { overstimulatedMode, darkMode, dyslexiaFont } = useStore();
+  const dark = darkMode || overstimulatedMode;
+  const tabFont = (dyslexiaFont || overstimulatedMode) ? 'Lexend_400Regular' : 'Quicksand_700Bold';
+  return (
+    <Tab.Navigator
+      initialRouteName="Accueil"
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: dark ? '#1a1520' : '#fff',
+          borderTopColor: dark ? '#3a3050' : '#dbb8e8',
+          borderTopWidth: 1.5,
+          height: 68,
+          paddingBottom: 8,
+          paddingTop: 8,
+        },
+        tabBarItemStyle: {
+          alignItems: 'center',
+          justifyContent: 'center',
+        },
+        tabBarActiveTintColor: dark ? '#c080e0' : '#c060c0',
+        tabBarInactiveTintColor: dark ? '#7060a0' : '#b090b8',
+        tabBarLabelStyle: {
+          fontFamily: tabFont,
+          fontSize: 9,
+        },
+      }}
+    >
+      <Tab.Screen
+        name="Safe Place"
+        component={SafePlaceScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'} size={22} color={color} /> }}
+      />
+      <Tab.Screen
+        name="Quête"
+        component={QuetesScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} /> }}
+      />
+      <Tab.Screen
+        name="Accueil"
+        component={HomeScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} /> }}
+      />
+      <Tab.Screen
+        name="Journal"
+        component={JournalScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'book' : 'book-outline'} size={22} color={color} /> }}
+      />
+      <Tab.Screen
+        name="Compagnon"
+        component={CompagnonChatScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
+      />
+      {/* Écran accessible via nav.navigate mais masqué de la barre — garde la tab bar visible.
+          tabBarItemStyle width:0 empêche l'onglet caché de réserver un slot flex,
+          ce qui décentrait les 5 icônes visibles. */}
+      <Tab.Screen
+        name="ZeroEnergie"
+        component={ZeroEnergieScreen}
+        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none', width: 0, flex: 0 } }}
+      />
+    </Tab.Navigator>
+  );
+}
+
+function AppNavigator() {
+  const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
+  const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
+  return (
+    <NavigationContainer key={navKey} ref={navRef}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {!hasCompletedAuth ? (
+          <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
+        ) : !hasProfileSetup ? (
+          <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
+        ) : !hasOnboarded ? (
+          <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />
+        ) : !hasSeenAdaptationSuggestions ? (
+          <Stack.Screen name="SuggestionAdaptation" component={AdaptationSuggestionsScreen} />
+        ) : (
+          <>
+            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Confidentialite" component={PrivacyScreen} />
+            <Stack.Screen name="Shop" component={ShopScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="RoueEmotions" component={RoueEmotionsScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Compagnons" component={CompagnonsScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="DicoDoux" component={DicoDoucScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
+            <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
+            <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+// Boutons globaux top-gauche (mode épuré) / top-droite (paramètres) — style icône simple,
+// cohérent avec le bouton ⚙️ déjà présent sur Accueil, plutôt qu'un FAB flottant en pilule.
+function GlobalTopIcons() {
+  const { hasProfileSetup, hasOnboarded, overstimulatedMode, toggleOverstimulated } = useStore();
+  const th = useTheme();
+  const insets = useSafeAreaInsets();
+  if (!hasProfileSetup || !hasOnboarded) return null;
+  return (
+    <>
+      <TouchableOpacity
+        style={[fab.iconBtn, { top: insets.top + 8, right: 96 }]}
+        onPress={toggleOverstimulated}
+        activeOpacity={0.7}
+      >
+        <Ionicons name={overstimulatedMode ? 'pulse' : 'pulse-outline'} size={20} color={overstimulatedMode ? '#c060c0' : th.textMain} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[fab.iconBtn, { top: insets.top + 8, right: 56 }]}
+        onPress={() => { if (navRef.isReady()) navRef.navigate('Shop' as never); }}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="storefront-outline" size={20} color={th.textMain} />
+      </TouchableOpacity>
+      <TouchableOpacity
+        style={[fab.iconBtn, { top: insets.top + 8, right: 16 }]}
+        onPress={() => { if (navRef.isReady()) navRef.navigate('Paramètres' as never); }}
+        activeOpacity={0.7}
+      >
+        <Ionicons name="settings-outline" size={20} color={th.textMain} />
+      </TouchableOpacity>
+    </>
+  );
+}
+
+const fab = StyleSheet.create({
+  iconBtn: {
+    position: 'absolute',
+    padding: 6,
+    zIndex: 10,
+  },
+});
+
+// Rappel persistant visible sur tous les onglets tant que le Mode Zéro Énergie est actif —
+// le mode ne s'éteint jamais en changeant d'onglet, seul le bouton dédié de l'écran l'arrête.
+function ZeroEnergieBanner() {
+  const { hasProfileSetup, hasOnboarded, zeroEnergieMode } = useStore();
+  const insets = useSafeAreaInsets();
+  if (!hasProfileSetup || !hasOnboarded || !zeroEnergieMode) return null;
+  return (
+    <TouchableOpacity
+      style={[banner.wrap, { top: insets.top + 8 }]}
+      onPress={() => { if (navRef.isReady()) navRef.navigate('ZeroEnergie' as never); }}
+      activeOpacity={0.8}
+    >
+      <Ionicons name="battery-dead-outline" size={14} color="#fff" />
+      <Text style={banner.txt}>Mode Zéro Énergie actif</Text>
+    </TouchableOpacity>
+  );
+}
+
+const banner = StyleSheet.create({
+  wrap: {
+    position: 'absolute',
+    left: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#4a3f5c',
+    borderRadius: 14,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    zIndex: 10,
+  },
+  txt: { color: '#fff', fontSize: 11, fontWeight: '700' },
+});
+
+// Écran de chargement (carnet : "loading page") affiché uniquement pour les comptes
+// déjà connectés et configurés — un tap continue vers le panier du jour. Les nouveaux
+// utilisateurs n'ont pas cette étape intermédiaire : AuthScreen est leur toute
+// première page (maquette dédiée), affichée directement par AppNavigator ci-dessous.
+function AppContent() {
+  const { hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
+  const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
+  const [showSplash, setShowSplash] = useState(true);
+
+  if (isReturningAccount && showSplash) {
+    return <SplashScreen onContinue={() => setShowSplash(false)} />;
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      <AppNavigator />
+      <GlobalTopIcons />
+      <ZeroEnergieBanner />
+    </View>
+  );
+}
+
+export default function App() {
+  const [fontsLoaded, fontError] = useFonts({
+    Fredoka_400Regular: require('./assets/fonts/Fredoka_400Regular.ttf'),
+    Quicksand_400Regular: require('./assets/fonts/Quicksand_400Regular.ttf'),
+    Quicksand_500Medium: require('./assets/fonts/Quicksand_500Medium.ttf'),
+    Quicksand_700Bold: require('./assets/fonts/Quicksand_700Bold.ttf'),
+    HachiMaruPop_400Regular: require('./assets/fonts/HachiMaruPop_400Regular.ttf'),
+    Lexend_400Regular: require('./assets/fonts/Lexend_400Regular.ttf'),
+    OpenDyslexic: require('./assets/fonts/OpenDyslexic-Regular.otf'),
+    // Chargement explicite requis pour le web (mobile inclus) — sans ça, les glyphes
+    // Ionicons s'affichent en petits carrés tant que la police n'a pas fini de charger.
+    ionicons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
+  });
+
+  if (!fontsLoaded && !fontError) return null;
+
+  const app = (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      <AppContent />
+    </SafeAreaProvider>
+  );
+
+  // Sur le web, l'app est conçue pour un écran de téléphone — on la contraint
+  // à une largeur mobile plutôt que de l'étirer sur tout le navigateur.
+  if (Platform.OS === 'web') {
+    return (
+      <View style={phoneFrame.backdrop}>
+        <View style={phoneFrame.phone}>{app}</View>
+      </View>
+    );
+  }
+
+  return app;
+}
+
+const phoneFrame = StyleSheet.create({
+  backdrop: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    backgroundColor: '#2A1030',
+    // @ts-ignore — unités web uniquement, ignorées sur natif
+    width: '100vw',
+    // @ts-ignore
+    height: '100vh',
+  },
+  phone: {
+    width: '100%',
+    maxWidth: 430,
+    overflow: 'hidden',
+    borderRadius: 40,
+    // @ts-ignore — propriété web uniquement
+    boxShadow: '0 20px 60px rgba(0,0,0,0.45)',
+  },
+});
