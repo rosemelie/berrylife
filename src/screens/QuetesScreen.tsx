@@ -325,11 +325,12 @@ export function QuetesScreen() {
   // ── ÉTAPE 1 : QUALITÉ DE SOMMEIL (récupération nocturne) ────────────────────
   if (phase === 'sleep') {
     return (
-      <SafeAreaView style={[s.root, { backgroundColor: '#FBDE9C' }]} edges={['top']}>
+      <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
+        {!th.dark && <LinearGradient colors={['#FDE1F9', '#FCE8BA', '#F1F9EC']} style={StyleSheet.absoluteFill} />}
         <Image source={require('../../assets/fond fruit.png')} style={s.quizFruitBg} resizeMode="repeat" />
 
-        <View style={s.header}>
-          <Text style={[s.headerTitle, { color: colors.chocolateKisses, fontFamily: th.heading }]}>Quêtes</Text>
+        <View style={[s.header, { backgroundColor: th.headerBg }]}>
+          <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>Quêtes</Text>
         </View>
 
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 4, paddingBottom: 30 }}>
@@ -339,7 +340,7 @@ export function QuetesScreen() {
             </Text>
           </LinearGradient>
           <TouchableOpacity onPress={skipToBasket} activeOpacity={0.7} style={{ alignSelf: 'flex-end', marginTop: 8, marginBottom: 16 }}>
-            <Text style={s.skipLink}>{'>'} une prochaine fois</Text>
+            <Text style={[s.skipLink, { color: th.textMain }]}>{'>'} une prochaine fois</Text>
           </TouchableOpacity>
 
           <View style={{ gap: 10 }}>
@@ -350,9 +351,9 @@ export function QuetesScreen() {
                   key={opt.key}
                   onPress={() => setSleepAnswer(opt.key)}
                   activeOpacity={0.85}
-                  style={[s.sleepOption, selected && s.sleepOptionActive]}
+                  style={[s.sleepOption, { backgroundColor: th.cardBg, borderColor: th.cardBorder }, selected && s.sleepOptionActive]}
                 >
-                  <Text style={[s.sleepOptionTxt, selected && s.sleepOptionTxtActive]}>{opt.label}</Text>
+                  <Text style={[s.sleepOptionTxt, { color: th.textMain }, selected && s.sleepOptionTxtActive]}>{opt.label}</Text>
                   {selected && <Ionicons name="checkmark-circle" size={18} color="#FEEEFC" />}
                 </TouchableOpacity>
               );
@@ -432,12 +433,13 @@ export function QuetesScreen() {
     ];
 
     return (
-      <SafeAreaView style={[s.root, { backgroundColor: '#FBDE9C' }]} edges={['top']}>
+      <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
+        {!th.dark && <LinearGradient colors={['#FDE1F9', '#FCE8BA', '#F1F9EC']} style={StyleSheet.absoluteFill} />}
         {/* Décor : illustration fruits fournie par la graphiste */}
         <Image source={require('../../assets/fond fruit.png')} style={s.quizFruitBg} resizeMode="repeat" />
 
-        <View style={s.header}>
-          <Text style={[s.headerTitle, { color: colors.chocolateKisses, fontFamily: th.heading }]}>Quêtes</Text>
+        <View style={[s.header, { backgroundColor: th.headerBg }]}>
+          <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>Quêtes</Text>
         </View>
 
         <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 4, paddingBottom: 30 }}>
@@ -449,8 +451,8 @@ export function QuetesScreen() {
           </LinearGradient>
 
           {/* Panier en cours de composition */}
-          <View style={s.basketBox}>
-            <Text style={s.basketBoxTitle}>voyons voir ton panier de plus près…</Text>
+          <View style={[s.basketBox, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+            <Text style={[s.basketBoxTitle, { color: th.textMain }]}>voyons voir ton panier de plus près…</Text>
             <View style={s.basketRow}>
               <Ionicons name="basket" size={44} color="#F7BD36" />
               {selectedChipObjects.length === 0 ? (
@@ -856,9 +858,10 @@ const s = StyleSheet.create({
   quizFruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.4 },
   introBanner: { borderRadius: 20, padding: 16 },
   introBannerTxt: { color: colors.chocolateKisses, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  skipLink: { color: '#2D1D58', fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  basketBox: { backgroundColor: 'rgba(204,232,183,0.45)', borderRadius: 22, borderWidth: 2, borderColor: colors.melonBlanc, padding: 16, marginBottom: 16 },
-  basketBoxTitle: { fontSize: 16, fontWeight: '700', color: colors.chocolateKisses, marginBottom: 14 },
+  skipLink: { fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
+  // backgroundColor/borderColor fournis par th.cardBg/th.cardBorder à l'usage (theme-aware).
+  basketBox: { borderRadius: 22, borderWidth: 2, padding: 16, marginBottom: 16 },
+  basketBoxTitle: { fontSize: 16, fontWeight: '700', marginBottom: 14 },
   basketRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   // chocolateKisses plutôt que #77C23D (vert) : 1.66:1 sur le fond de la basketBox — sous le seuil.
   basketEmptyTxt: { fontSize: 12, color: colors.chocolateKisses, fontStyle: 'italic' },
@@ -874,10 +877,11 @@ const s = StyleSheet.create({
   soldOutStamp: { position: 'absolute', top: -6, right: -10, backgroundColor: colors.cerise, borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, transform: [{ rotate: '-12deg' }] },
   soldOutStampTxt: { color: '#FEEEFC', fontSize: 8, fontWeight: '700' },
 
-  sleepOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 14, borderWidth: 2, borderColor: 'transparent', paddingVertical: 14, paddingHorizontal: 16 },
+  // backgroundColor/borderColor par défaut fournis par th.cardBg/th.cardBorder à l'usage.
+  sleepOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, borderWidth: 2, paddingVertical: 14, paddingHorizontal: 16 },
   // '#A72A8E' plutôt que colors.raspberry — même raison que mixerPayBtn (voir plus bas).
   sleepOptionActive: { backgroundColor: '#A72A8E', borderColor: colors.chocolateKisses },
-  sleepOptionTxt: { fontSize: 14, fontWeight: '700', color: colors.chocolateKisses },
+  sleepOptionTxt: { fontSize: 14, fontWeight: '700' },
   sleepOptionTxtActive: { color: '#FEEEFC' },
 
   // Panier
