@@ -188,6 +188,21 @@ export function QuetesScreen() {
   const [focusOffset, setFocusOffset] = useState(0); // permet de "passer" une quête sans la marquer faite
   const [renamingId, setRenamingId] = useState<number | null>(null); // quête dont on modifie le nom
   const [renameValue, setRenameValue] = useState('');
+  // Catégories d'ingrédients repliées par défaut (étape composition du panier) — seul le titre
+  // est visible tant qu'on n'a pas tapé sur la flèche, pour ne pas noyer l'écran de chips.
+  // Exception : une catégorie contenant un chip déjà actif (malade/menstruation) s'ouvre
+  // d'emblée, sinon rien n'indique où taper pour le retirer.
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(() => {
+    const initial = new Set<string>();
+    if (sickModeActive) initial.add('corps');
+    if (reglesModeActive) initial.add('special');
+    return initial;
+  });
+  const toggleCategoryExpanded = (key: string) => setExpandedCategories(prev => {
+    const next = new Set(prev);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
 
   const gentleMode = reglesModeActive || sickModeActive;
   const bonbonStade = getBonbonStade(bonbonsCurrent, bonbonsMax);
@@ -504,15 +519,24 @@ export function QuetesScreen() {
             </View>
           )}
 
-          {CATEGORY_ORDER.map(cat => (
-            <React.Fragment key={cat}>
-              <Text style={s.ingredientSectionTitle}>{CATEGORY_LABEL[cat].toLowerCase()} :</Text>
-              <View style={s.ingredientRow}>{REGULAR_CHIPS.filter(c => c.category === cat).map(renderRegularChip)}</View>
-            </React.Fragment>
-          ))}
+          {CATEGORY_ORDER.map(cat => {
+            const isOpen = expandedCategories.has(cat);
+            return (
+              <React.Fragment key={cat}>
+                <TouchableOpacity style={s.ingredientSectionHeader} onPress={() => toggleCategoryExpanded(cat)} activeOpacity={0.7}>
+                  <Text style={s.ingredientSectionTitle}>{CATEGORY_LABEL[cat].toLowerCase()} :</Text>
+                  <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={16} color={colors.chocolateKisses} />
+                </TouchableOpacity>
+                {isOpen && <View style={s.ingredientRow}>{REGULAR_CHIPS.filter(c => c.category === cat).map(renderRegularChip)}</View>}
+              </React.Fragment>
+            );
+          })}
 
-          <Text style={s.ingredientSectionTitle}>chips spéciaux :</Text>
-          <View style={s.ingredientRow}>{SPECIAL_CHIPS.map(renderSpecialChip)}</View>
+          <TouchableOpacity style={s.ingredientSectionHeader} onPress={() => toggleCategoryExpanded('special')} activeOpacity={0.7}>
+            <Text style={s.ingredientSectionTitle}>chips spéciaux :</Text>
+            <Ionicons name={expandedCategories.has('special') ? 'chevron-up' : 'chevron-down'} size={16} color={colors.chocolateKisses} />
+          </TouchableOpacity>
+          {expandedCategories.has('special') && <View style={s.ingredientRow}>{SPECIAL_CHIPS.map(renderSpecialChip)}</View>}
 
           <TouchableOpacity style={[s.mixerPayBtn, { marginTop: 24 }]} onPress={generateFromChipsAndSleep} activeOpacity={0.85}>
             <Text style={[s.mixerPayBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>
@@ -877,7 +901,8 @@ const s = StyleSheet.create({
   basketRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
   // chocolateKisses plutôt que #77C23D (vert) : 1.66:1 sur le fond de la basketBox — sous le seuil.
   basketEmptyTxt: { fontSize: 12, color: colors.chocolateKisses, fontStyle: 'italic' },
-  ingredientSectionTitle: { fontSize: 13, fontWeight: '700', color: colors.chocolateKisses, marginTop: 6, marginBottom: 10 },
+  ingredientSectionHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6, marginBottom: 10, paddingVertical: 4 },
+  ingredientSectionTitle: { fontSize: 13, fontWeight: '700', color: colors.chocolateKisses },
   ingredientRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 8 },
   ingredientChip: { width: 68, height: 68, borderRadius: 10, padding: 4, alignItems: 'center', justifyContent: 'center', gap: 2 },
   ingredientChipTxt: { fontSize: 9, fontWeight: '700', textAlign: 'center', lineHeight: 11 },
