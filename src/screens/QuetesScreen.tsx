@@ -454,9 +454,12 @@ export function QuetesScreen() {
       );
     };
 
+    // "kind" retenu pour chaque chip du panier — permet de retirer directement depuis l'aperçu
+    // (sinon rien n'indique que ces badges sont juste un résumé en lecture seule du choix fait
+    // plus bas dans les catégories, et taper dessus ne fait rien).
     const selectedChipObjects = [
-      ...selectedRegular.map(id => REGULAR_CHIPS.find(c => c.id === id)).filter((c): c is (typeof REGULAR_CHIPS)[number] => !!c),
-      ...selectedSpecial.map(id => SPECIAL_CHIPS.find(c => c.id === id)).filter((c): c is (typeof SPECIAL_CHIPS)[number] => !!c),
+      ...selectedRegular.map(id => REGULAR_CHIPS.find(c => c.id === id)).filter((c): c is (typeof REGULAR_CHIPS)[number] => !!c).map(c => ({ ...c, kind: 'regular' as const })),
+      ...selectedSpecial.map(id => SPECIAL_CHIPS.find(c => c.id === id)).filter((c): c is (typeof SPECIAL_CHIPS)[number] => !!c).map(c => ({ ...c, kind: 'special' as const })),
     ];
 
     return (
@@ -486,9 +489,14 @@ export function QuetesScreen() {
                 <Text style={s.basketEmptyTxt}>vide pour l'instant</Text>
               ) : (
                 selectedChipObjects.map(c => (
-                  <View key={c.id} style={[s.ingredientChip, { backgroundColor: colors.melonBlanc }]}>
+                  <TouchableOpacity
+                    key={c.id}
+                    onPress={() => (c.kind === 'regular' ? toggleRegular(c.id) : toggleSpecial(c.id))}
+                    activeOpacity={0.7}
+                    style={[s.ingredientChip, { backgroundColor: colors.melonBlanc }]}
+                  >
                     <Text style={[s.ingredientChipTxt, { color: colors.chocolateKisses }]}>{c.label}</Text>
-                  </View>
+                  </TouchableOpacity>
                 ))
               )}
             </View>
