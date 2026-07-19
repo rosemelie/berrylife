@@ -87,16 +87,22 @@ export function ZeroEnergieScreen() {
   const GROWTH_REWARD_MAP: Record<string, number> = { repos: 2, routine: 2, mission: 3, attaque: 5 };
   const growthReward = (q: { type: string }) => GROWTH_REWARD_MAP[q.type] ?? 2;
 
+  // Récompense en bonbons d'une quête repos — même barème que getReward() dans QuetesScreen.tsx :
+  // priorité au montant propre à la quête (q.reward, présent à l'exécution même si absent du type
+  // todayBasket), sinon le montant fixe par type (REWARD_MAP).
+  const REWARD_MAP: Record<string, number> = { repos: 2, routine: 2, mission: 3, attaque: 5 };
+  const getReward = (q: { type: string; reward?: number }) => (q.reward ?? REWARD_MAP[q.type] ?? 2);
+
   const toggleBasketQuest = (q: typeof todayBasket[0]) => {
     if (todayDoneIds.includes(q.id)) {
       unmarkTodayQuestDone(q.id);
-      if (q.type === 'repos') consumeBonbons(q.reward ?? 2);
+      if (q.type === 'repos') consumeBonbons(getReward(q));
       else restoreBonbons(q.cost);
       addQuestCompleted(-1);
       addGrowthPoints(-growthReward(q));
     } else {
       markTodayQuestDone(q.id);
-      if (q.type === 'repos') restoreBonbons(q.reward ?? 2);
+      if (q.type === 'repos') restoreBonbons(getReward(q));
       else consumeBonbons(q.cost);
       addQuestCompleted();
       addGrowthPoints(growthReward(q));
@@ -179,7 +185,7 @@ export function ZeroEnergieScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={[s.qName, { fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>{q.label}</Text>
                     <Text style={[s.qDesc, { fontFamily: th.body, fontSize: th.fs(12) }]}>
-                      {q.type === 'repos' ? `restaure ${q.reward ?? 2}⭐` : `coûte ${q.cost}⭐`}
+                      {q.type === 'repos' ? `restaure ${getReward(q)}⭐` : `coûte ${q.cost}⭐`}
                     </Text>
                   </View>
                 </TouchableOpacity>
