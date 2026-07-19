@@ -15,6 +15,9 @@ import {
   sumRegularEffects, computeDailyBocal, findSpecialChip,
   SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
 } from '../data/chips';
+import {
+  JEUNE_QUESTS, WINDOW_TITLES, getCurrentJeuneWindow, isJeuneDay,
+} from '../data/jeune';
 
 // Priorité d'action (feuille de route p.28) — neutre → urgente
 const PRIORITY_LEVELS: { key: Priority; label: string; color: string; border: string }[] = [
@@ -64,17 +67,17 @@ const ALL_QUESTS = [
   { id:1,  type:'repos',   label:'Faire une sieste',                    cost:0,  reward:4, icon:'moon' },
   { id:2,  type:'repos',   label:'Se relaxer',                          cost:0,  reward:2, icon:'leaf' },
   { id:3,  type:'repos',   label:'Écouter de la musique',                cost:0,  reward:1, icon:'musical-notes' },
-  { id:4,  type:'repos',   label:'S\'autoriser une petite douceur',     cost:0,  reward:1, icon:'ice-cream' },
+  { id:4,  type:'repos',   label:'S\'autoriser une petite douceur',     cost:0,  reward:1, icon:'ice-cream', foodRelated:true },
   { id:5,  type:'repos',   label:'Recharger sa batterie sociale',       cost:0,  reward:0, icon:'people' },
   { id:6,  type:'repos',   label:'Regarder en boucle sa série préférée',cost:0,  reward:1, icon:'tv' },
   { id:7,  type:'repos',   label:'Faire une pause',                    cost:0,  reward:1, icon:'pause-circle' },
-  { id:8,  type:'repos',   label:'Se servir un bon chocolat chaud',    cost:0,  reward:0, icon:'cafe' },
+  { id:8,  type:'repos',   label:'Se servir un bon chocolat chaud',    cost:0,  reward:0, icon:'cafe', foodRelated:true },
   { id:9,  type:'repos',   label:'Rester au lit',                      cost:0,  reward:0, icon:'bed' },
   { id:10, type:'routine', label:'Se lever et s\'habiller',            cost:3,  icon:'shirt' },
   { id:11, type:'routine', label:'Se brosser les dents',               cost:2,  icon:'happy' },
   { id:12, type:'routine', label:'Prendre ses médicaments',            cost:1,  icon:'medkit' },
-  { id:13, type:'routine', label:'Manger un vrai repas',                cost:3,  icon:'restaurant' },
-  { id:14, type:'routine', label:'Boire de l\'eau',                     cost:1,  icon:'water' },
+  { id:13, type:'routine', label:'Manger un vrai repas',                cost:3,  icon:'restaurant', foodRelated:true },
+  { id:14, type:'routine', label:'Boire de l\'eau',                     cost:1,  icon:'water', foodRelated:true },
   { id:15, type:'routine', label:'Faire son lit',                       cost:2,  icon:'bed' },
   { id:16, type:'mission', label:'Répondre à un message',              cost:4,  icon:'chatbubble' },
   { id:17, type:'mission', label:'Faire une corvée rapide',            cost:5,  icon:'sparkles' },
@@ -106,7 +109,7 @@ const REGLES_QUESTS = [
   { id:902, type:'repos',   label:'Faire une sieste ou se reposer 20 min', cost:0, icon:'bed' },
   { id:903, type:'routine', label:'Boire une tisane chaude',              cost:1, icon:'cafe' },
   { id:904, type:'routine', label:"S'étirer doucement 5 minutes",         cost:1, icon:'flower' },
-  { id:905, type:'routine', label:'Manger quelque chose de nourrissant',  cost:2, icon:'nutrition' },
+  { id:905, type:'routine', label:'Manger quelque chose de nourrissant',  cost:2, icon:'nutrition', foodRelated:true },
 ];
 
 // Échelle de difficulté nommée (feuille de route) — coût en % de la bonbonnière max
@@ -134,12 +137,18 @@ const DEFAULT_PRIORITY: Record<string, Priority> = { repos: 'neutre', routine: '
 const withPriority = <T extends { type: string }>(q: T): T & { priority: Priority } =>
   ({ ...q, priority: DEFAULT_PRIORITY[q.type] || 'neutre' });
 
-function generateBasket(score: number, gentleMode: boolean) {
+// excludeFoodRelated : Mode Jeûne actif un jour de jeûne — aucune suggestion de repas/collation/eau
+// ne doit apparaître dans le panier généré ce jour-là (voir data/jeune.ts). N'affecte ni le score
+// ni maxCost/maxQuests : les quêtes repas sont juste retirées du pool avant tirage.
+function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean = false) {
+  const withoutFood = <T extends { foodRelated?: boolean }>(list: T[]) =>
+    excludeFoodRelated ? list.filter(q => !q.foodRelated) : list;
+
   if (gentleMode) {
-    return [...REGLES_QUESTS].sort(() => Math.random() - 0.5).slice(0, 4).map(withPriority);
+    return [...withoutFood(REGLES_QUESTS)].sort(() => Math.random() - 0.5).slice(0, 4).map(withPriority);
   }
   const lvl = getLevel(score);
-  const pool = [...ALL_QUESTS.filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
+  const pool = [...withoutFood(ALL_QUESTS).filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
   const basket: typeof ALL_QUESTS = [];
   let totalCost = 0;
   const repos = pool.find(q => q.type === 'repos');
@@ -161,6 +170,7 @@ export function QuetesScreen() {
   const {
     bonbonsCurrent, bonbonsMax, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, tracksPeriods, zeroEnergieMode, defiModeActive,
+    jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     todayBasket, todayDoneIds, todaySkippedIds, todayScore,
     setTodayBasket, markTodayQuestDone, unmarkTodayQuestDone,
     addCustomQuest, removeQuestFromBasket, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
@@ -188,6 +198,10 @@ export function QuetesScreen() {
   const [focusOffset, setFocusOffset] = useState(0); // permet de "passer" une quête sans la marquer faite
   const [renamingId, setRenamingId] = useState<number | null>(null); // quête dont on modifie le nom
   const [renameValue, setRenameValue] = useState('');
+  // Quêtes du pool Jeûne cochées aujourd'hui — local comme SURVIVAL_QUESTS de ZeroEnergieScreen,
+  // ce ne sont pas des quêtes du panier généré (todayBasket) mais un pool à part, à part entière
+  // en dehors de l'économie de score/bocal (voir data/jeune.ts).
+  const [doneJeune, setDoneJeune] = useState<number[]>([]);
   // Catégories d'ingrédients repliées par défaut (étape composition du panier) — seul le titre
   // est visible tant qu'on n'a pas tapé sur la flèche, pour ne pas noyer l'écran de chips.
   // Exception : une catégorie contenant un chip déjà actif (malade/menstruation) s'ouvre
@@ -211,6 +225,31 @@ export function QuetesScreen() {
   // Maladie : quêtes douces avec récompenses doublées (inchangé).
   const menstruationCostMultiplier = reglesModeActive ? 1.5 : 1;
   const rewardMultiplier = sickModeActive ? 2 : 1;
+
+  // Mode Jeûne — aucun multiplicateur ici, volontairement : voir data/jeune.ts en tête de fichier
+  // pour la raison (le jeûne ne doit jamais coûter/rapporter plus dans la Bonbonnière).
+  const jeuneActiveToday = jeuneModeActive && isJeuneDay(jeuneStartDate, jeuneEndDate);
+  const jeuneWindow = jeuneActiveToday ? getCurrentJeuneWindow(jeuneWakeTime, jeuneBreakTime) : null;
+  // Quêtes visibles maintenant : celles de la fenêtre horaire en cours + le recueillement libre,
+  // toujours disponible quelle que soit l'heure (cf. "selon la pratique" dans le pool).
+  const visibleJeuneQuests = jeuneActiveToday
+    ? JEUNE_QUESTS.filter(q => q.window === 'libre' || q.window === jeuneWindow)
+    : [];
+
+  const toggleJeuneQuest = (id: number) => {
+    const q = JEUNE_QUESTS.find(x => x.id === id);
+    if (!q) return;
+    const isDone = doneJeune.includes(id);
+    if (isDone) {
+      setDoneJeune(prev => prev.filter(x => x !== id));
+      if (q.value > 0) consumeBonbons(q.value);
+      else if (q.value < 0) restoreBonbons(-q.value);
+    } else {
+      setDoneJeune(prev => [...prev, id]);
+      if (q.value > 0) restoreBonbons(q.value);
+      else if (q.value < 0) consumeBonbons(-q.value);
+    }
+  };
 
   const toggleRegular = (id: string) => {
     // "malade" est un chip Corps ordinaire, mais garde son effet de bascule historique
@@ -272,7 +311,7 @@ export function QuetesScreen() {
     // mauvais jours en haut de l'échelle (ex. "exténué·e" à taille plancher générait le palier le
     // plus exigeant). Avec la référence fixe, le score reflète la quantité récupérée dans l'absolu.
     const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbonsDebut / bonbonsReference) * 15))) : 7;
-    setTodayBasket(generateBasket(score, gentleMode), score);
+    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday), score);
     setPhase('basket');
   };
 
@@ -281,7 +320,7 @@ export function QuetesScreen() {
   const skipToBasket = () => {
     const s = getAverageScore();
     setBonbons(Math.max(0, Math.round((s / 15) * bonbonsReference)), bonbonsReference);
-    setTodayBasket(generateBasket(s, gentleMode), s);
+    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday), s);
     setPhase('basket');
   };
 
@@ -636,6 +675,51 @@ export function QuetesScreen() {
           </View>
         )}
 
+        {/* Mode Jeûne — pool à part, hors économie du panier généré (aucun impact sur la
+            Bonbonnière). Seules les quêtes de la fenêtre horaire en cours + le recueillement
+            libre sont proposées ; jamais formulé en effort ou en mérite. */}
+        {jeuneActiveToday && (
+          <View style={[s.jeuneBox, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+            <View style={s.jeuneHeaderRow}>
+              <Ionicons name="moon" size={16} color={colors.blueberry} />
+              <Text style={[s.jeuneTitle, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(13) }]}>Mode Jeûne actif</Text>
+            </View>
+            <Text style={[s.jeuneSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>
+              {jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée'} — aucune suggestion de repas n'apparaît pendant ta journée de jeûne.
+            </Text>
+            {visibleJeuneQuests.length > 0 ? (
+              <View style={{ gap: 8, marginTop: 10 }}>
+                {visibleJeuneQuests.map(q => {
+                  const isDone = doneJeune.includes(q.id);
+                  return (
+                    <TouchableOpacity
+                      key={q.id}
+                      style={[s.jeuneQuestRow, { borderColor: th.cardBorder }, isDone && s.jeuneQuestRowDone]}
+                      onPress={() => toggleJeuneQuest(q.id)}
+                      activeOpacity={0.8}
+                    >
+                      <View style={[s.checkboxSmall, isDone && s.checkboxSmallDone]}>
+                        {isDone && <Text style={{ color: '#FEEEFC', fontSize: 11, fontWeight: 'bold' }}>✓</Text>}
+                      </View>
+                      <Text style={{ fontSize: 16 }}>{q.icon}</Text>
+                      <Text numberOfLines={1} style={[s.jeuneQuestLabel, { color: th.textMain, fontFamily: th.body, fontSize: th.fs(12) }, isDone && { textDecorationLine: 'line-through' }]}>
+                        {q.label}
+                      </Text>
+                      <Text style={[s.jeuneQuestValue, { color: q.value > 0 ? colors.raspberry : q.value < 0 ? colors.cerise : th.textSub, fontFamily: th.bodyBold }]}>
+                        {q.value > 0 ? `+${q.value}⭐` : q.value < 0 ? `${q.value}⭐` : '—'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ) : (
+              <Text style={[s.jeuneSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11), marginTop: 8 }]}>
+                Rien à faire ici pour l'instant.
+              </Text>
+            )}
+          </View>
+        )}
+
         <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity onPress={() => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); }} style={s.refaireBtn} activeOpacity={0.7}>
             <Ionicons name="refresh" size={16} color={colors.raspberry} />
@@ -972,6 +1056,17 @@ const s = StyleSheet.create({
   allDoneBanner: { backgroundColor: colors.melonBlanc + '80', borderRadius: 16, padding: 14, marginBottom: 12, alignItems: 'center' },
   allDoneTxt: { fontSize: 14, color: colors.chocolateKisses, marginBottom: 2, textAlign: 'center' },
   allDoneSub: { fontSize: 11, color: '#77C23D', textAlign: 'center' },
+
+  jeuneBox: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
+  jeuneHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  jeuneTitle: {},
+  jeuneSub: { lineHeight: 16 },
+  jeuneQuestRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, padding: 10 },
+  jeuneQuestRowDone: { opacity: 0.5 },
+  jeuneQuestLabel: { flex: 1 },
+  jeuneQuestValue: { fontSize: 12 },
+  checkboxSmall: { width: 20, height: 20, borderRadius: 7, borderWidth: 2, borderColor: colors.blueberry, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  checkboxSmallDone: { backgroundColor: colors.blueberry, borderColor: colors.blueberry },
 
   priorityLegendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10, paddingHorizontal: 2 },
   priorityLegendItem: { flexDirection: 'row', alignItems: 'center' },

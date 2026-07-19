@@ -13,6 +13,7 @@ import { COMPANIONS, getCompanionMsg } from '../data/companions';
 import { EMOS } from '../data/emotions';
 import { EnergyGauges } from '../components';
 import { Garden } from '../components/Garden';
+import { isJeuneDay, isWithinFastingHours } from '../data/jeune';
 
 // Outils — raccourcis vers les autres écrans, en rangée défilante
 const TOOLS = [
@@ -24,35 +25,37 @@ const TOOLS = [
   { icon: '⚙️', label: 'Paramètres',        screen: 'Paramètres' },
 ] as const;
 
-// Conseils du jour — un par jour (déterministe), avec possibilité d'en piocher un autre
+// Conseils du jour — un par jour (déterministe), avec possibilité d'en piocher un autre.
+// foodRelated : masqué pendant les heures de jeûne (Mode Jeûne) — voir data/jeune.ts.
 const TIPS = [
-  "Boire un verre d'eau change plus de choses qu'on ne le pense sur l'énergie et la concentration.",
-  "Une tâche qui te semble énorme peut souvent être coupée en 3 petites étapes plus faciles à démarrer.",
-  "Le repos n'est pas une récompense à mériter — c'est un besoin, comme manger ou dormir.",
-  "Si tu procrastines, essaie la règle des 2 minutes : commence, juste 2 minutes, sans pression de finir.",
-  "Respirer profondément 3 fois avant une tâche difficile peut calmer le système nerveux.",
-  "Un environnement rangé n'est pas obligatoire pour bien travailler — fais ce qui te convient à toi.",
-  "Dire non à une sollicitation ne fait pas de toi une mauvaise personne.",
-  "Les journées où tu fais 'juste le minimum' comptent aussi comme des journées réussies.",
-  "Bouger 5 minutes (marcher, s'étirer) peut débloquer une pensée qui tourne en rond.",
-  "Se comparer aux autres n'aide presque jamais — compare-toi à toi, hier.",
-  "Un rappel doux : tu as le droit de changer d'avis en cours de route.",
-  "Écrire ce qui stresse, même en vrac, aide souvent à y voir plus clair.",
-  "La lumière naturelle le matin aide à réguler l'énergie et le sommeil.",
-  "Se fixer une seule priorité pour la journée suffit largement certains jours.",
-  "Ce n'est pas grave de recommencer une routine après une pause — il n'y a pas de compteur remis à zéro.",
+  { text: "Boire un verre d'eau change plus de choses qu'on ne le pense sur l'énergie et la concentration.", foodRelated: true },
+  { text: "Une tâche qui te semble énorme peut souvent être coupée en 3 petites étapes plus faciles à démarrer." },
+  { text: "Le repos n'est pas une récompense à mériter — c'est un besoin, comme manger ou dormir.", foodRelated: true },
+  { text: "Si tu procrastines, essaie la règle des 2 minutes : commence, juste 2 minutes, sans pression de finir." },
+  { text: "Respirer profondément 3 fois avant une tâche difficile peut calmer le système nerveux." },
+  { text: "Un environnement rangé n'est pas obligatoire pour bien travailler — fais ce qui te convient à toi." },
+  { text: "Dire non à une sollicitation ne fait pas de toi une mauvaise personne." },
+  { text: "Les journées où tu fais 'juste le minimum' comptent aussi comme des journées réussies." },
+  { text: "Bouger 5 minutes (marcher, s'étirer) peut débloquer une pensée qui tourne en rond." },
+  { text: "Se comparer aux autres n'aide presque jamais — compare-toi à toi, hier." },
+  { text: "Un rappel doux : tu as le droit de changer d'avis en cours de route." },
+  { text: "Écrire ce qui stresse, même en vrac, aide souvent à y voir plus clair." },
+  { text: "La lumière naturelle le matin aide à réguler l'énergie et le sommeil." },
+  { text: "Se fixer une seule priorité pour la journée suffit largement certains jours." },
+  { text: "Ce n'est pas grave de recommencer une routine après une pause — il n'y a pas de compteur remis à zéro." },
 ];
 
-function getTipIndex() {
+function getTipIndex(count: number) {
   const start = new Date(new Date().getFullYear(), 0, 0);
   const diff = Date.now() - start.getTime();
   const dayOfYear = Math.floor(diff / 86400000);
-  return dayOfYear % TIPS.length;
+  return dayOfYear % count;
 }
 
-// Rappels bien-être — raccourcis rapides vers des petites actions d'auto-soin
+// Rappels bien-être — raccourcis rapides vers des petites actions d'auto-soin.
+// foodRelated : masqué pendant les heures de jeûne (Mode Jeûne) — voir data/jeune.ts.
 const WELLBEING = [
-  { icon: '💧', label: 'Boire de l\'eau' },
+  { icon: '💧', label: 'Boire de l\'eau', foodRelated: true },
   { icon: '🌬️', label: 'Respirer', screen: 'Safe Place' },
   { icon: '🧘', label: 'Faire une pause' },
   { icon: '🤍', label: "S'étirer" },
@@ -110,9 +113,15 @@ export function HomeScreen() {
     overstimulatedMode, newDayRefill, companion,
     todayBasket, todayDoneIds, todaySkippedIds, reglesModeActive, toggle, tracksPeriods,
     hideIfLow, journalEntries, toggleTodayEmotion, separateGaugesEnabled,
+    jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
   } = useStore();
   const th = useTheme();
-  const [tipIdx, setTipIdx] = useState(getTipIndex());
+  // Mode Jeûne — omission silencieuse des suggestions repas/hydratation pendant les heures de
+  // jeûne (ni tip, ni rappel bien-être) ; aucun autre effet ici, voir data/jeune.ts.
+  const jeuneFasting = jeuneModeActive && isJeuneDay(jeuneStartDate, jeuneEndDate) && isWithinFastingHours(jeuneWakeTime, jeuneBreakTime);
+  const visibleTips = jeuneFasting ? TIPS.filter(t => !t.foodRelated) : TIPS;
+  const visibleWellbeing = jeuneFasting ? WELLBEING.filter(w => !('foodRelated' in w && w.foodRelated)) : WELLBEING;
+  const [tipIdx, setTipIdx] = useState(getTipIndex(TIPS.length));
   const [doneWellbeing, setDoneWellbeing] = useState<string[]>([]);
 
   // Recharge les bonbons si c'est un nouveau jour
@@ -189,7 +198,7 @@ export function HomeScreen() {
               <Ionicons name="refresh-outline" size={16} color={th.textSub} />
             </TouchableOpacity>
           </View>
-          <Text style={[s.tipTxt, { color: th.textMain, fontFamily: th.body }]}>{TIPS[tipIdx]}</Text>
+          <Text style={[s.tipTxt, { color: th.textMain, fontFamily: th.body }]}>{visibleTips[tipIdx % visibleTips.length].text}</Text>
         </View>
 
         {/* Outils — rangée défilante */}
@@ -223,7 +232,7 @@ export function HomeScreen() {
         {/* Rappels bien-être — petites cases à cocher qui se réinitialisent chaque jour */}
         <Text style={[s.widgetTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(16) }]}>Petits rappels</Text>
         <View style={s.wellbeingRow}>
-          {WELLBEING.map(w => {
+          {visibleWellbeing.map(w => {
             const done = doneWellbeing.includes(w.label);
             return (
               <TouchableOpacity

@@ -208,6 +208,10 @@ export function SettingsScreen() {
             <SRow icon="🌸" bg={dark ? '#1B1236' : '#FDE1F9'} title="Suivi de cycle menstruel"
               desc="Ajoute le calendrier de règles dans ton Journal"
               right={<Toggle value={store.tracksPeriods} onToggle={withBuzz(() => store.toggle('tracksPeriods'))} />} />
+            <SRow icon="🌙" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Jeûne"
+              desc={store.jeuneModeActive ? 'Actif — appuie pour ajuster' : 'Jeûne religieux : quêtes adaptées, sans impact sur la Bonbonnière'}
+              onPress={() => nav.navigate('ModeJeune')}
+              right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
 
           {/* ── ÉNERGIE ── */}

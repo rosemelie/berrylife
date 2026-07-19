@@ -16,6 +16,7 @@ import { JournalScreen } from './src/screens/JournalScreen';
 import { JournalEntryScreen } from './src/screens/JournalEntryScreen';
 import { CycleTrackingScreen } from './src/screens/CycleTrackingScreen';
 import { GenderJourneyScreen } from './src/screens/GenderJourneyScreen';
+import { ModeJeuneScreen } from './src/screens/ModeJeuneScreen';
 import { RoueEmotionsScreen } from './src/screens/RoueEmotionsScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -127,6 +128,7 @@ function AppNavigator() {
             <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
             <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
             <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
+            <Stack.Screen name="ModeJeune" component={ModeJeuneScreen} />
           </>
         )}
       </Stack.Navigator>

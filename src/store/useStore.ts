@@ -89,6 +89,15 @@ interface BerryState {
   // Mode Malade
   sickModeActive: boolean;
 
+  // Mode Jeûne (jeûne religieux) — configuration uniquement, AUCUN impact sur bonbonsMax/
+  // bonbonsReference ni sur un quelconque multiplicateur : voir data/jeune.ts pour la raison.
+  jeuneModeActive: boolean;
+  jeunePracticeId: string;  // '' | 'ramadan' | 'yom_kippour' | 'careme' | 'custom'
+  jeuneStartDate: string;   // 'YYYY-MM-DD' ou ''
+  jeuneEndDate: string;     // 'YYYY-MM-DD' ou ''
+  jeuneWakeTime: string;    // 'HH:mm' — repas avant l'aube / début du jeûne
+  jeuneBreakTime: string;   // 'HH:mm' — rupture du jeûne
+
   // Jardin — chaque plante a sa propre progression (voir JardinPlantInstance) ;
   // les quêtes alimentent une réserve commune plutôt que de faire pousser tout
   // le jardin en même temps.
@@ -154,8 +163,12 @@ interface BerryState {
   toggleOverstimulated: () => void;
   toggleDyslexia: () => void;
   setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
-  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive') => void;
+  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive') => void;
   setReglesDayNum: (n: number) => void;
+  // Active le Mode Jeûne et remplit sa config en un seul appel (activation en un tap, carte pratique connue).
+  setJeunePractice: (practiceId: string, start: string, end: string, wakeTime: string, breakTime: string) => void;
+  setJeuneDates: (start: string, end: string) => void;
+  setJeuneTimes: (wakeTime: string, breakTime: string) => void;
   addQuestCompleted: (count?: number) => void;
   setEnergyGauge: (key: 'energyPhysical' | 'energyPain', value: number) => void;
   // Recharge les bonbons au début d'une nouvelle journée
@@ -252,6 +265,13 @@ export const useStore = create<BerryState>()(
       zeroEnergieMode: false,
       sickModeActive: false,
 
+      jeuneModeActive: false,
+      jeunePracticeId: '',
+      jeuneStartDate: '',
+      jeuneEndDate: '',
+      jeuneWakeTime: '05:00',
+      jeuneBreakTime: '19:30',
+
       totalQuestsCompleted: 0,
       growthPool: 0,
       totalHarvests: 0,
@@ -317,6 +337,10 @@ export const useStore = create<BerryState>()(
       setTextSize: (textSize) => set({ textSize }),
       toggle: (key) => set((s) => ({ [key]: !s[key as keyof BerryState] })),
       setReglesDayNum: (reglesDayNum) => set({ reglesDayNum }),
+      setJeunePractice: (jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime) =>
+        set({ jeuneModeActive: true, jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime }),
+      setJeuneDates: (jeuneStartDate, jeuneEndDate) => set({ jeuneStartDate, jeuneEndDate }),
+      setJeuneTimes: (jeuneWakeTime, jeuneBreakTime) => set({ jeuneWakeTime, jeuneBreakTime }),
       setEnergyGauge: (key, value) => set({ [key]: Math.max(0, Math.min(10, value)) }),
       addQuestCompleted: (count = 1) =>
         set((s) => ({ totalQuestsCompleted: s.totalQuestsCompleted + count })),
