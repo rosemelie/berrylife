@@ -172,8 +172,11 @@ export function QuetesScreen() {
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
   const [sleepAnswer, setSleepAnswer] = useState<SleepAnswer | null>(null);
-  const [selectedRegular, setSelectedRegular] = useState<string[]>([]); // ids REGULAR_CHIPS cochés
-  const [selectedSpecial, setSelectedSpecial] = useState<string[]>([]); // ids SPECIAL_CHIPS cochés
+  // Pré-cochés si sickModeActive/reglesModeActive sont déjà actifs (togglés lors d'une session
+  // précédente) — sinon le bandeau "Maladie/Menstruation actifs" et les multiplicateurs
+  // s'appliquent sans que les chips "malade"/"menstruation" n'apparaissent sélectionnés.
+  const [selectedRegular, setSelectedRegular] = useState<string[]>(() => (sickModeActive ? ['malade'] : [])); // ids REGULAR_CHIPS cochés
+  const [selectedSpecial, setSelectedSpecial] = useState<string[]>(() => (reglesModeActive ? ['menstruation'] : [])); // ids SPECIAL_CHIPS cochés
   const [addingQuest, setAddingQuest] = useState(false);
   const [newQuestLabel, setNewQuestLabel] = useState('');
   const [newQuestDiff, setNewQuestDiff] = useState(2); // index dans DIFFICULTY_LEVELS — 'Faible' par défaut
