@@ -214,6 +214,15 @@ export function SettingsScreen() {
               right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
 
+          {/* ── SUJETS SENSIBLES ── */}
+          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌗 Sujets sensibles</Text>
+          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+            <SRow icon="🌗" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Accalmie"
+              desc={store.accalmieModeActive ? 'Actif — journal de tendance disponible' : 'Fluctuations d\'énergie/humeur marquées : journal de tendance, sans alerte ni blocage'}
+              onPress={() => nav.navigate('ModeAccalmie')}
+              right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
+          </View>
+
           {/* ── ÉNERGIE ── */}
           <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⭐ Énergie & étoiles</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 13 }]}>

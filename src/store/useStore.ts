@@ -11,6 +11,7 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
 import { computeDailyBocal } from '../data/chips';
+import { shouldAutoDeactivate } from '../data/accalmie';
 
 export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
 
@@ -89,6 +90,17 @@ interface BerryState {
   // Mode Malade
   sickModeActive: boolean;
 
+  // Mode Accalmie (fluctuations d'énergie/humeur marquées) — jamais un blocage ni une
+  // alerte : voir data/accalmie.ts. accalmieModeActive est l'état effectif (recalculé à
+  // chaque changement de score/override et à chaque nouveau jour, cf. newDayRefill) ;
+  // accalmieOverride permet de le forcer depuis Réglages → Sujets sensibles indépendamment
+  // du score du questionnaire.
+  accalmieModeActive: boolean;
+  moodFluctuationScore: number; // 0 (pas répondu) à 5 — seuil d'activation auto : ≥4
+  accalmieOverride: 'auto' | 'on' | 'off';
+  accalmieLastVariationDate: string; // 'YYYY-MM-DD' — dernière variation >40% détectée, base de la désactivation silencieuse à ~60 jours
+  accalmieDailyQuestAdds: { date: string; count: number }[]; // quêtes ajoutées manuellement par jour, pour détecter les rafales (≥2x moyenne 7j)
+
   // Mode Jeûne (jeûne religieux) — configuration uniquement, AUCUN impact sur bonbonsMax/
   // bonbonsReference ni sur un quelconque multiplicateur : voir data/jeune.ts pour la raison.
   jeuneModeActive: boolean;
@@ -165,6 +177,9 @@ interface BerryState {
   setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
   toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive') => void;
   setReglesDayNum: (n: number) => void;
+  setMoodFluctuationScore: (score: number) => void;
+  setAccalmieOverride: (v: 'auto' | 'on' | 'off') => void;
+  recordAccalmieVariationDetected: () => void;
   // Active le Mode Jeûne et remplit sa config en un seul appel (activation en un tap, carte pratique connue).
   setJeunePractice: (practiceId: string, start: string, end: string, wakeTime: string, breakTime: string) => void;
   setJeuneDates: (start: string, end: string) => void;
@@ -265,6 +280,12 @@ export const useStore = create<BerryState>()(
       zeroEnergieMode: false,
       sickModeActive: false,
 
+      accalmieModeActive: false,
+      moodFluctuationScore: 0,
+      accalmieOverride: 'auto',
+      accalmieLastVariationDate: '',
+      accalmieDailyQuestAdds: [],
+
       jeuneModeActive: false,
       jeunePracticeId: '',
       jeuneStartDate: '',
@@ -337,6 +358,25 @@ export const useStore = create<BerryState>()(
       setTextSize: (textSize) => set({ textSize }),
       toggle: (key) => set((s) => ({ [key]: !s[key as keyof BerryState] })),
       setReglesDayNum: (reglesDayNum) => set({ reglesDayNum }),
+      // Recalcule l'état effectif du Mode Accalmie à chaque réponse au questionnaire —
+      // l'override manuel (Réglages → Sujets sensibles) reste prioritaire s'il est explicite.
+      setMoodFluctuationScore: (score) => set((s) => {
+        const moodFluctuationScore = Math.max(0, Math.min(5, Math.round(score)));
+        if (s.accalmieOverride !== 'auto') return { moodFluctuationScore };
+        const accalmieModeActive = moodFluctuationScore >= 4;
+        // Amorce le compteur des 60 jours à la toute première activation, pour ne pas
+        // désactiver silencieusement avant même la première variation observée.
+        const accalmieLastVariationDate = accalmieModeActive && !s.accalmieLastVariationDate
+          ? today() : s.accalmieLastVariationDate;
+        return { moodFluctuationScore, accalmieModeActive, accalmieLastVariationDate };
+      }),
+      setAccalmieOverride: (accalmieOverride) => set((s) => {
+        const accalmieModeActive = accalmieOverride === 'on' ? true
+          : accalmieOverride === 'off' ? false
+          : s.moodFluctuationScore >= 4;
+        return { accalmieOverride, accalmieModeActive };
+      }),
+      recordAccalmieVariationDetected: () => set({ accalmieLastVariationDate: today() }),
       setJeunePractice: (jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime) =>
         set({ jeuneModeActive: true, jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime }),
       setJeuneDates: (jeuneStartDate, jeuneEndDate) => set({ jeuneStartDate, jeuneEndDate }),
@@ -467,7 +507,17 @@ export const useStore = create<BerryState>()(
         const s = get();
         const todayStr = effectiveDateStr(s.bonbonResetHour);
         if (s.lastBonbonRefillDate === todayStr) return;
-        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr });
+        // Mode Accalmie : réévaluation continue de l'état effectif à chaque nouveau jour —
+        // override manuel prioritaire, sinon score du questionnaire, avec désactivation
+        // silencieuse après ~60 jours sans variation significative (voir data/accalmie.ts).
+        let accalmieModeActive = s.accalmieModeActive;
+        if (s.accalmieOverride === 'on') accalmieModeActive = true;
+        else if (s.accalmieOverride === 'off') accalmieModeActive = false;
+        else {
+          accalmieModeActive = s.moodFluctuationScore >= 4
+            && !(s.accalmieLastVariationDate && shouldAutoDeactivate(s.accalmieLastVariationDate));
+        }
+        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive });
       },
 
       applyDailyBocal: (effectsBocal, sleepMultiplier, override) => {
@@ -496,9 +546,19 @@ export const useStore = create<BerryState>()(
       markTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id] })),
       unmarkTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.filter(i => i !== id) })),
       markTodayQuestSkipped: (id) => set((s) => ({ todaySkippedIds: s.todaySkippedIds.includes(id) ? s.todaySkippedIds : [...s.todaySkippedIds, id] })),
-      addCustomQuest: (quest) => set((s) => ({
-        todayBasket: [...s.todayBasket, { id: Date.now(), type: 'routine', priority: 'neutre' as Priority, ...quest }],
-      })),
+      // Historise les quêtes ajoutées manuellement par jour — sert uniquement à détecter une
+      // rafale (Mode Accalmie, ≥2x la moyenne des 7 derniers jours) pour un signal doux du
+      // compagnon, jamais un blocage (voir data/accalmie.ts, HomeScreen).
+      addCustomQuest: (quest) => set((s) => {
+        const todayStr = today();
+        const rest = s.accalmieDailyQuestAdds.filter(d => d.date !== todayStr);
+        const current = s.accalmieDailyQuestAdds.find(d => d.date === todayStr);
+        const accalmieDailyQuestAdds = [...rest, { date: todayStr, count: (current?.count ?? 0) + 1 }].slice(-30);
+        return {
+          todayBasket: [...s.todayBasket, { id: Date.now(), type: 'routine', priority: 'neutre' as Priority, ...quest }],
+          accalmieDailyQuestAdds,
+        };
+      }),
       removeQuestFromBasket: (id) => set((s) => ({
         todayBasket: s.todayBasket.filter(q => q.id !== id),
       })),

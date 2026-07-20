@@ -14,6 +14,7 @@ import { EMOS } from '../data/emotions';
 import { EnergyGauges } from '../components';
 import { Garden } from '../components/Garden';
 import { isJeuneDay, isWithinFastingHours } from '../data/jeune';
+import { hasSignificantVariation, isQuestBurst } from '../data/accalmie';
 
 // Outils — raccourcis vers les autres écrans, en rangée défilante
 const TOOLS = [
@@ -114,6 +115,7 @@ export function HomeScreen() {
     todayBasket, todayDoneIds, todaySkippedIds, reglesModeActive, toggle, tracksPeriods,
     hideIfLow, journalEntries, toggleTodayEmotion, separateGaugesEnabled,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
+    accalmieModeActive, scoreHistory, accalmieDailyQuestAdds, recordAccalmieVariationDetected,
   } = useStore();
   const th = useTheme();
   // Mode Jeûne — omission silencieuse des suggestions repas/hydratation pendant les heures de
@@ -127,6 +129,20 @@ export function HomeScreen() {
   // Recharge les bonbons si c'est un nouveau jour
   useEffect(() => { newDayRefill(); }, []);
 
+  // Mode Accalmie — signal doux du compagnon, jamais une alerte : déclenché par une variation
+  // d'énergie marquée sur la courbe OU des quêtes ajoutées en masse aujourd'hui (voir
+  // data/accalmie.ts). Aucun blocage, aucun détail affiché ici — juste un renvoi au journal.
+  const accalmieVariation = accalmieModeActive && hasSignificantVariation(scoreHistory);
+  const todayDateStr = new Date().toISOString().slice(0, 10);
+  const todayQuestAdds = accalmieDailyQuestAdds.find(d => d.date === todayDateStr)?.count ?? 0;
+  const last7QuestAdds = accalmieDailyQuestAdds.filter(d => d.date !== todayDateStr).slice(-7).map(d => d.count);
+  const accalmieBurst = accalmieModeActive && isQuestBurst(todayQuestAdds, last7QuestAdds);
+  const accalmieSignal = accalmieVariation || accalmieBurst;
+
+  // Réamorce le compteur des 60 jours dès qu'une variation réelle est observée — pas sur une
+  // simple rafale de quêtes ajoutées, qui n'est pas un signal d'énergie en soi.
+  useEffect(() => { if (accalmieVariation) recordAccalmieVariationDetected(); }, [accalmieVariation]);
+
   const toggleWellbeing = (label: string) => {
     setDoneWellbeing(prev => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
   };
@@ -139,7 +155,11 @@ export function HomeScreen() {
   const monsters = Math.floor(totalQuestsCompleted / 5);
   const comp = COMPANIONS[companion];
   const remainingQuests = todayBasket.filter(q => !todaySkippedIds.includes(q.id) && !todayDoneIds.includes(q.id));
-  const teaserMsg = getCompanionMsg(companion, 'morning', userName || 'toi');
+  const teaserMsg = accalmieSignal
+    ? (accalmieVariation
+      ? "J'ai remarqué que ton énergie bouge pas mal ces derniers jours — pas d'inquiétude à avoir, juste une observation."
+      : "Tu as ajouté pas mal de quêtes d'un coup aujourd'hui — aucune obligation d'aller vite, à ton rythme.")
+    : getCompanionMsg(companion, 'morning', userName || 'toi');
   const todayStr = new Date().toISOString().split('T')[0];
   const todayEmotions = journalEntries.find(e => e.date === todayStr)?.emotions ?? [];
 
@@ -269,8 +289,9 @@ export function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Teaser compagnonne */}
-        <TouchableOpacity onPress={() => nav.navigate('Compagnon')} activeOpacity={0.9}>
+        {/* Teaser compagnonne — en signal Mode Accalmie, renvoie vers le journal de tendance
+            plutôt que vers le chat (voir data/accalmie.ts, "Action : renvoi vers le journal"). */}
+        <TouchableOpacity onPress={() => nav.navigate(accalmieSignal ? 'ModeAccalmie' as never : 'Compagnon' as never)} activeOpacity={0.9}>
           {!th.dark ? (
             <LinearGradient colors={['#DE7CCB','#A72A8E']} style={s.moodCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
@@ -279,7 +300,7 @@ export function HomeScreen() {
               </View>
               <Text style={[s.moodSub, { fontFamily: th.heading, fontSize: th.fs(16) }]}>{teaserMsg}</Text>
               <View style={s.moodBtn}>
-                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold }]}>Discuter →</Text>
+                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold }]}>{accalmieSignal ? 'Voir mon journal de tendance →' : 'Discuter →'}</Text>
               </View>
             </LinearGradient>
           ) : (
@@ -290,7 +311,7 @@ export function HomeScreen() {
               </View>
               <Text style={[s.moodSub, { fontFamily: th.heading, fontSize: th.fs(16), color: th.textMain }]}>{teaserMsg}</Text>
               <View style={[s.moodBtn, { backgroundColor: 'rgba(192,96,192,0.18)' }]}>
-                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold, color: '#DE7CCB' }]}>Discuter →</Text>
+                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold, color: '#DE7CCB' }]}>{accalmieSignal ? 'Voir mon journal de tendance →' : 'Discuter →'}</Text>
               </View>
             </View>
           )}

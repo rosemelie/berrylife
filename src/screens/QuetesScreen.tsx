@@ -18,6 +18,10 @@ import {
 import {
   JEUNE_QUESTS, WINDOW_TITLES, getCurrentJeuneWindow, isJeuneDay,
 } from '../data/jeune';
+import {
+  AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
+  ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
+} from '../data/accalmie';
 
 // Priorité d'action (feuille de route p.28) — neutre → urgente
 const PRIORITY_LEVELS: { key: Priority; label: string; color: string; border: string }[] = [
@@ -140,19 +144,42 @@ const withPriority = <T extends { type: string }>(q: T): T & { priority: Priorit
 // excludeFoodRelated : Mode Jeûne actif un jour de jeûne — aucune suggestion de repas/collation/eau
 // ne doit apparaître dans le panier généré ce jour-là (voir data/jeune.ts). N'affecte ni le score
 // ni maxCost/maxQuests : les quêtes repas sont juste retirées du pool avant tirage.
-function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean = false) {
+//
+// accalmiePhase : Mode Accalmie actif avec une variation d'énergie marquée détectée — jamais
+// annoncé à l'utilisateur (pas de bandeau, pas de mention). Les quêtes intenses/lourdes de la
+// phase en cours sont simplement absentes du pool proposé, et une quête douce recommandée est
+// glissée dans le panier au même titre que les autres (voir data/accalmie.ts).
+function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean = false, accalmiePhase: AccalmiePhase = null) {
   const withoutFood = <T extends { foodRelated?: boolean }>(list: T[]) =>
     excludeFoodRelated ? list.filter(q => !q.foodRelated) : list;
 
+  const bannedLabels = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
+  const bannedTypes = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
+  const recommended = accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : [];
+  const withoutAccalmieBanned = <T extends { label: string; type: string }>(list: T[]) =>
+    accalmiePhase ? list.filter(q => !bannedLabels.includes(q.label) && !bannedTypes.includes(q.type)) : list;
+
   if (gentleMode) {
-    return [...withoutFood(REGLES_QUESTS)].sort(() => Math.random() - 0.5).slice(0, 4).map(withPriority);
+    const pool = withoutAccalmieBanned(withoutFood(REGLES_QUESTS));
+    let basket = [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
+    if (recommended.length > 0) {
+      const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
+      basket = [pick, ...basket.filter(b => b.label !== pick.label)].slice(0, 4);
+    }
+    return basket.map(withPriority);
   }
   const lvl = getLevel(score);
-  const pool = [...withoutFood(ALL_QUESTS).filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
-  const basket: typeof ALL_QUESTS = [];
+  const pool = [...withoutAccalmieBanned(withoutFood(ALL_QUESTS)).filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
+  const basket: (typeof ALL_QUESTS[number])[] = [];
   let totalCost = 0;
+  // Quête recommandée Mode Accalmie — même mécanique que la quête "repos" garantie ci-dessous :
+  // ni signalée, ni distinguable des autres quêtes du panier.
+  if (recommended.length > 0) {
+    const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
+    if (pick.cost <= lvl.maxCost) { basket.push(pick as any); totalCost += pick.cost; }
+  }
   const repos = pool.find(q => q.type === 'repos');
-  if (repos) { basket.push(repos); totalCost += repos.cost; }
+  if (repos && !basket.find(b => b.label === repos.label)) { basket.push(repos); totalCost += repos.cost; }
   for (const q of pool) {
     if (basket.find(b => b.id === q.id)) continue;
     if (basket.length >= lvl.maxQuests) break;
@@ -171,6 +198,7 @@ export function QuetesScreen() {
     bonbonsCurrent, bonbonsMax, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, tracksPeriods, zeroEnergieMode, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
+    accalmieModeActive,
     todayBasket, todayDoneIds, todaySkippedIds, todayScore,
     setTodayBasket, markTodayQuestDone, unmarkTodayQuestDone,
     addCustomQuest, removeQuestFromBasket, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
@@ -232,6 +260,9 @@ export function QuetesScreen() {
   const jeuneWindow = jeuneActiveToday ? getCurrentJeuneWindow(jeuneWakeTime, jeuneBreakTime) : null;
   // Quêtes visibles maintenant : celles de la fenêtre horaire en cours + le recueillement libre,
   // toujours disponible quelle que soit l'heure (cf. "selon la pratique" dans le pool).
+  // Mode Accalmie — jamais annoncé ici (pas de bandeau ni de texte) : seule generateBasket()
+  // en tient compte, silencieusement (voir data/accalmie.ts).
+  const accalmiePhase: AccalmiePhase = accalmieModeActive ? getAccalmiePhase(scoreHistory) : null;
   const visibleJeuneQuests = jeuneActiveToday
     ? JEUNE_QUESTS.filter(q => q.window === 'libre' || q.window === jeuneWindow)
     : [];
@@ -311,7 +342,7 @@ export function QuetesScreen() {
     // mauvais jours en haut de l'échelle (ex. "exténué·e" à taille plancher générait le palier le
     // plus exigeant). Avec la référence fixe, le score reflète la quantité récupérée dans l'absolu.
     const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbonsDebut / bonbonsReference) * 15))) : 7;
-    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday), score);
+    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase), score);
     setPhase('basket');
   };
 
@@ -320,7 +351,7 @@ export function QuetesScreen() {
   const skipToBasket = () => {
     const s = getAverageScore();
     setBonbons(Math.max(0, Math.round((s / 15) * bonbonsReference)), bonbonsReference);
-    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday), s);
+    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase), s);
     setPhase('basket');
   };
 
