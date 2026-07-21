@@ -3,6 +3,7 @@ import { View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Alert,
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { colors, spacing, fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
@@ -28,16 +29,14 @@ const JAR_SIZES = [
 // menu visible à la fois") jamais branché sur l'écran réel, qui était resté un seul long
 // scroll. Chaque tuile ouvre sa page ; le bouton retour du header revient au menu, puis
 // quitte l'écran Paramètres.
-type CategoryKey = 'affichage' | 'accessibilite' | 'notifications' | 'suivi' | 'sensibles' | 'energie' | 'compagnonne' | 'compte';
-const CATEGORIES: { key: CategoryKey; icon: string; title: string; desc: string; iconBgLight: string; iconBgDark: string }[] = [
-  { key: 'affichage',     icon: '👁️', title: 'Affichage',        desc: 'Mode sombre, overstimulé, taille du texte',        iconBgLight: '#FDE1F9', iconBgDark: '#2D1D58' },
-  { key: 'accessibilite', icon: '♿', title: 'Accessibilité',     desc: 'Police, espacement, retour haptique',              iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
-  { key: 'notifications', icon: '🔔', title: 'Notifications',     desc: 'Rappel du matin et du soir',                       iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
-  { key: 'suivi',         icon: '🌸', title: 'Suivi personnel',    desc: 'Cycle menstruel, Mode Jeûne',                      iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
-  { key: 'sensibles',     icon: '🌗', title: 'Sujets sensibles',   desc: 'Mode Accalmie',                                    iconBgLight: '#EDE7FB', iconBgDark: '#1B1236' },
-  { key: 'energie',       icon: '⭐', title: 'Énergie & étoiles',  desc: 'Bonbonnière, alertes, quiz matinal',               iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
-  { key: 'compagnonne',   icon: '🍓', title: 'Ma compagnonne',     desc: 'Choix de la compagnonne, mots à éviter',           iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
-  { key: 'compte',        icon: '👤', title: 'Compte & données',   desc: 'Export, confidentialité, zone danger',             iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
+type CategoryKey = 'affichage' | 'accessibilite' | 'notifications' | 'personnalise' | 'compagnonne' | 'compte';
+const CATEGORIES: { key: CategoryKey; iconName: keyof typeof Ionicons.glyphMap; iconColor: string; title: string; desc: string; iconBgLight: string; iconBgDark: string }[] = [
+  { key: 'affichage',     iconName: 'eye-outline',            iconColor: '#A72A8E', title: 'Affichage',        desc: "Adapte le thème et le confort visuel de l'app",              iconBgLight: '#FDE1F9', iconBgDark: '#2D1D58' },
+  { key: 'accessibilite', iconName: 'accessibility-outline',  iconColor: '#5ab830', title: 'Accessibilité',     desc: 'Rend la lecture et les interactions plus confortables',       iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
+  { key: 'notifications', iconName: 'notifications-outline',  iconColor: '#F5AE0A', title: 'Notifications',     desc: "Choisis quand l'app te sollicite dans la journée",           iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
+  { key: 'personnalise',  iconName: 'options-outline',        iconColor: '#6240BF', title: 'Personnalisé',      desc: 'Adapte Berry Life à ton quotidien et à ce que tu vis',        iconBgLight: '#EDE7FB', iconBgDark: '#1B1236' },
+  { key: 'compagnonne',   iconName: 'heart-outline',          iconColor: '#DE7CCB', title: 'Ma compagnonne',     desc: "Choisis qui t'accompagne et comment elle te parle",          iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
+  { key: 'compte',        iconName: 'person-outline',         iconColor: '#3D6B1F', title: 'Compte & données',   desc: 'Gère tes données, ton compte et sa suppression',             iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
 ];
 
 export function SettingsScreen() {
@@ -96,14 +95,14 @@ export function SettingsScreen() {
 
   // Rangée générique — applique systématiquement police + espacement des lettres
   function SRow({ icon, bg: iconBg, title, desc, right, onPress }: {
-    icon: string; bg: string; title: string; desc?: string; right: React.ReactNode; onPress?: () => void;
+    icon: string | React.ReactNode; bg: string; title: string; desc?: string; right: React.ReactNode; onPress?: () => void;
   }) {
     const Wrapper = onPress ? TouchableOpacity : View;
     return (
       <Wrapper style={s.srow} onPress={onPress} activeOpacity={0.8}>
         <View style={s.sleft}>
           <View style={[s.sicon, { backgroundColor: iconBg }]}>
-            <Text style={{ fontSize: 17 }}>{icon}</Text>
+            {typeof icon === 'string' ? <Text style={{ fontSize: 17 }}>{icon}</Text> : icon}
           </View>
           <View style={{ flex: 1 }}>
             <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing }]}>{title}</Text>
@@ -149,7 +148,7 @@ export function SettingsScreen() {
                 {CATEGORIES.map((cat, i) => (
                   <React.Fragment key={cat.key}>
                     <SRow
-                      icon={cat.icon}
+                      icon={<Ionicons name={cat.iconName} size={19} color={cat.iconColor} />}
                       bg={dark ? cat.iconBgDark : cat.iconBgLight}
                       title={cat.title}
                       desc={cat.desc}
@@ -262,9 +261,10 @@ export function SettingsScreen() {
           </>
           )}
 
-          {/* ── SUIVI PERSONNEL ── */}
-          {activeCategory === 'suivi' && (
+          {/* ── PERSONNALISÉ (suivi personnel + sujets sensibles + énergie & étoiles) ── */}
+          {activeCategory === 'personnalise' && (
           <>
+          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌸 Suivi personnel</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌸" bg={dark ? '#1B1236' : '#FDE1F9'} title="Suivi de cycle menstruel"
               desc="Ajoute le calendrier de règles dans ton Journal"
@@ -274,24 +274,16 @@ export function SettingsScreen() {
               onPress={() => nav.navigate('ModeJeune')}
               right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
-          </>
-          )}
 
-          {/* ── SUJETS SENSIBLES ── */}
-          {activeCategory === 'sensibles' && (
-          <>
+          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌗 Sujets sensibles</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌗" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Accalmie"
               desc={store.accalmieModeActive ? 'Actif — journal de tendance disponible' : 'Fluctuations d\'énergie/humeur marquées : journal de tendance, sans alerte ni blocage'}
               onPress={() => nav.navigate('ModeAccalmie')}
               right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
-          </>
-          )}
 
-          {/* ── ÉNERGIE ── */}
-          {activeCategory === 'energie' && (
-          <>
+          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⭐ Énergie & étoiles</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 13 }]}>
             <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing, marginBottom: 8 }]}>Vocabulaire</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
