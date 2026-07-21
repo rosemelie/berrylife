@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Image,
 } from 'react-native';
@@ -22,6 +22,7 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
+import { DefiQuest, DEFI_CATEGORY_META, pickRandomDefis, findDefi } from '../data/defi';
 
 // Priorité d'action (feuille de route p.28) — neutre → urgente
 const PRIORITY_LEVELS: { key: Priority; label: string; color: string; border: string }[] = [
@@ -230,6 +231,14 @@ export function QuetesScreen() {
   // ce ne sont pas des quêtes du panier généré (todayBasket) mais un pool à part, à part entière
   // en dehors de l'économie de score/bocal (voir data/jeune.ts).
   const [doneJeune, setDoneJeune] = useState<number[]>([]);
+  // Mode Défi (HPI / anxiété de performance) — pool à part comme doneJeune ci-dessus, hors
+  // todayBasket. defiSuggestedIds = défis actuellement proposés (terminés ou non, jusqu'à
+  // ce qu'ils soient retirés) ; defiDoneIds = ceux marqués terminés. AUCUNE liste de défis
+  // ratés/abandonnés n'existe nulle part — retirer un défi non terminé ne laisse aucune trace
+  // (garde-fou non négociable, voir data/defi.ts).
+  const [defiSuggestedIds, setDefiSuggestedIds] = useState<number[]>([]);
+  const [defiDoneIds, setDefiDoneIds] = useState<number[]>([]);
+  const defiAutoTriggered = useRef(false);
   // Catégories d'ingrédients repliées par défaut (étape composition du panier) — seul le titre
   // est visible tant qu'on n'a pas tapé sur la flèche, pour ne pas noyer l'écran de chips.
   // Exception : une catégorie contenant un chip déjà actif (malade/menstruation) s'ouvre
@@ -281,6 +290,46 @@ export function QuetesScreen() {
       else if (q.value < 0) consumeBonbons(-q.value);
     }
   };
+
+  // Mode Défi — déclenchement automatique dès que defiModeActive passe à true (chip
+  // "rayonnant·e"), une seule fois par montage de l'écran ; ensuite seul le bouton
+  // "Plus de suggestions" en ajoute (voir JSX, sous la liste du panier).
+  useEffect(() => {
+    if (defiModeActive && !defiAutoTriggered.current) {
+      defiAutoTriggered.current = true;
+      setDefiSuggestedIds(prev => (prev.length > 0 ? prev : pickRandomDefis(3, [])));
+    }
+  }, [defiModeActive]);
+
+  const addDefiSuggestions = () => {
+    if (!defiModeActive) toggle('defiModeActive');
+    setDefiSuggestedIds(prev => [...prev, ...pickRandomDefis(3, prev)]);
+  };
+
+  // Coût réellement appliqué à la complétion (bonus +1 déjà inclus, cf. data/defi.ts).
+  // Rien n'est débité tant que le défi n'est pas marqué terminé.
+  const toggleDefiQuest = (defi: DefiQuest) => {
+    const isDone = defiDoneIds.includes(defi.id);
+    const net = defi.category === 'contemplatif' ? 1 : defi.coutNet;
+    if (isDone) {
+      setDefiDoneIds(prev => prev.filter(x => x !== defi.id));
+      if (net > 0) consumeBonbons(net);
+      else if (net < 0) restoreBonbons(-net);
+    } else {
+      setDefiDoneIds(prev => [...prev, defi.id]);
+      if (net > 0) restoreBonbons(net);
+      else if (net < 0) consumeBonbons(-net);
+    }
+  };
+
+  // Retirer un défi non terminé n'est JAMAIS un échec : aucun message, aucune trace
+  // conservée nulle part (garde-fou non négociable, voir data/defi.ts en tête de fichier).
+  const dismissDefi = (id: number) => {
+    setDefiSuggestedIds(prev => prev.filter(x => x !== id));
+    setDefiDoneIds(prev => prev.filter(x => x !== id));
+  };
+
+  const suggestedDefis = defiSuggestedIds.map(id => findDefi(id)).filter((d): d is DefiQuest => !!d);
 
   const toggleRegular = (id: string) => {
     // "malade" est un chip Corps ordinaire, mais garde son effet de bascule historique
@@ -972,6 +1021,65 @@ export function QuetesScreen() {
             </View>
           </View>
         ) : null}
+
+        {/* Mode Défi (HPI / anxiété de performance) — déclenché par le chip "rayonnant·e"
+            ou ici, manuellement. Un défi raté, abandonné ou jamais commencé n'est jamais
+            traité comme un échec : aucun message négatif, aucune conséquence visible,
+            aucune trace conservée (garde-fou non négociable, voir data/defi.ts). */}
+        <TouchableOpacity style={s.moreSuggestionsBtn} onPress={addDefiSuggestions} activeOpacity={0.8}>
+          <Ionicons name="sparkles-outline" size={16} color={colors.raspberry} />
+          <Text style={[s.moreSuggestionsBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(12) }]}>Plus de suggestions</Text>
+        </TouchableOpacity>
+
+        {defiModeActive && suggestedDefis.length > 0 && (
+          <View style={[s.defiBox, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+            <View style={s.defiHeaderRow}>
+              <Ionicons name="sparkles" size={16} color="#6240BF" />
+              <Text style={[s.defiTitle, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(13) }]}>Mode Défi</Text>
+            </View>
+            <Text style={[s.defiSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>
+              À tenter si l'envie est là — jamais une obligation. Rien n'est compté si tu ne finis pas ou si tu changes d'avis.
+            </Text>
+            <View style={{ gap: 8, marginTop: 10 }}>
+              {suggestedDefis.map(defi => {
+                const isDone = defiDoneIds.includes(defi.id);
+                const cat = DEFI_CATEGORY_META[defi.category];
+                const net = defi.category === 'contemplatif' ? 1 : defi.coutNet;
+                return (
+                  <View key={defi.id} style={[s.defiCard, { borderColor: th.cardBorder }, isDone && s.defiCardDone]}>
+                    <TouchableOpacity style={s.defiCardMain} onPress={() => toggleDefiQuest(defi)} activeOpacity={0.8}>
+                      <View style={[s.checkboxSmall, isDone && s.checkboxSmallDone]}>
+                        {isDone && <Text style={{ color: '#FEEEFC', fontSize: 11, fontWeight: 'bold' }}>✓</Text>}
+                      </View>
+                      <Text style={{ fontSize: 18 }}>{defi.icon}</Text>
+                      <View style={{ flex: 1 }}>
+                        <Text numberOfLines={2} style={[s.defiLabel, { color: th.textMain, fontFamily: th.body, fontSize: th.fs(12) }, isDone && { textDecorationLine: 'line-through' }]}>
+                          {defi.label}
+                        </Text>
+                        <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
+                          <View style={s.defiBadge}>
+                            <Text style={s.defiBadgeTxt}>DÉFI</Text>
+                          </View>
+                          <View style={[s.defiCatTag, { backgroundColor: cat.color + '22' }]}>
+                            <Text style={[s.defiCatTagTxt, { color: cat.color }]}>{cat.emoji} {cat.label}</Text>
+                          </View>
+                        </View>
+                      </View>
+                      <Text style={[s.defiCostTxt, { color: net > 0 ? colors.raspberry : th.textSub, fontFamily: th.bodyBold }]}>
+                        {net > 0 ? `+${net}⭐` : net < 0 ? `${net}⭐` : '—'}
+                      </Text>
+                    </TouchableOpacity>
+                    {!isDone && (
+                      <TouchableOpacity style={s.defiDismissBtn} onPress={() => dismissDefi(defi.id)} activeOpacity={0.7}>
+                        <Ionicons name="close" size={14} color={th.textSub} />
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
         </>
         )}
       </ScrollView>
@@ -1102,4 +1210,22 @@ const s = StyleSheet.create({
   priorityLegendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10, paddingHorizontal: 2 },
   priorityLegendItem: { flexDirection: 'row', alignItems: 'center' },
   priorityLegendTxt: { fontSize: 9 },
+
+  moreSuggestionsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(204,53,174,0.1)', borderRadius: 14, paddingVertical: 10, marginTop: 4, marginBottom: 12 },
+  moreSuggestionsBtnTxt: { color: colors.raspberry },
+
+  defiBox: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
+  defiHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
+  defiTitle: {},
+  defiSub: { lineHeight: 16 },
+  defiCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 10, gap: 4 },
+  defiCardDone: { opacity: 0.55 },
+  defiCardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  defiLabel: { lineHeight: 16 },
+  defiBadge: { backgroundColor: '#6240BF', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  defiBadgeTxt: { color: '#FEEEFC', fontSize: 8, fontWeight: '700', letterSpacing: 0.5 },
+  defiCatTag: { borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
+  defiCatTagTxt: { fontSize: 9, fontWeight: '700' },
+  defiCostTxt: { fontSize: 12, marginLeft: 4 },
+  defiDismissBtn: { padding: 6, marginLeft: 2 },
 });
