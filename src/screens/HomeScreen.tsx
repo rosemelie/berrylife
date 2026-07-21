@@ -88,7 +88,7 @@ function StarJar({ bonbons, max }: { bonbons: number; max: number }) {
                   top: `${p.top}%` as any, left: `${p.left}%` as any,
                   transform: [{ rotate: p.rotate }],
                   color: filled ? STAR_COLORS[i % STAR_COLORS.length] : 'rgba(200,180,220,0.35)',
-                  fontSize: filled ? 22 : 15,
+                  fontSize: filled ? 14 : 10,
                 },
               ]}
             >
@@ -266,15 +266,17 @@ export function HomeScreen() {
 }
 
 // ── Bocal styles ──────────────────────────────────────────────────────────────
+// Gabarit réduit, aligné sur le petit bocal compact de jauges_triple.html
+// (l'ancien format 160×175 était disproportionné à côté du nouveau Jardin plein cadre).
 const jar = StyleSheet.create({
   wrap: { alignItems: 'center' },
-  lidTop: { width: 92, height: 14, backgroundColor: '#F8CB62', borderTopLeftRadius: 10, borderTopRightRadius: 10, borderWidth: 2, borderColor: '#F7BD36', zIndex: 2 },
-  lidBand: { width: 100, height: 18, backgroundColor: '#DE7CCB', borderWidth: 2, borderColor: '#D558BC', marginTop: -2 },
+  lidTop: { width: 58, height: 9, backgroundColor: '#F8CB62', borderTopLeftRadius: 6, borderTopRightRadius: 6, borderWidth: 1.5, borderColor: '#F7BD36', zIndex: 2 },
+  lidBand: { width: 62, height: 11, backgroundColor: '#DE7CCB', borderWidth: 1.5, borderColor: '#D558BC', marginTop: -1 },
   body: {
-    width: 160, height: 175, position: 'relative',
-    backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 2.5, borderColor: '#2D1D58',
-    borderTopLeftRadius: 14, borderTopRightRadius: 14,
-    borderBottomLeftRadius: 60, borderBottomRightRadius: 60, overflow: 'hidden',
+    width: 100, height: 110, position: 'relative',
+    backgroundColor: 'rgba(255,255,255,0.55)', borderWidth: 2, borderColor: '#2D1D58',
+    borderTopLeftRadius: 9, borderTopRightRadius: 9,
+    borderBottomLeftRadius: 38, borderBottomRightRadius: 38, overflow: 'hidden',
   },
   star: { position: 'absolute', fontWeight: '700' },
 });
@@ -294,9 +296,9 @@ const s = StyleSheet.create({
   crisisBtn: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 18 },
   crisisBtnTxt: { color: colors.raspberry, fontSize: 12.5, fontFamily: 'Quicksand_700Bold' },
 
-  jarSection: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.lg, zIndex: 2 },
+  jarSection: { alignItems: 'center', paddingTop: spacing.md, paddingBottom: spacing.md, zIndex: 2 },
 
-  statsCard: { backgroundColor: 'rgba(138,90,122,0.92)', marginHorizontal: spacing.lg, marginTop: -28, borderRadius: 20, padding: 16, paddingTop: 36, marginBottom: 14, zIndex: 1, alignItems: 'center' },
+  statsCard: { backgroundColor: 'rgba(138,90,122,0.92)', marginHorizontal: spacing.lg, marginTop: -14, borderRadius: 20, padding: 16, paddingTop: 22, marginBottom: 14, zIndex: 1, alignItems: 'center' },
   statPct: { fontSize: 34, color: '#FEEEFC', marginBottom: 8 },
   statPctSub: { fontSize: 13, textAlign: 'center', marginBottom: 8, lineHeight: 18 },
   statLine: { fontSize: 12, color: 'rgba(255,255,255,0.9)', fontFamily: 'Quicksand_400Regular', marginBottom: 4, alignSelf: 'flex-start' },
