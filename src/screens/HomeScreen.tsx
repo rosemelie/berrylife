@@ -208,11 +208,15 @@ export function HomeScreen() {
           </View>
         )}
 
-        {/* Bonbonnière illustrée + stats + CTA test énergétique */}
-        <View style={s.jarSection}>
-          <StarJar bonbons={bonbonsCurrent} max={bonbonsMax} />
-        </View>
-        <View style={[s.statsCard, th.dark && { backgroundColor: th.cardBg }]}>
+        {/* Bonbonnière illustrée + stats + CTA test énergétique — masquée si les jauges
+            séparées sont actives : le bocal "Mental" de la rangée ci-dessus montre déjà
+            la même valeur (bonbonsCurrent/bonbonsMax), pas besoin des deux. */}
+        {!separateGaugesEnabled && (
+          <View style={s.jarSection}>
+            <StarJar bonbons={bonbonsCurrent} max={bonbonsMax} />
+          </View>
+        )}
+        <View style={[s.statsCard, th.dark && { backgroundColor: th.cardBg }, separateGaugesEnabled && { marginTop: spacing.lg }]}>
           {maskEnergy ? (
             <Text style={[s.statPctSub, { fontFamily: th.body, color: th.dark ? th.textSub : 'rgba(255,255,255,0.85)' }]}>
               Prends soin de toi aujourd'hui 💜 chaque petit pas compte
