@@ -320,8 +320,10 @@ const s = StyleSheet.create({
   },
   greenhouseDark: { borderColor: '#402A7E' },
 
-  sunGlowOuter: { position: 'absolute', top: -18, right: -14, width: 92, height: 92, borderRadius: 46, backgroundColor: 'rgba(248,203,98,0.35)' },
-  sunGlowInner: { position: 'absolute', top: 2, right: 18, width: 48, height: 48, borderRadius: 24, backgroundColor: '#FBDE6E', borderWidth: 2.5, borderColor: '#F5AE0A' },
+  // Décalé sous la rangée d'en-tête (pas dans le coin haut-droite : les icônes globales
+  // overstimulé/boutique/réglages de l'app, toujours au-dessus de tous les écrans, y flottent).
+  sunGlowOuter: { position: 'absolute', top: 48, right: -16, width: 70, height: 70, borderRadius: 35, backgroundColor: 'rgba(248,203,98,0.35)' },
+  sunGlowInner: { position: 'absolute', top: 60, right: 4, width: 36, height: 36, borderRadius: 18, backgroundColor: '#FBDE6E', borderWidth: 2, borderColor: '#F5AE0A' },
   // Positionnées dans l'espace visible entre la pastille de titre et les badges
   // (voir headerRow, justify-content: space-between) — pas derrière eux.
   skyDeco: { position: 'absolute' },
