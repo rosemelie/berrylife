@@ -115,43 +115,49 @@ export function GardenGreenhouse() {
             </View>
           )}
 
-          <View style={s.plantsGrid}>
-            {Array.from({ length: GARDEN_PLOT_COUNT }).map((_, plotId) => {
-              const instance = instanceAt(plotId);
-              if (!instance) {
+          {/* Un seul parterre de terre continu (plate-bande) plutôt que des pots
+              individuels flottants — chaque emplacement n'est qu'une zone tactile
+              transparente posée dessus, avec juste un petit monticule sous la plante. */}
+          <View style={s.soilBed}>
+            <View style={s.soilFurrow1} />
+            <View style={s.soilFurrow2} />
+            <View style={s.plantsGrid}>
+              {Array.from({ length: GARDEN_PLOT_COUNT }).map((_, plotId) => {
+                const instance = instanceAt(plotId);
+                if (!instance) {
+                  return (
+                    <TouchableOpacity key={plotId} style={s.plotSlotEmpty} onPress={() => onPlotPress(plotId)} activeOpacity={0.8}>
+                      <View style={s.plotMound}>
+                        <Text style={s.plotSprout}>🌱</Text>
+                      </View>
+                      <Text style={s.plantNameOnSoil}>Planter</Text>
+                    </TouchableOpacity>
+                  );
+                }
+                const species = findSpecies(instance.speciesId);
+                const stage = getInstanceStage(species, instance.energy);
+                const ripe = stage >= 4;
                 return (
-                  <TouchableOpacity key={plotId} style={s.plotSlotEmpty} onPress={() => onPlotPress(plotId)} activeOpacity={0.8}>
-                    <View style={s.plotSoil}>
-                      <Text style={s.plotSprout}>🌱</Text>
+                  <TouchableOpacity
+                    key={plotId}
+                    style={s.plantSlot}
+                    onPress={() => onPlotPress(plotId)}
+                    activeOpacity={0.8}
+                  >
+                    <View style={[s.plantMound, ripe && s.plantMoundRipe]}>
+                      <Text style={s.plantEmoji}>{species.stages[stage]}</Text>
                     </View>
-                    <Text style={s.plantName}>Planter</Text>
+                    <Text style={s.plantNameOnSoil}>{species.name}</Text>
+                    <View style={s.stageDots}>
+                      {species.stages.map((_, i) => (
+                        <View key={i} style={[s.dot, i <= stage && s.dotFilled]} />
+                      ))}
+                    </View>
+                    {ripe && <Text style={s.harvestHint}>Récolter 🌾</Text>}
                   </TouchableOpacity>
                 );
-              }
-              const species = findSpecies(instance.speciesId);
-              const stage = getInstanceStage(species, instance.energy);
-              const ripe = stage >= 4;
-              return (
-                <TouchableOpacity
-                  key={plotId}
-                  style={[s.plantSlot, ripe && s.plantSlotRipe]}
-                  onPress={() => onPlotPress(plotId)}
-                  activeOpacity={0.8}
-                >
-                  <View style={s.plantBed}>
-                    <View style={s.plantBedRim} />
-                    <Text style={s.plantEmoji}>{species.stages[stage]}</Text>
-                  </View>
-                  <Text style={s.plantName}>{species.name}</Text>
-                  <View style={s.stageDots}>
-                    {species.stages.map((_, i) => (
-                      <View key={i} style={[s.dot, i <= stage && s.dotFilled]} />
-                    ))}
-                  </View>
-                  {ripe && <Text style={s.harvestHint}>Récolter 🌾</Text>}
-                </TouchableOpacity>
-              );
-            })}
+              })}
+            </View>
           </View>
 
           <View style={s.gardenFooterRow}>
@@ -319,30 +325,36 @@ const s = StyleSheet.create({
 
   butterflies: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginBottom: 6 },
 
-  plantsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  plotSlotEmpty: { width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 16, padding: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#5ab830', borderStyle: 'dashed' },
-  plotSoil: {
-    width: 46, height: 42, borderRadius: 10, backgroundColor: '#8B5E3C', alignItems: 'center', justifyContent: 'center',
-    marginBottom: 4, borderWidth: 2, borderColor: '#5E3E22',
+  // Un seul parterre de terre continu sous toutes les plantes (plate-bande), plutôt que
+  // des pots individuels flottants sur l'herbe — chaque plante repose sur un petit
+  // monticule creusé dans la même terre, comme une vraie planche de jardin.
+  soilBed: {
+    backgroundColor: '#9C6B42', borderRadius: 18, borderWidth: 2, borderColor: '#6E4527',
+    padding: 10, paddingTop: 12, overflow: 'hidden', position: 'relative',
   },
-  plotSprout: { fontSize: 18, opacity: 0.75 },
-  plantSlot: {
-    width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 16, padding: 8,
-    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3D6B1F',
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  soilFurrow1: { position: 'absolute', left: 10, right: 10, top: '38%', height: 3, borderRadius: 2, backgroundColor: 'rgba(94,62,34,0.35)' },
+  soilFurrow2: { position: 'absolute', left: 10, right: 10, top: '72%', height: 3, borderRadius: 2, backgroundColor: 'rgba(94,62,34,0.35)' },
+
+  plantsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  plotSlotEmpty: { width: '22%', aspectRatio: 0.86, alignItems: 'center', justifyContent: 'center' },
+  plotMound: {
+    width: 42, height: 20, borderRadius: 12, backgroundColor: '#7A4E2C', borderWidth: 1.5, borderColor: '#5E3E22',
+    alignItems: 'center', justifyContent: 'center', marginBottom: 4,
   },
-  plantSlotRipe: { borderColor: '#DE7CCB', borderWidth: 2.5, backgroundColor: 'rgba(255,255,255,0.92)' },
-  plantBed: {
-    width: 46, height: 42, borderRadius: 10, backgroundColor: '#B5723F', alignItems: 'center', justifyContent: 'center',
-    marginBottom: 4, borderWidth: 2, borderColor: '#7A4526', overflow: 'hidden',
+  plotSprout: { fontSize: 14, opacity: 0.8 },
+  plantSlot: { width: '22%', aspectRatio: 0.86, alignItems: 'center', justifyContent: 'center' },
+  plantMound: {
+    width: 46, height: 22, borderRadius: 13, backgroundColor: '#7A4E2C', borderWidth: 1.5, borderColor: '#5E3E22',
+    alignItems: 'center', justifyContent: 'flex-start', marginBottom: 4,
+    shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 2, shadowOffset: { width: 0, height: 1 }, elevation: 1,
   },
-  plantBedRim: { position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: '#D69158' },
-  plantEmoji: { fontSize: 22, zIndex: 1 },
-  plantName: { fontSize: 9, fontWeight: '700', color: colors.chocolateKisses, marginBottom: 4 },
+  plantMoundRipe: { borderColor: '#DE7CCB', borderWidth: 2 },
+  plantEmoji: { fontSize: 24, marginTop: -14 },
+  plantNameOnSoil: { fontSize: 9, fontWeight: '700', color: '#FEEEFC', marginBottom: 3, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
   stageDots: { flexDirection: 'row', gap: 2 },
-  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#CCE8B7' },
-  dotFilled: { backgroundColor: '#77C23D' },
-  harvestHint: { fontSize: 8, fontWeight: '700', color: '#DE7CCB', marginTop: 2 },
+  dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
+  dotFilled: { backgroundColor: '#F1F9EC' },
+  harvestHint: { fontSize: 8, fontWeight: '700', color: '#FEEEFC', marginTop: 2, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
 
   gardenFooterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 },
   gardenUtilBtn: {
