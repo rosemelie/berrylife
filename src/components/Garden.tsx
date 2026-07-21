@@ -119,6 +119,7 @@ export function GardenGreenhouse() {
               individuels flottants — chaque emplacement n'est qu'une zone tactile
               transparente posée dessus, avec juste un petit monticule sous la plante. */}
           <View style={s.soilBed}>
+            <LinearGradient colors={['#A9754A', '#8B5E3C', '#6E4527']} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />
             <View style={s.soilFurrow1} />
             <View style={s.soilFurrow2} />
             <View style={s.plantsGrid}>
@@ -158,6 +159,20 @@ export function GardenGreenhouse() {
                 );
               })}
             </View>
+          </View>
+
+          {/* Petite clôture + brins d'herbe — sépare la plate-bande du reste de la pelouse,
+              plutôt qu'une bande d'herbe vide sans détail. */}
+          <View style={s.fenceRow} pointerEvents="none">
+            {Array.from({ length: 7 }).map((_, i) => (
+              <View key={i} style={s.fencePost}><View style={s.fencePostCap} /></View>
+            ))}
+          </View>
+          <View style={s.grassTuftsRow} pointerEvents="none">
+            <Text style={s.grassTuft}>🌾</Text>
+            <Text style={s.grassTuft}>🍀</Text>
+            <Text style={s.grassTuft}>🌼</Text>
+            <Text style={s.grassTuft}>🌾</Text>
           </View>
 
           <View style={s.gardenFooterRow}>
@@ -355,6 +370,12 @@ const s = StyleSheet.create({
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.35)' },
   dotFilled: { backgroundColor: '#F1F9EC' },
   harvestHint: { fontSize: 8, fontWeight: '700', color: '#FEEEFC', marginTop: 2, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 2 },
+
+  fenceRow: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: 6, marginTop: 10 },
+  fencePost: { width: 5, height: 16, borderRadius: 2, backgroundColor: '#C99A63', borderWidth: 1, borderColor: '#8B5E3C' },
+  fencePostCap: { position: 'absolute', top: -4, left: -1.5, width: 8, height: 5, borderRadius: 2, backgroundColor: '#C99A63', borderWidth: 1, borderColor: '#8B5E3C' },
+  grassTuftsRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 4 },
+  grassTuft: { fontSize: 13, opacity: 0.85 },
 
   gardenFooterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 },
   gardenUtilBtn: {
