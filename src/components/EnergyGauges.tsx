@@ -39,7 +39,6 @@ export function EnergyGauges() {
   const th = useTheme();
 
   const mentalRatio = bonbonsMax > 0 ? Math.min(bonbonsCurrent / bonbonsMax, 1) : 0;
-  const mentalStade = getBonbonStade(bonbonsCurrent, bonbonsMax);
   const physStade = getBonbonStade(energyPhysical, 10);
   const heartFillH = energyPhysical * 8.5;
 
@@ -55,19 +54,8 @@ export function EnergyGauges() {
       <Text style={[s.title, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(14) }]}>🌡️ Mes jauges</Text>
 
       <View style={s.row}>
-        {/* Mental — bocal, reflète la bonbonnière (pas de valeur indépendante) */}
-        <View style={s.col}>
-          <Text style={[s.colLabel, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(11) }]}>🧠 Mental</Text>
-          <View style={s.jarWrap}>
-            <View style={[s.jarLid, { borderColor: th.textMain }]} />
-            <View style={[s.jar, { borderColor: th.textMain }]}>
-              <LinearGradient colors={['#F9B0F0', '#D558BC']} style={[s.jarFill, { height: `${mentalRatio * 100}%` as any }]} />
-            </View>
-          </View>
-          <Text style={[s.val, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(13) }]}>{bonbonsCurrent}/{bonbonsMax}</Text>
-          <Text style={[s.sub, { color: th.textSub, fontSize: th.fs(9) }]}>{STADE_LABEL[mentalStade]}</Text>
-          <View style={s.stepperSpacer} />
-        </View>
+        {/* Mental non affiché ici : déjà représenté par la bonbonnière (StarJar) sur Accueil —
+            éviter d'afficher deux bocaux différents pour la même valeur. */}
 
         {/* Physique — cœur */}
         <View style={s.col}>
@@ -119,11 +107,6 @@ const s = StyleSheet.create({
   col: { flex: 1, alignItems: 'center', gap: 4 },
   colLabel: { marginBottom: 2 },
 
-  jarWrap: { alignItems: 'center', height: 52, justifyContent: 'flex-end' },
-  jarLid: { width: 28, height: 8, backgroundColor: '#F8CB62', borderWidth: 2, borderRadius: 4, marginBottom: -2, zIndex: 2 },
-  jar: { width: 42, height: 48, borderWidth: 2.5, borderTopLeftRadius: 6, borderTopRightRadius: 6, borderBottomLeftRadius: 14, borderBottomRightRadius: 14, backgroundColor: '#FEEEFC', overflow: 'hidden' },
-  jarFill: { position: 'absolute', bottom: 0, left: 0, right: 0 },
-
   heartWrap: { height: 52, alignItems: 'center', justifyContent: 'center' },
 
   thermoWrap: { alignItems: 'center', height: 52, justifyContent: 'flex-end' },
@@ -135,7 +118,6 @@ const s = StyleSheet.create({
   sub: {},
 
   stepperRow: { flexDirection: 'row', gap: 6, marginTop: 4 },
-  stepperSpacer: { height: 22, marginTop: 4 },
   stepBtn: { width: 22, height: 22, borderRadius: 11, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
   stepBtnTxt: { fontSize: 14, fontWeight: '700', lineHeight: 16 },
 
