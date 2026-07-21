@@ -15,7 +15,11 @@ import {
 // progression ; les quêtes alimentent une réserve commune de points de
 // croissance, distribuée ensuite en arrosant une plante précise (voir
 // useStore : growthPool / totalHarvests / plantedInstances).
-export function Garden() {
+//
+// Scindé en deux composants : GardenGreenhouse (serre interactive, seule affichée
+// en zone visuelle principale d'Accueil) et GardenProgress (barre de progression +
+// paliers, affichée sur l'onglet Parcours) — auparavant un seul bloc.
+export function GardenGreenhouse() {
   const {
     userName, gardenName, setGardenName, gardenEffectsEnabled, toggle,
     growthPool, totalHarvests, plantedInstances, plantSeed, waterPlant, harvestPlant,
@@ -37,13 +41,6 @@ export function Garden() {
   };
 
   const level = gardenLevel(totalHarvests);
-  const milestone = getGardenMilestone(totalHarvests);
-  const milestoneIdx = GARDEN_MILESTONES.findIndex(m => m.n === milestone.n);
-  const nextMilestone = GARDEN_MILESTONES[Math.min(milestoneIdx + 1, GARDEN_MILESTONES.length - 1)];
-  const isMaxMilestone = milestoneIdx === GARDEN_MILESTONES.length - 1;
-  const progressPct = isMaxMilestone ? 100 : Math.round(
-    Math.min(100, Math.max(0, ((totalHarvests - milestone.q) / (nextMilestone.q - milestone.q)) * 100))
-  );
   const hasButterfly = plantedInstances.some(i => getInstanceStage(findSpecies(i.speciesId), i.energy) >= 2);
 
   const instanceAt = (plotId: number) => plantedInstances.find(i => i.plotId === plotId) ?? null;
@@ -195,7 +192,53 @@ export function Garden() {
         </View>
       </View>
 
-      {/* Progression (paliers basés sur totalHarvests, pas sur un total de quêtes) */}
+      <Modal visible={seedModalPlot !== null} transparent animationType="slide" onRequestClose={() => setSeedModalPlot(null)}>
+        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setSeedModalPlot(null)}>
+          <TouchableOpacity style={s.modalSheet} activeOpacity={1} onPress={(e) => e.stopPropagation()}>
+            <Text style={s.modalTitle}>🌱 Choisir une graine</Text>
+            <ScrollView style={{ maxHeight: 360 }}>
+              {GARDEN_PLANTS.map(species => {
+                const unlocked = species.unlockLevel <= level;
+                return (
+                  <TouchableOpacity
+                    key={species.id}
+                    style={[s.seedOpt, !unlocked && s.seedOptLocked]}
+                    activeOpacity={0.8}
+                    onPress={() => unlocked ? plantChosenSeed(species.id) : showToast(`Débloqué au niveau ${species.unlockLevel} 🌱`)}
+                  >
+                    <Text style={s.seedOptEmoji}>{species.stages[4]}</Text>
+                    <Text style={s.seedOptName}>{species.name}</Text>
+                    {!unlocked && <Text style={s.seedOptLvl}>🔒 niveau {species.unlockLevel}</Text>}
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <TouchableOpacity style={s.modalClose} onPress={() => setSeedModalPlot(null)} activeOpacity={0.85}>
+              <Text style={s.modalCloseTxt}>Annuler</Text>
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
+    </View>
+  );
+}
+
+// Progression du jardin — paliers basés sur totalHarvests, pas sur un total de quêtes.
+// Affichée sur l'onglet Parcours (retirée d'Accueil, qui ne garde que la serre interactive).
+export function GardenProgress() {
+  const { totalHarvests } = useStore();
+  const th = useTheme();
+
+  const milestone = getGardenMilestone(totalHarvests);
+  const milestoneIdx = GARDEN_MILESTONES.findIndex(m => m.n === milestone.n);
+  const nextMilestone = GARDEN_MILESTONES[Math.min(milestoneIdx + 1, GARDEN_MILESTONES.length - 1)];
+  const isMaxMilestone = milestoneIdx === GARDEN_MILESTONES.length - 1;
+  const progressPct = isMaxMilestone ? 100 : Math.round(
+    Math.min(100, Math.max(0, ((totalHarvests - milestone.q) / (nextMilestone.q - milestone.q)) * 100))
+  );
+
+  return (
+    <View>
       <View style={[s.progressCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
         <View style={s.progressHeaderRow}>
           <Text style={s.progressHeaderEmoji}>{milestone.e}</Text>
@@ -229,34 +272,6 @@ export function Garden() {
           );
         })}
       </ScrollView>
-
-      <Modal visible={seedModalPlot !== null} transparent animationType="slide" onRequestClose={() => setSeedModalPlot(null)}>
-        <TouchableOpacity style={s.modalOverlay} activeOpacity={1} onPress={() => setSeedModalPlot(null)}>
-          <TouchableOpacity style={s.modalSheet} activeOpacity={1} onPress={(e) => e.stopPropagation()}>
-            <Text style={s.modalTitle}>🌱 Choisir une graine</Text>
-            <ScrollView style={{ maxHeight: 360 }}>
-              {GARDEN_PLANTS.map(species => {
-                const unlocked = species.unlockLevel <= level;
-                return (
-                  <TouchableOpacity
-                    key={species.id}
-                    style={[s.seedOpt, !unlocked && s.seedOptLocked]}
-                    activeOpacity={0.8}
-                    onPress={() => unlocked ? plantChosenSeed(species.id) : showToast(`Débloqué au niveau ${species.unlockLevel} 🌱`)}
-                  >
-                    <Text style={s.seedOptEmoji}>{species.stages[4]}</Text>
-                    <Text style={s.seedOptName}>{species.name}</Text>
-                    {!unlocked && <Text style={s.seedOptLvl}>🔒 niveau {species.unlockLevel}</Text>}
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-            <TouchableOpacity style={s.modalClose} onPress={() => setSeedModalPlot(null)} activeOpacity={0.85}>
-              <Text style={s.modalCloseTxt}>Annuler</Text>
-            </TouchableOpacity>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </Modal>
     </View>
   );
 }

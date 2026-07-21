@@ -9,22 +9,16 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing } from '../theme';
-import { COMPANIONS, getCompanionMsg } from '../data/companions';
-import { EMOS } from '../data/emotions';
 import { EnergyGauges } from '../components';
-import { Garden } from '../components/Garden';
+import { GardenGreenhouse } from '../components/Garden';
 import { isJeuneDay, isWithinFastingHours } from '../data/jeune';
-import { hasSignificantVariation, isQuestBurst } from '../data/accalmie';
+import { hasSignificantVariation } from '../data/accalmie';
 
-// Outils — raccourcis vers les autres écrans, en rangée défilante
-const TOOLS = [
-  { icon: '🕊️', label: 'Safe\nPlace',      screen: 'Safe Place' },
-  { icon: '🎡', label: 'Roue des\némotions', screen: 'RoueEmotions' },
-  { icon: '💜', label: 'Ma\ncompagnonne',    screen: 'Compagnon' },
-  { icon: '📓', label: 'Mon\njournal',       screen: 'Journal' },
-  { icon: '🛍️', label: 'Boutique',          screen: 'Shop' },
-  { icon: '⚙️', label: 'Paramètres',        screen: 'Paramètres' },
-] as const;
+// Fonds "maximalist" jour/nuit — remplacent le fond fraises/gradient précédent, basculent
+// selon th.dark. width/height 100% + objectFit explicites : sur web, RN Image applique
+// parfois sa taille native au lieu de la taille du conteneur sans ce forçage.
+const BG_JOUR = require('../../assets/fonds/fond-jour-maximalist.png');
+const BG_NUIT = require('../../assets/fonds/fond-nuit-maximalist.png');
 
 // Conseils du jour — un par jour (déterministe), avec possibilité d'en piocher un autre.
 // foodRelated : masqué pendant les heures de jeûne (Mode Jeûne) — voir data/jeune.ts.
@@ -111,11 +105,11 @@ export function HomeScreen() {
   const nav = useNavigation() as any;
   const {
     bonbonsCurrent, bonbonsMax, userName, totalQuestsCompleted,
-    overstimulatedMode, newDayRefill, companion,
-    todayBasket, todayDoneIds, todaySkippedIds, reglesModeActive, toggle, tracksPeriods,
-    hideIfLow, journalEntries, toggleTodayEmotion, separateGaugesEnabled,
+    overstimulatedMode, newDayRefill,
+    todayBasket, todayDoneIds, todaySkippedIds, hideIfLow,
+    separateGaugesEnabled,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
-    accalmieModeActive, scoreHistory, accalmieDailyQuestAdds, recordAccalmieVariationDetected,
+    accalmieModeActive, scoreHistory, recordAccalmieVariationDetected,
   } = useStore();
   const th = useTheme();
   // Mode Jeûne — omission silencieuse des suggestions repas/hydratation pendant les heures de
@@ -129,18 +123,11 @@ export function HomeScreen() {
   // Recharge les bonbons si c'est un nouveau jour
   useEffect(() => { newDayRefill(); }, []);
 
-  // Mode Accalmie — signal doux du compagnon, jamais une alerte : déclenché par une variation
-  // d'énergie marquée sur la courbe OU des quêtes ajoutées en masse aujourd'hui (voir
-  // data/accalmie.ts). Aucun blocage, aucun détail affiché ici — juste un renvoi au journal.
+  // Mode Accalmie — réamorce le compteur des 60 jours dès qu'une variation d'énergie réelle
+  // est observée sur la courbe (voir data/accalmie.ts). Le teaser de la compagnonne qui
+  // exploitait ce signal a migré vers l'onglet Parcours ; ce bookkeeping reste ici car
+  // Accueil est l'écran le plus visité, donc le plus fiable pour ne pas manquer une variation.
   const accalmieVariation = accalmieModeActive && hasSignificantVariation(scoreHistory);
-  const todayDateStr = new Date().toISOString().slice(0, 10);
-  const todayQuestAdds = accalmieDailyQuestAdds.find(d => d.date === todayDateStr)?.count ?? 0;
-  const last7QuestAdds = accalmieDailyQuestAdds.filter(d => d.date !== todayDateStr).slice(-7).map(d => d.count);
-  const accalmieBurst = accalmieModeActive && isQuestBurst(todayQuestAdds, last7QuestAdds);
-  const accalmieSignal = accalmieVariation || accalmieBurst;
-
-  // Réamorce le compteur des 60 jours dès qu'une variation réelle est observée — pas sur une
-  // simple rafale de quêtes ajoutées, qui n'est pas un signal d'énergie en soi.
   useEffect(() => { if (accalmieVariation) recordAccalmieVariationDetected(); }, [accalmieVariation]);
 
   const toggleWellbeing = (label: string) => {
@@ -153,31 +140,78 @@ export function HomeScreen() {
   const isLowEnergy = bonbonsMax > 0 && bonbonsCurrent / bonbonsMax <= 0.25;
   const maskEnergy = hideIfLow && isLowEnergy;
   const monsters = Math.floor(totalQuestsCompleted / 5);
-  const comp = COMPANIONS[companion];
   const remainingQuests = todayBasket.filter(q => !todaySkippedIds.includes(q.id) && !todayDoneIds.includes(q.id));
-  const teaserMsg = accalmieSignal
-    ? (accalmieVariation
-      ? "J'ai remarqué que ton énergie bouge pas mal ces derniers jours — pas d'inquiétude à avoir, juste une observation."
-      : "Tu as ajouté pas mal de quêtes d'un coup aujourd'hui — aucune obligation d'aller vite, à ton rythme.")
-    : getCompanionMsg(companion, 'morning', userName || 'toi');
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayEmotions = journalEntries.find(e => e.date === todayStr)?.emotions ?? [];
+
+  const questSummary = todayBasket.length === 0
+    ? "Tu n'as pas encore fait ton test énergétique aujourd'hui."
+    : remainingQuests.length > 0
+      ? `Il te reste ${remainingQuests.length} quête${remainingQuests.length > 1 ? 's' : ''} à faire aujourd'hui.`
+      : 'Toutes tes quêtes du jour sont terminées, bravo !';
 
   return (
     <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-      {!th.dark && <LinearGradient colors={['#FDE1F9','#FCE8BA','#F1F9EC']} style={StyleSheet.absoluteFill} />}
-      {/* Illustration fruits fournie par la graphiste, en fond */}
+      {/* Fond jour/nuit maximalist — masqué en Mode Overstimulé, comme l'ancien fond fraises. */}
       {!overstimulatedMode && (
-        <Image source={require('../../assets/fond fruit.png')} style={s.fruitBg} resizeMode="repeat" />
+        <Image
+          source={th.dark ? BG_NUIT : BG_JOUR}
+          resizeMode="cover"
+          style={[s.fruitBg, { width: '100%', height: '100%', objectFit: 'cover' } as any]}
+        />
       )}
 
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
-        {/* Bonbonnière illustrée */}
+        {/* 1. Jardin — zone visuelle principale, pleine largeur. Les icônes overstimulé/réglages
+            déjà flottantes en haut à droite sur tout l'app (App.tsx, GlobalTopIcons) se
+            superposent naturellement ici puisque le Jardin est désormais le tout premier bloc. */}
+        <GardenGreenhouse />
+
+        {/* 2. Jauges séparées mental / physique / douleur — masquées si l'option est désactivée */}
+        {separateGaugesEnabled && <EnergyGauges />}
+
+        {/* 3. Bloc statut — titre + résumé du jour */}
+        <View style={[s.statusBlock, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+          <Text style={[s.statusTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(22) }]}>Bonjour {userName || 'toi'} !</Text>
+          <Text style={[s.statusLine, { color: th.textSub, fontFamily: th.body }]}>{questSummary}</Text>
+          {!maskEnergy && (
+            <Text style={[s.statusLine, { color: th.textSub, fontFamily: th.body }]}>Énergie à {pct}% aujourd'hui.</Text>
+          )}
+        </View>
+
+        {/* 4. Bannière Crise — raccourci vers l'onglet Crise de la Safe Place */}
+        {!th.dark ? (
+          <LinearGradient colors={['#DE7CCB', '#A72A8E']} style={s.crisisBanner}>
+            <View style={s.crisisTextWrap}>
+              <Ionicons name="chatbubble-ellipses" size={18} color="#FEEEFC" />
+              <Text style={s.crisisTxt}>Besoin de parler maintenant ?</Text>
+            </View>
+            <TouchableOpacity
+              style={s.crisisBtn}
+              onPress={() => nav.navigate('Safe Place', { initialTab: 'crise' })}
+              activeOpacity={0.85}
+            >
+              <Text style={s.crisisBtnTxt}>Voir</Text>
+            </TouchableOpacity>
+          </LinearGradient>
+        ) : (
+          <View style={[s.crisisBanner, { backgroundColor: th.cardBg, borderWidth: 1.5, borderColor: th.cardBorder }]}>
+            <View style={s.crisisTextWrap}>
+              <Ionicons name="chatbubble-ellipses" size={18} color={th.textMain} />
+              <Text style={[s.crisisTxt, { color: th.textMain }]}>Besoin de parler maintenant ?</Text>
+            </View>
+            <TouchableOpacity
+              style={[s.crisisBtn, { backgroundColor: 'rgba(222,124,203,0.22)' }]}
+              onPress={() => nav.navigate('Safe Place', { initialTab: 'crise' })}
+              activeOpacity={0.85}
+            >
+              <Text style={[s.crisisBtnTxt, { color: '#DE7CCB' }]}>Voir</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Bonbonnière illustrée + stats + CTA test énergétique */}
         <View style={s.jarSection}>
           <StarJar bonbons={bonbonsCurrent} max={bonbonsMax} />
         </View>
-
-        {/* Stats + CTA test énergétique */}
         <View style={[s.statsCard, th.dark && { backgroundColor: th.cardBg }]}>
           {maskEnergy ? (
             <Text style={[s.statPctSub, { fontFamily: th.body, color: th.dark ? th.textSub : 'rgba(255,255,255,0.85)' }]}>
@@ -196,19 +230,6 @@ export function HomeScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Jauges séparées mental / physique / douleur (option Paramètres) */}
-        {separateGaugesEnabled && <EnergyGauges />}
-
-        {/* Greeting */}
-        <View style={s.greetRow}>
-          <Text style={[s.greeting, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(24) }]}>Bonjour {userName || 'toi'} !</Text>
-        </View>
-
-        {/* Jardin — déplacé ici, retiré de la Safe Place (décision cahier des charges) */}
-        <View style={{ marginHorizontal: spacing.lg }}>
-          <Garden />
-        </View>
-
         {/* Conseil du jour */}
         <View style={[s.tipCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
           <View style={s.tipHeaderRow}>
@@ -220,34 +241,6 @@ export function HomeScreen() {
           </View>
           <Text style={[s.tipTxt, { color: th.textMain, fontFamily: th.body }]}>{visibleTips[tipIdx % visibleTips.length].text}</Text>
         </View>
-
-        {/* Outils — rangée défilante */}
-        <Text style={[s.widgetTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(16) }]}>Mes outils</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.widgetsRow}>
-          {TOOLS.map(tool => (
-            <TouchableOpacity
-              key={tool.screen}
-              style={[s.widget, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}
-              onPress={() => nav.navigate(tool.screen as never)}
-              activeOpacity={0.8}
-            >
-              <Text style={s.widgetEmoji}>{tool.icon}</Text>
-              <Text style={[s.widgetLabel, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(10) }]}>{tool.label}</Text>
-            </TouchableOpacity>
-          ))}
-          {tracksPeriods && (
-            <TouchableOpacity
-              style={[s.widget, { backgroundColor: reglesModeActive ? '#FDE1F9' : th.cardBg, borderColor: reglesModeActive ? '#D70007' : th.cardBorder }]}
-              onPress={() => toggle('reglesModeActive')}
-              activeOpacity={0.8}
-            >
-              <Text style={s.widgetEmoji}>🩸</Text>
-              <Text style={[s.widgetLabel, { color: reglesModeActive ? '#D70007' : th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(10) }]}>
-                {reglesModeActive ? 'Règles\nactif ✓' : 'Mode\nRègles'}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </ScrollView>
 
         {/* Rappels bien-être — petites cases à cocher qui se réinitialisent chaque jour */}
         <Text style={[s.widgetTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(16) }]}>Petits rappels</Text>
@@ -267,55 +260,6 @@ export function HomeScreen() {
             );
           })}
         </View>
-
-        {/* Moodboard — tap une émotion pour la noter dans le journal du jour */}
-        <View style={s.moodboardCard}>
-          <Text style={s.moodboardHash}># MOODBOARD</Text>
-          <Text style={[s.moodboardTitle, { fontFamily: th.heading }]}>Quelle palette d'émotions aujourd'hui ?</Text>
-          <View style={s.moodboardRow}>
-            {EMOS.map(emo => {
-              const active = todayEmotions.includes(emo.id);
-              return (
-                <TouchableOpacity key={emo.id} onPress={() => toggleTodayEmotion(emo.id)} activeOpacity={0.7} style={s.moodboardDotHit}>
-                  <View style={[s.moodboardDot, { backgroundColor: emo.color }, active && s.moodboardDotActive]}>
-                    {active && <Ionicons name="checkmark" size={14} color="#FEEEFC" />}
-                  </View>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-          <TouchableOpacity onPress={() => nav.navigate('RoueEmotions')} activeOpacity={0.7} style={{ alignSelf: 'flex-start', marginTop: 10 }}>
-            <Text style={s.moodboardLink}>Explorer sur la roue des émotions →</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Teaser compagnonne — en signal Mode Accalmie, renvoie vers le journal de tendance
-            plutôt que vers le chat (voir data/accalmie.ts, "Action : renvoi vers le journal"). */}
-        <TouchableOpacity onPress={() => nav.navigate(accalmieSignal ? 'ModeAccalmie' as never : 'Compagnon' as never)} activeOpacity={0.9}>
-          {!th.dark ? (
-            <LinearGradient colors={['#DE7CCB','#A72A8E']} style={s.moodCard}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <View style={s.compTeaserAva}><Text style={{ fontSize: 20 }}>{comp.emoji}</Text></View>
-                <Text style={[s.moodHash, { fontFamily: th.bodyBold }]}>{comp.name.toUpperCase()}</Text>
-              </View>
-              <Text style={[s.moodSub, { fontFamily: th.heading, fontSize: th.fs(16) }]}>{teaserMsg}</Text>
-              <View style={s.moodBtn}>
-                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold }]}>{accalmieSignal ? 'Voir mon journal de tendance →' : 'Discuter →'}</Text>
-              </View>
-            </LinearGradient>
-          ) : (
-            <View style={[s.moodCard, { backgroundColor: th.cardBg, borderWidth: 1.5, borderColor: th.cardBorder }]}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                <View style={s.compTeaserAva}><Text style={{ fontSize: 20 }}>{comp.emoji}</Text></View>
-                <Text style={[s.moodHash, { fontFamily: th.bodyBold, color: th.textSub }]}>{comp.name.toUpperCase()}</Text>
-              </View>
-              <Text style={[s.moodSub, { fontFamily: th.heading, fontSize: th.fs(16), color: th.textMain }]}>{teaserMsg}</Text>
-              <View style={[s.moodBtn, { backgroundColor: 'rgba(192,96,192,0.18)' }]}>
-                <Text style={[s.moodBtnTxt, { fontFamily: th.bodyBold, color: '#DE7CCB' }]}>{accalmieSignal ? 'Voir mon journal de tendance →' : 'Discuter →'}</Text>
-              </View>
-            </View>
-          )}
-        </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>
   );
@@ -338,12 +282,19 @@ const jar = StyleSheet.create({
 // ── Styles ────────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
   root: { flex: 1 },
-  fruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.35, zIndex: 0 },
+  fruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 },
 
-  greetRow: { alignItems: 'flex-start', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, zIndex: 1 },
-  greeting: { fontFamily: 'Fredoka_400Regular', fontSize: 24, color: '#D558BC' },
+  statusBlock: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 18, borderWidth: 1.5, padding: 16, gap: 6, zIndex: 1 },
+  statusTitle: { marginBottom: 2 },
+  statusLine: { fontSize: 13, lineHeight: 18 },
 
-  jarSection: { alignItems: 'center', paddingTop: spacing.lg + 20, paddingBottom: spacing.lg, zIndex: 2 },
+  crisisBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 16, padding: 16, zIndex: 1 },
+  crisisTextWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, marginRight: 10 },
+  crisisTxt: { color: '#FEEEFC', fontSize: 13.5, fontWeight: '600', flex: 1, fontFamily: 'Quicksand_700Bold' },
+  crisisBtn: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 18 },
+  crisisBtnTxt: { color: colors.raspberry, fontSize: 12.5, fontFamily: 'Quicksand_700Bold' },
+
+  jarSection: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.lg, zIndex: 2 },
 
   statsCard: { backgroundColor: 'rgba(138,90,122,0.92)', marginHorizontal: spacing.lg, marginTop: -28, borderRadius: 20, padding: 16, paddingTop: 36, marginBottom: 14, zIndex: 1, alignItems: 'center' },
   statPct: { fontSize: 34, color: '#FEEEFC', marginBottom: 8 },
@@ -367,24 +318,4 @@ const s = StyleSheet.create({
   wellbeingLabel: { fontSize: 11.5 },
 
   widgetTitle: { fontFamily: 'Fredoka_400Regular', fontSize: 16, color: colors.chocolateKisses, marginLeft: spacing.lg, marginTop: spacing.lg, marginBottom: 10, zIndex: 1 },
-  widgetsRow: { paddingHorizontal: spacing.lg, gap: 10, zIndex: 1 },
-  widget: { width: 88, backgroundColor: 'rgba(255,255,255,0.88)', borderRadius: 18, padding: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#FCDAF8' },
-  widgetEmoji: { fontSize: 26, marginBottom: 6 },
-  widgetLabel: { fontSize: 10, fontFamily: 'Quicksand_700Bold', color: colors.chocolateKisses, textAlign: 'center' },
-
-  moodboardCard: { backgroundColor: '#DE7CCB', marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 20, padding: 18, zIndex: 1 },
-  moodboardHash: { fontFamily: 'Quicksand_700Bold', fontSize: 11, color: 'rgba(255,255,255,0.65)', letterSpacing: 1.5, marginBottom: 6 },
-  moodboardTitle: { fontSize: 17, color: '#FEEEFC', marginBottom: 14 },
-  moodboardRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  moodboardDotHit: { padding: 2 },
-  moodboardDot: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: 'rgba(255,255,255,0.4)' },
-  moodboardDotActive: { borderColor: '#FEEEFC', borderWidth: 2.5 },
-  moodboardLink: { color: 'rgba(255,255,255,0.85)', fontFamily: 'Quicksand_700Bold', fontSize: 12, textDecorationLine: 'underline' },
-
-  moodCard: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 18, padding: 18, zIndex: 1 },
-  moodHash: { fontFamily: 'Quicksand_700Bold', fontSize: 11, color: 'rgba(255,255,255,0.7)', letterSpacing: 1.5, marginBottom: 4 },
-  moodSub: { fontFamily: 'Fredoka_400Regular', fontSize: 17, color: '#FEEEFC', marginBottom: 12 },
-  moodBtn: { backgroundColor: 'rgba(255,255,255,0.2)', borderRadius: 20, paddingVertical: 6, paddingHorizontal: 14, alignSelf: 'flex-start' },
-  compTeaserAva: { width: 32, height: 32, borderRadius: 16, backgroundColor: 'rgba(255,255,255,0.25)', alignItems: 'center', justifyContent: 'center' },
-  moodBtnTxt: { color: '#FEEEFC', fontFamily: 'Quicksand_700Bold', fontSize: 12 },
 });

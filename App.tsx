@@ -9,6 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
+import { ParcoursScreen } from './src/screens/ParcoursScreen';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { QuetesScreen } from './src/screens/QuetesScreen';
@@ -71,10 +72,12 @@ function MainTabs() {
         component={SafePlaceScreen}
         options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'} size={22} color={color} /> }}
       />
+      {/* Route encore nommée "Compagnon" en interne (cible de plusieurs nav.navigate),
+          seul le libellé visible de l'onglet devient "IA". */}
       <Tab.Screen
-        name="Quête"
-        component={QuetesScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} /> }}
+        name="Compagnon"
+        component={CompagnonChatScreen}
+        options={{ tabBarLabel: 'IA', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
       />
       <Tab.Screen
         name="Accueil"
@@ -82,14 +85,25 @@ function MainTabs() {
         options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} /> }}
       />
       <Tab.Screen
+        name="Quête"
+        component={QuetesScreen}
+        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} /> }}
+      />
+      <Tab.Screen
         name="Journal"
         component={JournalScreen}
         options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'book' : 'book-outline'} size={22} color={color} /> }}
       />
       <Tab.Screen
-        name="Compagnon"
-        component={CompagnonChatScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
+        name="Parcours"
+        component={ParcoursScreen}
+        options={{
+          tabBarIcon: ({ color, focused }) => (
+            <View style={[tabStyles.parcoursIcon, focused && tabStyles.parcoursIconActive]}>
+              <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={22} color={focused ? '#fff' : color} />
+            </View>
+          ),
+        }}
       />
       {/* Écran accessible via nav.navigate mais masqué de la barre — garde la tab bar visible.
           tabBarItemStyle width:0 empêche l'onglet caché de réserver un slot flex,
@@ -178,6 +192,15 @@ const fab = StyleSheet.create({
     padding: 6,
     zIndex: 10,
   },
+});
+
+const tabStyles = StyleSheet.create({
+  parcoursIcon: {
+    width: 32, height: 32, borderRadius: 16,
+    alignItems: 'center', justifyContent: 'center',
+    backgroundColor: 'rgba(167,42,142,0.14)',
+  },
+  parcoursIconActive: { backgroundColor: '#A72A8E' },
 });
 
 // Rappel persistant visible sur tous les onglets tant que le Mode Zéro Énergie est actif —
