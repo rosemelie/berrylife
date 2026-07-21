@@ -121,8 +121,9 @@ export function GardenGreenhouse() {
               if (!instance) {
                 return (
                   <TouchableOpacity key={plotId} style={s.plotSlotEmpty} onPress={() => onPlotPress(plotId)} activeOpacity={0.8}>
-                    <View style={s.plotMound} />
-                    <View style={s.plotPlus}><Text style={s.plotPlusTxt}>+</Text></View>
+                    <View style={s.plotSoil}>
+                      <Text style={s.plotSprout}>🌱</Text>
+                    </View>
                     <Text style={s.plantName}>Planter</Text>
                   </TouchableOpacity>
                 );
@@ -320,9 +321,11 @@ const s = StyleSheet.create({
 
   plantsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   plotSlotEmpty: { width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 16, padding: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#5ab830', borderStyle: 'dashed' },
-  plotMound: { position: 'absolute', bottom: 6, width: '70%', height: 10, borderRadius: 6, backgroundColor: 'rgba(93,168,58,0.28)' },
-  plotPlus: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FEEEFC', alignItems: 'center', justifyContent: 'center', marginBottom: 4, borderWidth: 1.5, borderColor: '#8FCD60' },
-  plotPlusTxt: { fontSize: 16, color: '#5ab830', fontWeight: '700' },
+  plotSoil: {
+    width: 46, height: 42, borderRadius: 10, backgroundColor: '#8B5E3C', alignItems: 'center', justifyContent: 'center',
+    marginBottom: 4, borderWidth: 2, borderColor: '#5E3E22',
+  },
+  plotSprout: { fontSize: 18, opacity: 0.75 },
   plantSlot: {
     width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 16, padding: 8,
     alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3D6B1F',
