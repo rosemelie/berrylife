@@ -24,12 +24,30 @@ const JAR_SIZES = [
   { key: 'large',    label: 'Large',    max: 25, emoji: '🏺' },
 ] as const;
 
+// Menu de catégories — repris de la maquette d'origine (settings.html, "PAGES — un seul
+// menu visible à la fois") jamais branché sur l'écran réel, qui était resté un seul long
+// scroll. Chaque tuile ouvre sa page ; le bouton retour du header revient au menu, puis
+// quitte l'écran Paramètres.
+type CategoryKey = 'affichage' | 'accessibilite' | 'notifications' | 'suivi' | 'sensibles' | 'energie' | 'compagnonne' | 'compte';
+const CATEGORIES: { key: CategoryKey; icon: string; title: string; desc: string; iconBgLight: string; iconBgDark: string }[] = [
+  { key: 'affichage',     icon: '👁️', title: 'Affichage',        desc: 'Mode sombre, overstimulé, taille du texte',        iconBgLight: '#FDE1F9', iconBgDark: '#2D1D58' },
+  { key: 'accessibilite', icon: '♿', title: 'Accessibilité',     desc: 'Police, espacement, retour haptique',              iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
+  { key: 'notifications', icon: '🔔', title: 'Notifications',     desc: 'Rappel du matin et du soir',                       iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
+  { key: 'suivi',         icon: '🌸', title: 'Suivi personnel',    desc: 'Cycle menstruel, Mode Jeûne',                      iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
+  { key: 'sensibles',     icon: '🌗', title: 'Sujets sensibles',   desc: 'Mode Accalmie',                                    iconBgLight: '#EDE7FB', iconBgDark: '#1B1236' },
+  { key: 'energie',       icon: '⭐', title: 'Énergie & étoiles',  desc: 'Bonbonnière, alertes, quiz matinal',               iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
+  { key: 'compagnonne',   icon: '🍓', title: 'Ma compagnonne',     desc: 'Choix de la compagnonne, mots à éviter',           iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
+  { key: 'compte',        icon: '👤', title: 'Compte & données',   desc: 'Export, confidentialité, zone danger',             iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
+];
+
 export function SettingsScreen() {
   const store = useStore();
   const nav = useNavigation<any>();
   const [toast, setToast] = useState('');
   const [compOpen, setCompOpen] = useState(false);
   const [avoidInput, setAvoidInput] = useState('');
+  const [activeCategory, setActiveCategory] = useState<CategoryKey | null>(null);
+  const activeCategoryMeta = CATEGORIES.find(c => c.key === activeCategory);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -101,19 +119,56 @@ export function SettingsScreen() {
     <SafeAreaView style={[s.root, { backgroundColor: bg }]} edges={['top']}>
       <ScrollView showsVerticalScrollIndicator={false}>
 
-        {/* Header */}
+        {/* Header — le retour revient au menu de catégories tant qu'on est dans une
+            page, puis quitte l'écran Paramètres une fois sur le menu lui-même. */}
         <View style={[s.header, { backgroundColor: dark ? '#1B1236' : '#FCDAF8', borderBottomColor: cardBorder }]}>
-          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7}>
+          <TouchableOpacity
+            onPress={() => activeCategory ? setActiveCategory(null) : nav.goBack()}
+            style={s.backBtn}
+            activeOpacity={0.7}
+          >
             <Text style={{ fontSize: 20, color: textColor }}>←</Text>
           </TouchableOpacity>
           <View>
-            <Text style={[s.headerTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(20), letterSpacing }]}>Paramètres</Text>
-            <Text style={[s.headerSub, { color: subColor, fontFamily: store.dyslexiaFont ? fontFamily : 'HachiMaruPop_400Regular', fontSize: fs(12), letterSpacing }]}>Personnalise ton expérience</Text>
+            <Text style={[s.headerTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(20), letterSpacing }]}>
+              {activeCategoryMeta ? activeCategoryMeta.title : 'Paramètres'}
+            </Text>
+            <Text style={[s.headerSub, { color: subColor, fontFamily: store.dyslexiaFont ? fontFamily : 'HachiMaruPop_400Regular', fontSize: fs(12), letterSpacing }]}>
+              {activeCategoryMeta ? activeCategoryMeta.desc : 'Personnalise ton expérience'}
+            </Text>
           </View>
         </View>
 
         <View style={s.content}>
 
+          {/* ── MENU DE CATÉGORIES ── */}
+          {!activeCategory && (
+            <>
+              <Text style={[s.menuHint, { color: subColor, fontFamily: fontFamily, letterSpacing }]}>Tape une catégorie pour voir ses réglages.</Text>
+              <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
+                {CATEGORIES.map((cat, i) => (
+                  <React.Fragment key={cat.key}>
+                    <SRow
+                      icon={cat.icon}
+                      bg={dark ? cat.iconBgDark : cat.iconBgLight}
+                      title={cat.title}
+                      desc={cat.desc}
+                      onPress={() => setActiveCategory(cat.key)}
+                      right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>}
+                    />
+                    {i < CATEGORIES.length - 1 && <View style={[s.divider, { backgroundColor: cardBorder }]} />}
+                  </React.Fragment>
+                ))}
+              </View>
+              <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl }}>
+                <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, letterSpacing }]}>Berry Life v1.0 · fait avec 💜</Text>
+              </View>
+            </>
+          )}
+
+          {/* ── AFFICHAGE ── */}
+          {activeCategory === 'affichage' && (
+          <>
           {/* ── MODE OVERSTIMULÉ (card spéciale jaune comme la maquette) ── */}
           <View style={[s.ovCard, store.overstimulatedMode && s.ovCardActive]}>
             <View style={s.ovTop}>
@@ -133,8 +188,6 @@ export function SettingsScreen() {
             )}
           </View>
 
-          {/* ── AFFICHAGE ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>👁 Affichage</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌙" bg={dark ? '#2D1D58' : '#FDE1F9'} title="Mode sombre"
               desc="Interface assombrie, reposante pour les yeux"
@@ -154,10 +207,12 @@ export function SettingsScreen() {
               desc="Pour les profils sensibles au mouvement"
               right={<Toggle value={store.reduceAnimations} onToggle={withBuzz(() => store.toggle('reduceAnimations'))} />} />
           </View>
+          </>
+          )}
 
           {/* ── ACCESSIBILITÉ ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>♿ Accessibilité</Text>
-
+          {activeCategory === 'accessibilite' && (
+          <>
           {/* Aperçu police */}
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 14, marginBottom: 8 }]}>
             <Text style={[s.srowDesc, { marginBottom: 8, color: subColor, fontFamily: fontFamily, letterSpacing }]}>Aperçu de la police actuelle</Text>
@@ -189,9 +244,12 @@ export function SettingsScreen() {
               desc="Vibration légère lors des actions"
               right={<Toggle value={store.hapticFeedback} onToggle={withBuzz(() => store.toggle('hapticFeedback'))} />} />
           </View>
+          </>
+          )}
 
           {/* ── NOTIFICATIONS ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🔔 Notifications</Text>
+          {activeCategory === 'notifications' && (
+          <>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌅" bg={dark ? '#1B1236' : '#FEF7E7'} title="Rappel du matin"
               desc="08:00 · Lancer ma journée"
@@ -201,9 +259,12 @@ export function SettingsScreen() {
               desc="21:00 · Faire le bilan"
               right={<Toggle value={store.notifSoir} onToggle={withBuzz(() => store.toggle('notifSoir'))} />} />
           </View>
+          </>
+          )}
 
           {/* ── SUIVI PERSONNEL ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌸 Suivi personnel</Text>
+          {activeCategory === 'suivi' && (
+          <>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌸" bg={dark ? '#1B1236' : '#FDE1F9'} title="Suivi de cycle menstruel"
               desc="Ajoute le calendrier de règles dans ton Journal"
@@ -213,18 +274,24 @@ export function SettingsScreen() {
               onPress={() => nav.navigate('ModeJeune')}
               right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
+          </>
+          )}
 
           {/* ── SUJETS SENSIBLES ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌗 Sujets sensibles</Text>
+          {activeCategory === 'sensibles' && (
+          <>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="🌗" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Accalmie"
               desc={store.accalmieModeActive ? 'Actif — journal de tendance disponible' : 'Fluctuations d\'énergie/humeur marquées : journal de tendance, sans alerte ni blocage'}
               onPress={() => nav.navigate('ModeAccalmie')}
               right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
           </View>
+          </>
+          )}
 
           {/* ── ÉNERGIE ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⭐ Énergie & étoiles</Text>
+          {activeCategory === 'energie' && (
+          <>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 13 }]}>
             <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing, marginBottom: 8 }]}>Vocabulaire</Text>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -304,9 +371,12 @@ export function SettingsScreen() {
               desc="Affiche 3 jauges distinctes (mental / physique / douleur) en plus de la bonbonnière"
               right={<Toggle value={store.separateGaugesEnabled} onToggle={withBuzz(() => store.toggle('separateGaugesEnabled'))} />} />
           </View>
+          </>
+          )}
 
-          {/* ── COMPAGNON (menu déroulant) ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🍓 Ma compagnonne</Text>
+          {/* ── COMPAGNON (menu déroulant) + MOTS À ÉVITER ── */}
+          {activeCategory === 'compagnonne' && (
+          <>
           {!store.canChangeCompanion() && (
             <View style={[s.infoBox, { backgroundColor: dark ? '#1B1236' : '#FDE1F9', borderColor: dark ? '#402A7E' : '#FCDAF8' }]}>
               <Text style={{ color: subColor, fontSize: fs(11), fontFamily: fontFamily, letterSpacing }}>🔒 Changement limité à une fois par jour. Reviens demain !</Text>
@@ -350,7 +420,6 @@ export function SettingsScreen() {
             )}
           </View>
 
-          {/* ── MOTS À ÉVITER ── */}
           <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🤐 Mots à éviter</Text>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 14 }]}>
             <Text style={{ color: subColor, fontSize: fs(11), fontFamily: fontFamily, letterSpacing, marginBottom: 10 }}>
@@ -391,9 +460,12 @@ export function SettingsScreen() {
               </View>
             )}
           </View>
+          </>
+          )}
 
           {/* ── COMPTE ── */}
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>👤 Compte & données</Text>
+          {activeCategory === 'compte' && (
+          <>
           <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
             <SRow icon="💾" bg={dark ? '#2D1D58' : '#F1F9EC'} title="Exporter mes données"
               desc="Télécharge un fichier JSON de ton historique"
@@ -406,7 +478,6 @@ export function SettingsScreen() {
               right={<Text style={{ color: '#DE7CCB', fontSize: 18 }}>›</Text>} />
           </View>
 
-          {/* ── DANGER ── */}
           <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⚠️ Zone danger</Text>
           <TouchableOpacity
             style={[s.dangerBtn, { marginBottom: 10 }]}
@@ -444,10 +515,8 @@ export function SettingsScreen() {
           >
             <Text style={[s.dangerTxt, { color: '#8FCD60', fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🚪 Se déconnecter</Text>
           </TouchableOpacity>
-
-          <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl }}>
-            <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, letterSpacing }]}>Berry Life v1.0 · fait avec 💜</Text>
-          </View>
+          </>
+          )}
 
           {toast !== '' && (
             <View style={s.toast}>
@@ -469,6 +538,7 @@ const s = StyleSheet.create({
   content: { padding: spacing.md, paddingBottom: 80 },
 
   sep: { fontFamily: fonts.bodyBold, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: spacing.md, marginBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: '#F9B0F0', paddingBottom: 6 },
+  menuHint: { fontSize: 11, marginBottom: 10, lineHeight: 16 },
 
   card: { borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', marginBottom: spacing.sm },
   avoidInput: { flex: 1, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
