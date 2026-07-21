@@ -75,15 +75,28 @@ export function GardenGreenhouse() {
 
   return (
     <View>
-      <View style={[s.greenhouse, { borderColor: th.dark ? '#2D1D58' : '#8FCD60' }]}>
+      <View style={[s.greenhouse, th.dark && s.greenhouseDark]}>
+        {/* Ciel → herbe, façon petit diorama plutôt qu'un simple aplat vert */}
         <LinearGradient
-          colors={th.dark ? ['#1B1236', '#1B1236'] : ['#D9EEC9', '#D9EEC9', '#CCE8B7']}
-          locations={[0, 0.35, 1]}
+          colors={th.dark ? ['#140A24', '#1B1236', '#1B1236'] : ['#CDEEFB', '#E9F6D8', '#CFE9AE']}
+          locations={[0, 0.42, 1]}
           style={StyleSheet.absoluteFill}
         />
+        {!th.dark && (
+          <>
+            {/* Halo de soleil — deux cercles superposés pour un effet de lueur douce */}
+            <View style={s.sunGlowOuter} pointerEvents="none" />
+            <View style={s.sunGlowInner} pointerEvents="none" />
+            <Text style={[s.skyDeco, s.cloud1]} pointerEvents="none">☁️</Text>
+            <Text style={[s.skyDeco, s.beeDeco]} pointerEvents="none">🐝</Text>
+          </>
+        )}
+
         <View style={{ zIndex: 1 }}>
           <View style={s.headerRow}>
-            <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>🌱 Mon Jardin</Text>
+            <View style={[s.titleChip, th.dark && s.titleChipDark]}>
+              <Text style={[s.headerTitle, { color: th.dark ? th.textMain : '#3D6B1F', fontFamily: th.heading }]}>🌱 Mon Jardin</Text>
+            </View>
             <View style={s.headerBadges}>
               <View style={s.poolBadge}>
                 <Text style={s.poolBadgeTxt}>💧 {growthPool}</Text>
@@ -94,11 +107,6 @@ export function GardenGreenhouse() {
             </View>
           </View>
 
-          <View style={s.skyDecoRow}>
-            <Text style={s.skyDecoEmoji}>☀️</Text>
-            <Text style={[s.skyDecoEmoji, { fontSize: 16 }]}>☁️</Text>
-            <Text style={s.skyDecoEmoji}>🐝</Text>
-          </View>
           {hasButterfly && (
             <View style={s.butterflies}>
               <Text style={{ fontSize: 18 }}>🦋</Text>
@@ -113,6 +121,7 @@ export function GardenGreenhouse() {
               if (!instance) {
                 return (
                   <TouchableOpacity key={plotId} style={s.plotSlotEmpty} onPress={() => onPlotPress(plotId)} activeOpacity={0.8}>
+                    <View style={s.plotMound} />
                     <View style={s.plotPlus}><Text style={s.plotPlusTxt}>+</Text></View>
                     <Text style={s.plantName}>Planter</Text>
                   </TouchableOpacity>
@@ -129,6 +138,7 @@ export function GardenGreenhouse() {
                   activeOpacity={0.8}
                 >
                   <View style={s.plantBed}>
+                    <View style={s.plantBedRim} />
                     <Text style={s.plantEmoji}>{species.stages[stage]}</Text>
                   </View>
                   <Text style={s.plantName}>{species.name}</Text>
@@ -279,27 +289,52 @@ export function GardenProgress() {
 const s = StyleSheet.create({
   cardTitle: { fontFamily: fonts.heading, fontSize: 15, color: colors.chocolateKisses, marginBottom: 6 },
 
-  greenhouse: { borderRadius: 22, padding: 16, borderWidth: 2, marginBottom: 12, overflow: 'hidden' },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  headerTitle: { fontSize: 16 },
+  // Diorama façon petit jeu mignon : contours francs, couleurs saturées, décor de scène
+  // (soleil, nuages, abeille) plutôt qu'un simple aplat vert plat.
+  greenhouse: {
+    borderRadius: 26, padding: 16, paddingTop: 14, borderWidth: 3, borderColor: '#3D6B1F',
+    marginBottom: 12, overflow: 'hidden',
+    shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, shadowOffset: { width: 0, height: 5 }, elevation: 6,
+  },
+  greenhouseDark: { borderColor: '#402A7E' },
+
+  sunGlowOuter: { position: 'absolute', top: -18, right: -14, width: 92, height: 92, borderRadius: 46, backgroundColor: 'rgba(248,203,98,0.35)' },
+  sunGlowInner: { position: 'absolute', top: 2, right: 18, width: 48, height: 48, borderRadius: 24, backgroundColor: '#FBDE6E', borderWidth: 2.5, borderColor: '#F5AE0A' },
+  // Positionnées dans l'espace visible entre la pastille de titre et les badges
+  // (voir headerRow, justify-content: space-between) — pas derrière eux.
+  skyDeco: { position: 'absolute' },
+  cloud1: { top: 10, left: '40%', fontSize: 20 },
+  beeDeco: { top: 30, left: '52%', fontSize: 14, opacity: 0.9 },
+
+  headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  titleChip: { backgroundColor: '#FEEEFC', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 2, borderColor: '#8FCD60' },
+  titleChipDark: { backgroundColor: '#2D1D58', borderColor: '#402A7E' },
+  headerTitle: { fontSize: 15 },
   headerBadges: { flexDirection: 'row', gap: 6 },
-  poolBadge: { backgroundColor: '#FEEEFC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1.5, borderColor: '#8FCD60' },
+  poolBadge: { backgroundColor: '#FEEEFC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 2, borderColor: '#8FCD60', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   poolBadgeTxt: { fontFamily: fonts.heading, fontSize: 12, color: '#5ab830' },
-  levelBadge: { backgroundColor: '#FEEEFC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1.5, borderColor: '#8FCD60', minWidth: 30, alignItems: 'center' },
+  levelBadge: { backgroundColor: '#FEEEFC', borderRadius: 14, paddingHorizontal: 10, paddingVertical: 6, borderWidth: 2, borderColor: '#8FCD60', minWidth: 32, alignItems: 'center', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
   levelBadgeTxt: { fontFamily: fonts.heading, fontSize: 12, color: '#A72A8E' },
 
-  skyDecoRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 2 },
-  skyDecoEmoji: { fontSize: 20 },
   butterflies: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end', marginBottom: 6 },
 
   plantsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  plotSlotEmpty: { width: '22%', backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 14, padding: 8, alignItems: 'center', borderWidth: 1.5, borderColor: '#77C23D', borderStyle: 'dashed' },
-  plotPlus: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center', marginBottom: 4 },
+  plotSlotEmpty: { width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.4)', borderRadius: 16, padding: 8, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#5ab830', borderStyle: 'dashed' },
+  plotMound: { position: 'absolute', bottom: 6, width: '70%', height: 10, borderRadius: 6, backgroundColor: 'rgba(93,168,58,0.28)' },
+  plotPlus: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FEEEFC', alignItems: 'center', justifyContent: 'center', marginBottom: 4, borderWidth: 1.5, borderColor: '#8FCD60' },
   plotPlusTxt: { fontSize: 16, color: '#5ab830', fontWeight: '700' },
-  plantSlot: { width: '22%', backgroundColor: 'rgba(255,255,255,0.55)', borderRadius: 14, padding: 8, alignItems: 'center', borderWidth: 1.5, borderColor: 'rgba(139,107,71,0.35)' },
-  plantSlotRipe: { borderColor: '#DE7CCB', borderWidth: 2.5, backgroundColor: 'rgba(255,255,255,0.85)' },
-  plantBed: { width: 44, height: 40, borderRadius: 8, backgroundColor: '#83216F', alignItems: 'center', justifyContent: 'center', marginBottom: 4, borderWidth: 2, borderColor: '#5E1750' },
-  plantEmoji: { fontSize: 22 },
+  plantSlot: {
+    width: '22%', aspectRatio: 0.86, backgroundColor: 'rgba(255,255,255,0.7)', borderRadius: 16, padding: 8,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#3D6B1F',
+    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+  plantSlotRipe: { borderColor: '#DE7CCB', borderWidth: 2.5, backgroundColor: 'rgba(255,255,255,0.92)' },
+  plantBed: {
+    width: 46, height: 42, borderRadius: 10, backgroundColor: '#B5723F', alignItems: 'center', justifyContent: 'center',
+    marginBottom: 4, borderWidth: 2, borderColor: '#7A4526', overflow: 'hidden',
+  },
+  plantBedRim: { position: 'absolute', top: 0, left: 0, right: 0, height: 10, backgroundColor: '#D69158' },
+  plantEmoji: { fontSize: 22, zIndex: 1 },
   plantName: { fontSize: 9, fontWeight: '700', color: colors.chocolateKisses, marginBottom: 4 },
   stageDots: { flexDirection: 'row', gap: 2 },
   dot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#CCE8B7' },
@@ -307,8 +342,14 @@ const s = StyleSheet.create({
   harvestHint: { fontSize: 8, fontWeight: '700', color: '#DE7CCB', marginTop: 2 },
 
   gardenFooterRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 },
-  gardenUtilBtn: { width: 26, height: 26, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.7)', alignItems: 'center', justifyContent: 'center' },
-  gardenNameBadge: { backgroundColor: '#F9B0F0', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, transform: [{ rotate: '-3deg' }] },
+  gardenUtilBtn: {
+    width: 28, height: 28, borderRadius: 14, backgroundColor: '#FEEEFC', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: '#8FCD60', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 3, shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+  gardenNameBadge: {
+    backgroundColor: '#F9B0F0', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 2, borderColor: '#DE7CCB',
+    transform: [{ rotate: '-3deg' }], shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 4, shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
   gardenNameBadgeTxt: { fontSize: 11, fontWeight: '700', color: '#FEEEFC', textAlign: 'center', lineHeight: 14 },
 
   gardenSettingsOverlay: {
