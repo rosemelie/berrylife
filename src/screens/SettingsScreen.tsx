@@ -18,7 +18,7 @@ function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
 }
 
 const TEXT_SIZES = ['S', 'M', 'L', 'XL'] as const;
-const COMP_ORDER = ['cherry', 'memelou', 'berry', 'mure', 'malika'] as const;
+const COMP_ORDER = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'] as const;
 const JAR_SIZES = [
   { key: 'petite',   label: 'Petite',   max: 10, emoji: '🫙' },
   { key: 'classique', label: 'Classique', max: 20, emoji: '🍯' },
