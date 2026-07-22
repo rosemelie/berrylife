@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput,
-  KeyboardAvoidingView, Platform, Alert,
+  KeyboardAvoidingView, Platform, Alert, Linking,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -9,6 +9,8 @@ import { useStore } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing, fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
+import { CrisisInterruptCard } from '../components';
+import { CrisisTheme, getCrisisResource } from '../data/crisisResources';
 
 // Backend proxy (api/chat.ts, Vercel serverless) — jamais d'appel direct à l'API Anthropic
 // depuis le client, la clé n'existe que côté serveur. Vide = chemin relatif /api/chat (le
@@ -23,7 +25,10 @@ const QUICK_BTNS = [
 
 const DAILY_MSG_LIMIT = 20;
 
-interface ChatMsg { from: 'user' | 'bot'; text: string }
+// resourceTheme : posé sur un message bot précis quand la détection à 3 branches
+// (api/chat.ts) classe le tour en branche 2 (événement passé) — affiche une suggestion
+// de ressource ciblée sous CE message, jamais un numéro écrit par le modèle lui-même.
+interface ChatMsg { from: 'user' | 'bot'; text: string; resourceTheme?: CrisisTheme | null }
 
 export function CompagnonChatScreen() {
   const { companion, restrictedMode, userName, isPremium } = useStore();
@@ -38,6 +43,12 @@ export function CompagnonChatScreen() {
   const [input, setInput] = useState('');
   const [sentCount, setSentCount] = useState(0);
   const limitReached = sentCount >= DAILY_MSG_LIMIT;
+
+  // Détection de contenu sensible à 3 branches (brief dédié) — branche 1 déclenche la
+  // carte d'interruption, épinglée pour le reste de la session une fois apparue (jamais
+  // remise à zéro silencieusement, cf. brief : "reste visible/épinglée").
+  const [crisisActive, setCrisisActive] = useState(false);
+  const [crisisTheme, setCrisisTheme] = useState<CrisisTheme | null>(null);
 
   // Appelle le proxy backend (jamais l'API Anthropic directement) et affiche la réponse
   // au fil du streaming plutôt que d'attendre le message complet.
@@ -67,6 +78,22 @@ export function CompagnonChatScreen() {
         throw new Error(`Réponse inattendue (HTTP ${res.status}, ${contentType})`);
       }
 
+      // Signal de sécurité — jamais dans le corps du message (voir api/chat.ts), lu ici
+      // avant de consommer le flux. branch=1 épingle la carte d'interruption ; branch=2
+      // accroche une suggestion de ressource ciblée sous CE message une fois reçu.
+      const branch = Number(res.headers.get('X-Berry-Branch') || '0');
+      const theme = (res.headers.get('X-Berry-Theme') as CrisisTheme | null) || null;
+      if (branch === 1) {
+        setCrisisActive(true);
+        setCrisisTheme(theme);
+        // Fire-and-forget — ne bloque jamais l'affichage, aucune conséquence si ça échoue.
+        fetch(`${API_BASE_URL}/api/crisis-log`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ branch: 1 }),
+        }).catch(() => {});
+      }
+
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
       let acc = '';
@@ -78,6 +105,13 @@ export function CompagnonChatScreen() {
         setMessages(m => {
           const copy = [...m];
           copy[copy.length - 1] = { from: 'bot', text: soFar };
+          return copy;
+        });
+      }
+      if (branch === 2) {
+        setMessages(m => {
+          const copy = [...m];
+          copy[copy.length - 1] = { ...copy[copy.length - 1], resourceTheme: theme };
           return copy;
         });
       }
@@ -109,6 +143,10 @@ export function CompagnonChatScreen() {
         </View>
       </View>
 
+      {/* Carte d'interruption (branche 1) — épinglée hors du ScrollView pour rester
+          visible même quand on scrolle les messages, jamais "un message parmi d'autres". */}
+      {crisisActive && <CrisisInterruptCard theme={crisisTheme} />}
+
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: 20 }}>
           {/* Limite de messages + Premium */}
@@ -129,8 +167,25 @@ export function CompagnonChatScreen() {
                 {msg.from === 'bot' && (
                   <View style={s.msgAva}><Text style={{ fontSize: 15 }}>{comp.emoji}</Text></View>
                 )}
-                <View style={[s.bubble, msg.from === 'user' ? s.bubbleUser : [s.bubbleBot, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]]}>
-                  <Text style={[s.bubbleTxt, { color: msg.from === 'user' ? '#FEEEFC' : th.textMain, fontFamily: th.body, fontSize: th.fs(12) }]}>{msg.text}</Text>
+                <View style={{ maxWidth: '75%' }}>
+                  <View style={[s.bubble, { maxWidth: undefined }, msg.from === 'user' ? s.bubbleUser : [s.bubbleBot, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]]}>
+                    <Text style={[s.bubbleTxt, { color: msg.from === 'user' ? '#FEEEFC' : th.textMain, fontFamily: th.body, fontSize: th.fs(12) }]}>{msg.text}</Text>
+                  </View>
+                  {/* Branche 2 (événement passé) — ressource ciblée sous CE message,
+                      jamais un numéro écrit par le modèle lui-même (voir api/chat.ts). */}
+                  {msg.resourceTheme !== undefined && msg.resourceTheme !== null && (() => {
+                    const resource = getCrisisResource(msg.resourceTheme!);
+                    return (
+                      <TouchableOpacity
+                        style={[s.resourceChip, { borderColor: th.cardBorder }]}
+                        onPress={() => Linking.openURL(resource.numbers[0].link)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={s.resourceChipTxt}>💜 {resource.label} — 📞 {resource.numbers[0].label}</Text>
+                        <Text style={s.resourceChipSub}>{resource.description}</Text>
+                      </TouchableOpacity>
+                    );
+                  })()}
                 </View>
                 {msg.from === 'user' && (
                   <View style={s.msgAva}><Text style={{ fontSize: 15 }}>👤</Text></View>
@@ -170,7 +225,9 @@ export function CompagnonChatScreen() {
             </TouchableOpacity>
           </View>
         )}
-        <Text style={s.disclaimer}>{comp.name} est bienveillante, pas un professionnel de santé. En cas de besoin : 3114</Text>
+        <Text style={s.disclaimer}>
+          {comp.name} est bienveillante, pas un·e professionnel·le de santé. Si un signal de danger actuel est détecté, des ressources d'aide s'affichent automatiquement — sinon : 3114.
+        </Text>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -204,6 +261,10 @@ const s = StyleSheet.create({
   bubbleBot: { backgroundColor: '#FEEEFC', borderWidth: 1.5, borderColor: '#FCDAF8', borderBottomLeftRadius: 4 },
   bubbleUser: { backgroundColor: '#DE7CCB', borderBottomRightRadius: 4 },
   bubbleTxt: { fontSize: 12, lineHeight: 18, color: colors.chocolateKisses, fontFamily: fonts.body },
+
+  resourceChip: { marginTop: 5, backgroundColor: 'rgba(167,42,142,0.08)', borderWidth: 1.5, borderRadius: 12, padding: 9 },
+  resourceChipTxt: { fontSize: 11, fontWeight: '700', color: '#A72A8E', marginBottom: 2 },
+  resourceChipSub: { fontSize: 9.5, color: '#A72A8E' },
 
   inputBar: { flexDirection: 'row', gap: 8, padding: spacing.sm, borderTopWidth: 1.5 },
   textInput: { flex: 1, borderWidth: 1.5, borderColor: '#FCDAF8', borderRadius: 14, padding: 9, fontSize: 12, fontFamily: fonts.body, color: colors.text, maxHeight: 80, backgroundColor: '#FEEEFC' },

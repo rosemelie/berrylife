@@ -49,6 +49,20 @@ export function AdaptationSuggestionsScreen() {
       </View>
 
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
+        {/* Divulgation détection de sécurité (brief dédié §4) — avant le premier message
+            échangé avec un compagnon, pas seulement dans les CGU. Message honnête, pas
+            anxiogène : explique ce qui se passe sans jamais prétendre alerter quelqu'un
+            à la place de l'utilisateur·rice. */}
+        <View style={s.safetyCard}>
+          <Text style={s.safetyIcon}>💜</Text>
+          <Text style={s.safetyTxt}>
+            Une précision avant de discuter avec ta compagnonne : si un signal de danger actuel
+            apparaît dans ce que tu écris, l'app t'affichera des ressources d'aide capables
+            d'agir tout de suite. Elle ne prévient jamais quelqu'un à ta place — c'est toujours
+            toi qui décides d'appeler ou non.
+          </Text>
+        </View>
+
         {suggested.map(sg => {
           const active = isActive(sg.id);
           return (
@@ -93,6 +107,14 @@ const s = StyleSheet.create({
   headSub: { fontFamily: fonts.body, fontSize: 13, color: '#5E1750', textAlign: 'center', lineHeight: 19 },
 
   content: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
+
+  safetyCard: {
+    flexDirection: 'row', gap: 10, alignItems: 'flex-start',
+    backgroundColor: 'rgba(70,21,28,0.06)', borderRadius: 16,
+    borderWidth: 1.5, borderColor: BORDER, padding: 14,
+  },
+  safetyIcon: { fontSize: 18 },
+  safetyTxt: { flex: 1, fontFamily: fonts.body, fontSize: 11.5, color: '#5E1750', lineHeight: 17 },
 
   card: {
     flexDirection: 'row', alignItems: 'center', gap: 12,
