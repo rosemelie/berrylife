@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Text, View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { Text, View, TouchableOpacity, StyleSheet, Platform, useWindowDimensions } from 'react-native';
 import { useFonts } from 'expo-font';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -272,6 +272,9 @@ export default function App() {
     // Ionicons s'affichent en petits carrés tant que la police n'a pas fini de charger.
     ionicons: require('@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/Ionicons.ttf'),
   });
+  // Hook appelé sans condition (règles des Hooks) même s'il n'est utilisé que dans la
+  // branche web ci-dessous — jamais après le `return null` qui suit.
+  const { width, height } = useWindowDimensions();
 
   if (!fontsLoaded && !fontError) return null;
 
@@ -282,35 +285,16 @@ export default function App() {
     </SafeAreaProvider>
   );
 
-  // Sur le web, l'app est conçue pour un écran de téléphone — on la contraint
-  // à une largeur mobile plutôt que de l'étirer sur tout le navigateur.
+  // Web : rectangle plein qui prend la taille réelle de la fenêtre (useWindowDimensions,
+  // pas un vw/vh figé) — sans coins arrondis ni ombre décorative d'ancien "mockup
+  // téléphone". Se redimensionne dynamiquement si la fenêtre change de taille.
   if (Platform.OS === 'web') {
-    return (
-      <View style={phoneFrame.backdrop}>
-        <View style={phoneFrame.phone}>{app}</View>
-      </View>
-    );
+    return <View style={[webRoot.rect, { width, height }]}>{app}</View>;
   }
 
   return app;
 }
 
-const phoneFrame = StyleSheet.create({
-  backdrop: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    backgroundColor: '#2A1030',
-    // @ts-ignore — unités web uniquement, ignorées sur natif
-    width: '100vw',
-    // @ts-ignore
-    height: '100vh',
-  },
-  phone: {
-    width: '100%',
-    maxWidth: 430,
-    overflow: 'hidden',
-    borderRadius: 40,
-    // @ts-ignore — propriété web uniquement
-    boxShadow: '0 20px 60px rgba(0,0,0,0.45)',
-  },
+const webRoot = StyleSheet.create({
+  rect: { backgroundColor: '#2A1030' },
 });
