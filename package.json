@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "index.ts",
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.112.5",
     "@expo-google-fonts/fredoka": "^0.4.1",
     "@expo-google-fonts/hachi-maru-pop": "^0.4.1",
     "@expo-google-fonts/lexend": "^0.4.1",
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
+    "@vercel/node": "^5.8.26",
     "typescript": "~6.0.3"
   },
   "scripts": {

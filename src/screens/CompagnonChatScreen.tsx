@@ -10,14 +10,11 @@ import { useTheme } from '../hooks/useTheme';
 import { colors, spacing, fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
 
-const COMP_RESPONSES = [
-  "Je t'entends. Continue, je suis là pour toi 💜",
-  "Merci de me faire confiance avec ça. Comment tu te sens en ce moment ?",
-  "C'est tout à fait normal de ressentir ça. Tu n'es pas seule.",
-  "Je comprends. Prends le temps qu'il te faut.",
-  "Tu as bien fait de l'exprimer. Ça aide parfois d'en parler.",
-  "Je suis là, sans jugement. Tu peux tout me dire.",
-];
+// Backend proxy (api/chat.ts, Vercel serverless) — jamais d'appel direct à l'API Anthropic
+// depuis le client, la clé n'existe que côté serveur. Vide = chemin relatif /api/chat (le
+// déploiement web sert l'app et l'API depuis le même domaine) ; à renseigner uniquement
+// pour un futur build natif ou pour pointer vers une instance `vercel dev` locale.
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || '';
 
 const QUICK_BTNS = [
   "Je ne sais pas par quoi commencer",
@@ -29,7 +26,7 @@ const DAILY_MSG_LIMIT = 20;
 interface ChatMsg { from: 'user' | 'bot'; text: string }
 
 export function CompagnonChatScreen() {
-  const { companion, restrictedMode } = useStore();
+  const { companion, restrictedMode, userName, isPremium } = useStore();
   const th = useTheme();
   const nav = useNavigation() as any;
   const comp = COMPANIONS[companion];
@@ -42,16 +39,55 @@ export function CompagnonChatScreen() {
   const [sentCount, setSentCount] = useState(0);
   const limitReached = sentCount >= DAILY_MSG_LIMIT;
 
-  const sendMsg = (txt?: string) => {
+  // Appelle le proxy backend (jamais l'API Anthropic directement) et affiche la réponse
+  // au fil du streaming plutôt que d'attendre le message complet.
+  const sendMsg = async (txt?: string) => {
     const text = txt || input.trim();
     if (!text || limitReached) return;
     setInput('');
-    setMessages(m => [...m, { from: 'user', text }]);
+    const history: ChatMsg[] = [...messages, { from: 'user', text }];
+    setMessages(history);
     setSentCount(c => c + 1);
-    setTimeout(() => {
-      const reply = COMP_RESPONSES[Math.floor(Math.random() * COMP_RESPONSES.length)];
-      setMessages(m => [...m, { from: 'bot', text: reply }]);
-    }, 800);
+
+    // Bulle vide, remplie progressivement au fur et à mesure des chunks reçus.
+    setMessages(m => [...m, { from: 'bot', text: '' }]);
+
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ companion, isPremium, userName, messages: history }),
+      });
+      // Le serveur de dev Metro (npm run web) n'exécute pas les fonctions serverless Vercel :
+      // une route /api inconnue y répond en 200 avec le HTML de l'app (fallback SPA), pas une
+      // vraie 404 — sans ce garde-fou, ce HTML s'afficherait tel quel dans la bulle du
+      // compagnon. Un vrai backend renvoie toujours text/plain (voir api/chat.ts).
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !res.body || !contentType.includes('text/plain')) {
+        throw new Error(`Réponse inattendue (HTTP ${res.status}, ${contentType})`);
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let acc = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += decoder.decode(value, { stream: true });
+        const soFar = acc;
+        setMessages(m => {
+          const copy = [...m];
+          copy[copy.length - 1] = { from: 'bot', text: soFar };
+          return copy;
+        });
+      }
+    } catch {
+      setMessages(m => {
+        const copy = [...m];
+        copy[copy.length - 1] = { from: 'bot', text: "Désolée, je n'ai pas pu répondre — réessaie dans un instant 💜" };
+        return copy;
+      });
+    }
   };
 
   return (

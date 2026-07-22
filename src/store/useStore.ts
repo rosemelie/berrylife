@@ -39,6 +39,10 @@ interface BerryState {
   authEmail: string; // vide = compte invité, aucune synchronisation
   wantsAccount: boolean; // true si "Créer un compte" choisi à l'écran d'entrée (vs "Passer")
   restrictedMode: boolean; // 13-14 ans : IA libre et fonctionnalités sociales désactivées
+  // N'existait pas avant le squelette backend du chat compagnon — sert uniquement au routage
+  // Haiku/Sonnet côté API pour l'instant. Aucune UI ne le bascule encore (bandeau Premium,
+  // achat réel, etc. : étapes suivantes) ; togglable via toggle('isPremium') pour tester.
+  isPremium: boolean;
   hasProfileSetup: boolean;
   hasSeenAdaptationSuggestions: boolean;
   hasOnboarded: boolean;
@@ -175,7 +179,7 @@ interface BerryState {
   toggleOverstimulated: () => void;
   toggleDyslexia: () => void;
   setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
-  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive') => void;
+  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive' | 'isPremium') => void;
   setReglesDayNum: (n: number) => void;
   setMoodFluctuationScore: (score: number) => void;
   setAccalmieOverride: (v: 'auto' | 'on' | 'off') => void;
@@ -239,6 +243,7 @@ export const useStore = create<BerryState>()(
       authEmail: '',
       wantsAccount: false,
       restrictedMode: false,
+      isPremium: false,
       hasProfileSetup: false,
       hasSeenAdaptationSuggestions: false,
       hasOnboarded: false,

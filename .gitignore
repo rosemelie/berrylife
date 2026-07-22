@@ -30,7 +30,8 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
+# local env files (clé API Anthropic — jamais commitée, voir .env.example)
+.env
 .env*.local
 
 # typescript
