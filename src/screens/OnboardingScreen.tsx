@@ -16,8 +16,12 @@ const SCALE_QS = [
     statement:"J'ai l'énergie de faire les choses que j'aime.",
   },
   {
-    id:'procra',
-    statement:"Je repousse les tâches importantes au dernier moment.",
+    id:'procra_a',
+    statement:"Tu remets à plus tard des choses que tu as pourtant envie de faire.",
+  },
+  {
+    id:'procra_b',
+    statement:"Même motivée, tu n'arrives pas à commencer une tâche.",
   },
   {
     id:'emo',
@@ -168,18 +172,23 @@ function computeScores(answers: Record<string, any>): Scores {
   // Échelle à 5 niveaux (0-4), 2 = neutre. INV = inversé (4-x).
   const MID = 2, INV = (x: number) => 4 - x;
   const {
-    energie=MID, procra=MID, emo=MID, social=MID, creatif=MID, structure=MID, sensibilite=MID,
+    energie=MID, procra_a=MID, procra_b=MID, emo=MID, social=MID, creatif=MID, structure=MID, sensibilite=MID,
     autocritique=MID, soutien=MID, humour=MID,
   } = answers;
   // Seules les compagnonnes déverrouillées par défaut
   const s: Scores = { berry:0, memelou:0, mure:0, cherry:0, olive:0, malika:0 };
 
-  s.berry   += structure*3 + INV(social)*2 + energie*2 + emo*3 + soutien*2;
-  s.memelou += INV(energie)*3 + procra*3 + social*2 + autocritique*3;
-  s.mure    += INV(energie)*2 + social*3 + creatif*2 + procra*2 + sensibilite*3 + humour*2;
-  s.cherry  += energie*3 + structure*3 + INV(emo)*2 + creatif*2 + INV(procra)*2;
+  // procra_a = procrastination par manque de motivation (2a) → Meme-lou/Mûre/Malika, comme
+  // l'ancienne question unique "procra". procra_b = blocage exécutif malgré la motivation (2b,
+  // nouvelle question distincte) → Berry/Chérie : Chérie récompense l'absence de ce blocage
+  // (élan naturel, comme avant), Berry récompense sa présence (besoin de clarté pour dépasser
+  // le blocage, nouveau terme).
+  s.berry   += structure*3 + INV(social)*2 + energie*2 + emo*3 + soutien*2 + procra_b*2;
+  s.memelou += INV(energie)*3 + procra_a*3 + social*2 + autocritique*3;
+  s.mure    += INV(energie)*2 + social*3 + creatif*2 + procra_a*2 + sensibilite*3 + humour*2;
+  s.cherry  += energie*3 + structure*3 + INV(emo)*2 + creatif*2 + INV(procra_b)*2;
   s.olive   += INV(energie)*3 + sensibilite*3 + INV(structure)*2 + autocritique*4;
-  s.malika  += INV(energie)*2 + sensibilite*4 + INV(social)*2 + procra*2 + humour*2;
+  s.malika  += INV(energie)*2 + sensibilite*4 + INV(social)*2 + procra_a*2 + humour*2;
 
   // Bonus QCM (5 questions à choix multiples)
   const qcmAnswers: Record<string, string[]> = answers.qcm || {};
