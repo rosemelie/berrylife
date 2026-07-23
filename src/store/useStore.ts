@@ -32,6 +32,10 @@ export interface JardinPlantInstance {
 }
 
 interface BerryState {
+  // true une fois la réhydratation AsyncStorage terminée — évite un flash de l'écran
+  // d'entrée (état par défaut) avant que l'état persisté (compte déjà connecté, etc.)
+  // ne soit chargé. Voir App.tsx, qui n'affiche rien tant que ce n'est pas true.
+  hasHydrated: boolean;
   userName: string;
   companion: CompanionKey;
   appLanguage: AppLanguage; // stocké seulement pour l'instant — aucune traduction branchée dessus, réglable depuis l'icône langue de l'écran de chargement
@@ -146,6 +150,8 @@ interface BerryState {
 
   // Actions
   setUserName: (name: string) => void;
+  setHasHydrated: (v: boolean) => void;
+  resetAll: () => void;
   setGardenName: (name: string) => void;
   setCompanion: (c: CompanionKey) => void;
   setAppLanguage: (lang: AppLanguage) => void;
@@ -233,92 +239,102 @@ const effectiveDateStr = (resetHour: number) => {
   return `${y}-${m}-${day}`;
 };
 
+// Valeurs par défaut d'un compte tout neuf — utilisées à la création du store ET par
+// resetAll() (Réglages > Compte & données > Réinitialiser). hasHydrated n'en fait pas
+// partie : géré à part, jamais remis à false après le premier chargement (voir plus bas).
+const INITIAL_STATE = {
+  userName: 'toi',
+  companion: 'cherry' as CompanionKey,
+  appLanguage: 'fr' as AppLanguage,
+  hasCompletedAuth: false,
+  authEmail: '',
+  wantsAccount: false,
+  restrictedMode: false,
+  isPremium: false,
+  hasProfileSetup: false,
+  hasSeenAdaptationSuggestions: false,
+  hasOnboarded: false,
+  avoidWords: [] as string[],
+  userDob: '',
+  userGender: '',
+  userPronouns: 'iel',
+  userNeurodivergences: [] as string[],
+  customDateEnabled: false,
+  customDate: '',
+
+  bonbonVocabulary: 'bonbons' as BonbonVocabulary,
+  bonbonsReference: 10,
+  bonbonsMax: 10,
+  bonbonsCurrent: 10,
+  bonbonResetHour: 0,
+  lastBonbonRefillDate: '',
+  defiModeActive: false,
+
+  darkMode: false,
+  overstimulatedMode: false,
+  dyslexiaFont: false,
+  letterSpacing: false,
+  textSize: 'M',
+  alertAt75: true,
+  hideIfLow: true,
+  morningQuiz: true,
+  notifMatin: true,
+  notifSoir: false,
+  reduceAnimations: false,
+  hapticFeedback: true,
+  tracksPeriods: false,
+  separateGaugesEnabled: false,
+  energyPhysical: 6,
+  energyPain: 0,
+
+  reglesModeActive: false,
+  reglesDayNum: 1,
+  zeroEnergieMode: false,
+  sickModeActive: false,
+
+  accalmieModeActive: false,
+  moodFluctuationScore: 0,
+  accalmieOverride: 'auto' as const,
+  accalmieLastVariationDate: '',
+  accalmieDailyQuestAdds: [] as string[],
+
+  jeuneModeActive: false,
+  jeunePracticeId: '',
+  jeuneStartDate: '',
+  jeuneEndDate: '',
+  jeuneWakeTime: '05:00',
+  jeuneBreakTime: '19:30',
+
+  totalQuestsCompleted: 0,
+  growthPool: 0,
+  totalHarvests: 0,
+  plantedInstances: [] as JardinPlantInstance[],
+  gardenName: '',
+  gardenEffectsEnabled: true,
+  lastCompanionChangeDate: '',
+  journalEntries: [] as JournalEntry[],
+
+  cycleDays: {} as Record<string, any>,
+  contraceptionDates: [] as string[],
+  transitionEntries: [] as any[],
+  hrtLogs: [] as any[],
+  genderCheckins: [] as any[],
+
+  todayBasket: [] as any[],
+  scoreHistory: [] as any[],
+  todayDoneIds: [] as string[],
+  todaySkippedIds: [] as string[],
+  todayScore: 0,
+};
+
 export const useStore = create<BerryState>()(
   persist(
     (set, get) => ({
-      userName: 'toi',
-      companion: 'cherry',
-      appLanguage: 'fr',
-      hasCompletedAuth: false,
-      authEmail: '',
-      wantsAccount: false,
-      restrictedMode: false,
-      isPremium: false,
-      hasProfileSetup: false,
-      hasSeenAdaptationSuggestions: false,
-      hasOnboarded: false,
-      avoidWords: [],
-      userDob: '',
-      userGender: '',
-      userPronouns: 'iel',
-      userNeurodivergences: [],
-      customDateEnabled: false,
-      customDate: '',
+      hasHydrated: false,
+      ...INITIAL_STATE,
 
-      bonbonVocabulary: 'bonbons',
-      bonbonsReference: 10,
-      bonbonsMax: 10,
-      bonbonsCurrent: 10,
-      bonbonResetHour: 0,
-      lastBonbonRefillDate: '',
-      defiModeActive: false,
-
-      darkMode: false,
-      overstimulatedMode: false,
-      dyslexiaFont: false,
-      letterSpacing: false,
-      textSize: 'M',
-      alertAt75: true,
-      hideIfLow: true,
-      morningQuiz: true,
-      notifMatin: true,
-      notifSoir: false,
-      reduceAnimations: false,
-      hapticFeedback: true,
-      tracksPeriods: false,
-      separateGaugesEnabled: false,
-      energyPhysical: 6,
-      energyPain: 0,
-
-      reglesModeActive: false,
-      reglesDayNum: 1,
-      zeroEnergieMode: false,
-      sickModeActive: false,
-
-      accalmieModeActive: false,
-      moodFluctuationScore: 0,
-      accalmieOverride: 'auto',
-      accalmieLastVariationDate: '',
-      accalmieDailyQuestAdds: [],
-
-      jeuneModeActive: false,
-      jeunePracticeId: '',
-      jeuneStartDate: '',
-      jeuneEndDate: '',
-      jeuneWakeTime: '05:00',
-      jeuneBreakTime: '19:30',
-
-      totalQuestsCompleted: 0,
-      growthPool: 0,
-      totalHarvests: 0,
-      plantedInstances: [],
-      gardenName: '',
-      gardenEffectsEnabled: true,
-      lastCompanionChangeDate: '',
-      journalEntries: [],
-
-      cycleDays: {},
-      contraceptionDates: [],
-      transitionEntries: [],
-      hrtLogs: [],
-      genderCheckins: [],
-
-      todayBasket: [],
-      scoreHistory: [],
-      todayDoneIds: [],
-      todaySkippedIds: [],
-      todayScore: 0,
-
+      setHasHydrated: (hasHydrated) => set({ hasHydrated }),
+      resetAll: () => set(INITIAL_STATE),
       setUserName: (name) => set({ userName: name }),
       setGardenName: (name) => set({ gardenName: name }),
       setAppLanguage: (appLanguage) => set({ appLanguage }),
@@ -589,6 +605,12 @@ export const useStore = create<BerryState>()(
           persisted.bonbonsReference = persisted.bonbonsMax ?? 10;
         }
         return persisted;
+      },
+      // Marque la réhydratation comme terminée (succès ou échec) — App.tsx attend ce
+      // signal avant d'afficher quoi que ce soit, pour ne jamais flasher l'état par
+      // défaut (ex: écran de connexion) avant que le vrai état persisté soit chargé.
+      onRehydrateStorage: () => (state, error) => {
+        state?.setHasHydrated(true);
       },
     }
   )

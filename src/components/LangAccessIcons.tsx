@@ -23,11 +23,11 @@ export function LangAccessIcons() {
   return (
     <>
       <View style={s.row} pointerEvents="box-none">
-        <TouchableOpacity style={s.iconBtn} onPress={() => setShowLang(true)} activeOpacity={0.75}>
+        <TouchableOpacity style={s.langBtn} onPress={() => setShowLang(true)} activeOpacity={0.75}>
           <Text style={s.langTxt}>{currentLang.short}</Text>
         </TouchableOpacity>
         <TouchableOpacity style={s.iconBtn} onPress={() => setShowAccess(true)} activeOpacity={0.75}>
-          <Ionicons name="accessibility-outline" size={19} color="#5E1750" />
+          <Ionicons name="accessibility" size={21} color="#470002" />
         </TouchableOpacity>
       </View>
 
@@ -85,9 +85,13 @@ const s = StyleSheet.create({
   },
   iconBtn: {
     width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(255,255,255,0.85)', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FFFFFF', borderWidth: 3, borderColor: '#470002',
+    alignItems: 'center', justifyContent: 'center',
   },
-  langTxt: { fontFamily: fonts.bodyBold, fontSize: 12, color: '#5E1750' },
+  langBtn: {
+    height: 38, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center',
+  },
+  langTxt: { fontFamily: fonts.bodyBold, fontSize: 17, fontWeight: '800', color: '#470002' },
 
   modalBackdrop: { flex: 1, backgroundColor: 'rgba(71,0,2,0.35)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   modalCard: { width: '100%', maxWidth: 340, backgroundColor: '#FEEEFC', borderRadius: 20, padding: 18, borderWidth: 1.5, borderColor: '#FCDAF8' },

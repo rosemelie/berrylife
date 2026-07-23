@@ -242,9 +242,15 @@ const banner = StyleSheet.create({
 // utilisateurs n'ont pas cette étape intermédiaire : AuthScreen est leur toute
 // première page (maquette dédiée), affichée directement par AppNavigator ci-dessous.
 function AppContent() {
-  const { hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
+  const { hasHydrated, hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
   const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
   const [showSplash, setShowSplash] = useState(true);
+
+  // Tant que l'état persisté (AsyncStorage) n'a pas fini de charger, ne rien afficher —
+  // sinon on flashe brièvement l'état par défaut (écran de connexion) avant de basculer
+  // sur le vrai état (ex: compte déjà connecté), ce qui donnait l'impression de deux
+  // écrans d'ouverture différents à la suite.
+  if (!hasHydrated) return null;
 
   if (isReturningAccount && showSplash) {
     return <SplashScreen onContinue={() => setShowSplash(false)} />;

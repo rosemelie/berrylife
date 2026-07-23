@@ -2,13 +2,6 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "Berry Life · Web",
-      "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "web"],
-      "port": 8081,
-      "autoPort": true
-    },
-    {
       "name": "Berry Life · Android",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "android"],

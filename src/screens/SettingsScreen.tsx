@@ -8,6 +8,20 @@ import { useStore } from '../store/useStore';
 import { colors, spacing, fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
 
+// Confirmation zone danger, cross-plateforme — Alert.alert() de react-native-web est un
+// no-op silencieux sur navigateur (aucun effet, aucune erreur), donc inutilisable seul ;
+// window.confirm() n'existe pas côté natif (iOS/Android). On bascule selon la plateforme.
+function confirmDanger(title: string, message: string, confirmLabel: string, onConfirm: () => void) {
+  if (Platform.OS === 'web') {
+    if (window.confirm(message ? `${title}\n\n${message}` : title)) onConfirm();
+  } else {
+    Alert.alert(title, message, [
+      { text: 'Annuler', style: 'cancel' },
+      { text: confirmLabel, style: 'destructive', onPress: onConfirm },
+    ]);
+  }
+}
+
 // ── Composants ────────────────────────────────────────────────────────────────
 function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
   return (
@@ -473,37 +487,45 @@ export function SettingsScreen() {
           <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⚠️ Zone danger</Text>
           <TouchableOpacity
             style={[s.dangerBtn, { marginBottom: 10 }]}
-            onPress={() => {
-              const ok = typeof window !== 'undefined'
-                ? window.confirm("Revoir le flow d'inscription depuis le début ?")
-                : true;
-              if (ok) {
+            onPress={() => confirmDanger(
+              "Revoir l'inscription ?",
+              "Revoir le flow d'inscription depuis le début.",
+              'Revoir',
+              () => {
                 store.setHasProfileSetup(false);
                 store.setHasOnboarded(false);
-                if (typeof window !== 'undefined') {
-                  setTimeout(() => window.location.reload(), 100);
-                }
               }
-            }}
+            )}
           >
             <Text style={[s.dangerTxt, { fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🔄 Revoir l'inscription (test)</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={s.dangerBtn}
-            onPress={() => Alert.alert(
+            onPress={() => confirmDanger(
               '⚠️ Réinitialiser',
               'Toutes tes données seront supprimées définitivement.',
-              [
-                { text: 'Annuler', style: 'cancel' },
-                { text: 'Réinitialiser', style: 'destructive', onPress: () => showToast('✅ Données réinitialisées') },
-              ]
+              'Réinitialiser',
+              () => {
+                useStore.persist.clearStorage();
+                store.resetAll();
+                showToast('✅ Données réinitialisées');
+              }
             )}
           >
             <Text style={[s.dangerTxt, { fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🗑️ Réinitialiser toutes les données</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[s.dangerBtn, { backgroundColor: dark ? '#1B1236' : '#FEEEFC', borderColor: dark ? '#5E1750' : '#D9EEC9' }]}
-            onPress={() => showToast('Déconnexion… À bientôt 👋')}
+            onPress={() => confirmDanger(
+              'Te déconnecter ?',
+              '',
+              'Se déconnecter',
+              () => {
+                store.setHasCompletedAuth(false);
+                store.setWantsAccount(false);
+                store.setAuthEmail('');
+              }
+            )}
           >
             <Text style={[s.dangerTxt, { color: '#8FCD60', fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🚪 Se déconnecter</Text>
           </TouchableOpacity>
