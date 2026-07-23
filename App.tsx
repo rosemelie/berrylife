@@ -120,9 +120,13 @@ function MainTabs() {
 function AppNavigator() {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
   const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
+  const th = useTheme();
   return (
     <NavigationContainer key={navKey} ref={navRef}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      {/* contentStyle : le conteneur natif de chaque écran (native-stack) est blanc par
+          défaut — sans ça, ce blanc apparaît brièvement dans les marges (encoche, barre
+          du bas) avant/autour de l'écran, quel que soit le fond que celui-ci pose lui-même. */}
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
         {!hasCompletedAuth ? (
           <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
         ) : !hasProfileSetup ? (
