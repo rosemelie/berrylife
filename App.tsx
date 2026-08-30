@@ -31,6 +31,7 @@ import { ZeroEnergieScreen } from './src/screens/ZeroEnergieScreen';
 import { DicoDoucScreen } from './src/screens/DicoDoucScreen';
 import { ShopScreen } from './src/screens/ShopScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { DevMenuScreen } from './src/screens/DevMenuScreen';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -156,6 +157,38 @@ function AppNavigator() {
   );
 }
 
+// Navigateur QA — enregistre TOUTES les pages ensemble (contrairement à AppNavigator,
+// qui n'expose que le sous-ensemble pertinent à l'étape actuelle du parcours) pour
+// pouvoir sauter directement sur n'importe quel écran depuis DevMenuScreen. Accessible
+// uniquement via ?qa=1 dans l'URL (web) — n'affecte en rien le flux normal.
+function QaNavigator() {
+  const th = useTheme();
+  return (
+    <NavigationContainer ref={navRef}>
+      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
+        <Stack.Screen name="DevMenu" component={DevMenuScreen} />
+        <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
+        <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
+        <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />
+        <Stack.Screen name="SuggestionAdaptation" component={AdaptationSuggestionsScreen} />
+        <Stack.Screen name="Main" component={MainTabs} />
+        <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="Confidentialite" component={PrivacyScreen} />
+        <Stack.Screen name="Shop" component={ShopScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="RoueEmotions" component={RoueEmotionsScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="Compagnons" component={CompagnonsScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="DicoDoux" component={DicoDoucScreen} options={{ presentation: 'modal' }} />
+        <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
+        <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
+        <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
+        <Stack.Screen name="ModeJeune" component={ModeJeuneScreen} />
+        <Stack.Screen name="ModeAccalmie" component={ModeAccalmieScreen} />
+        <Stack.Screen name="ZeroEnergie" component={ZeroEnergieScreen} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
 // Boutons globaux top-gauche (mode épuré) / top-droite (paramètres) — style icône simple,
 // cohérent avec le bouton ⚙️ déjà présent sur Accueil, plutôt qu'un FAB flottant en pilule.
 function GlobalTopIcons() {
@@ -249,12 +282,17 @@ function AppContent() {
   const { hasHydrated, hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
   const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
   const [showSplash, setShowSplash] = useState(true);
+  const isQaMode = Platform.OS === 'web'
+    && typeof window !== 'undefined'
+    && new URLSearchParams(window.location.search).get('qa') === '1';
 
   // Tant que l'état persisté (AsyncStorage) n'a pas fini de charger, ne rien afficher —
   // sinon on flashe brièvement l'état par défaut (écran de connexion) avant de basculer
   // sur le vrai état (ex: compte déjà connecté), ce qui donnait l'impression de deux
   // écrans d'ouverture différents à la suite.
   if (!hasHydrated) return null;
+
+  if (isQaMode) return <QaNavigator />;
 
   if (isReturningAccount && showSplash) {
     return <SplashScreen onContinue={() => setShowSplash(false)} />;
