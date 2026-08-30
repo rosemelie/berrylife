@@ -2,6 +2,7 @@ import React from 'react';
 import { View, ScrollView, StyleSheet, TouchableOpacity, Text, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
+import { useStore } from '../store/useStore';
 
 // Menu QA — liste toutes les pages de l'app pour les revoir individuellement,
 // sans repasser par tout le parcours (auth → création de compte → questionnaire...)
@@ -43,6 +44,7 @@ const SECTIONS: { title: string; routes: { label: string; route: string }[] }[] 
 
 export function DevMenuScreen() {
   const navigation = useNavigation<any>();
+  const resetAll = useStore(state => state.resetAll);
 
   const exitQaMode = () => {
     if (Platform.OS === 'web') {
@@ -52,11 +54,22 @@ export function DevMenuScreen() {
     }
   };
 
+  // Remet tous les flags (auth, profil, onboarding...) à zéro — repart du tout
+  // premier écran (AuthScreen) comme un compte neuf, pour retester le parcours entier.
+  const restartEverything = () => {
+    resetAll();
+    exitQaMode();
+  };
+
   return (
     <SafeAreaView style={s.root} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={s.title}>🗂️ Menu QA — toutes les pages</Text>
         <Text style={s.sub}>Revoir chaque écran directement, sans refaire tout le parcours.</Text>
+
+        <TouchableOpacity style={s.restartBtn} activeOpacity={0.8} onPress={restartEverything}>
+          <Text style={s.restartTxt}>🔄 Recommencer tout le parcours (réinitialise les données)</Text>
+        </TouchableOpacity>
 
         {SECTIONS.map(section => (
           <View key={section.title} style={{ marginTop: 20 }}>
@@ -90,6 +103,14 @@ const s = StyleSheet.create({
   title: { fontSize: 22, fontWeight: '700', color: '#470002' },
   sub: { fontSize: 13, color: '#83216F', marginTop: 4 },
   sectionTitle: { fontSize: 14, fontWeight: '700', color: '#A72A8E', marginBottom: 8 },
+  restartBtn: {
+    backgroundColor: '#DE7CCB',
+    borderRadius: 12,
+    paddingVertical: 14,
+    paddingHorizontal: 14,
+    marginTop: 16,
+  },
+  restartTxt: { fontSize: 14, fontWeight: '700', color: '#fff', textAlign: 'center' },
   btn: {
     backgroundColor: '#fff',
     borderRadius: 12,
