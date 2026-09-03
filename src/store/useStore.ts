@@ -12,7 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
 import { computeDailyBocal } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
-import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
+import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat, Rank, rankFromXp } from '../data/stats';
 
 export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
 
@@ -227,7 +227,9 @@ interface BerryState {
   setTodayBasket: (basket: BerryState['todayBasket'], score: number) => void;
   recordDailyScore: (date: string, score: number) => void;
   getAverageScore: () => number;
-  markTodayQuestDone: (id: number) => void;
+  // Renvoie ce qui a été versé (pour le retour éphémère "+N Stat" côté écran), ou null si
+  // rien n'a été versé (déjà accordé, ou quête introuvable) — jamais appelé au décochage.
+  markTodayQuestDone: (id: number) => { stat: StatKey; amount: number; rankedUp: boolean; newRank: Rank } | null;
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
   addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority }) => void;
@@ -590,22 +592,32 @@ export const useStore = create<BerryState>()(
       // Verse l'XP de stat permanente une seule fois par quête (garde-fou todayXpGrantedIds) —
       // stat/palier explicites de la quête si présents, sinon devinés depuis label/cost pour
       // les quêtes existantes qui n'ont pas ces champs. Combiné au retrait symétrique dans
-      // unmarkTodayQuestDone, une boucle cocher/décocher rapporte exactement zéro.
-      markTodayQuestDone: (id) => set((s) => {
-        const todayDoneIds = s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id];
-        if (s.todayXpGrantedIds.includes(id)) return { todayDoneIds };
-        const quest = s.todayBasket.find(q => q.id === id);
-        if (!quest) return { todayDoneIds };
-        const stat = resolveQuestStat(quest);
-        const palier = quest.palier ?? palierFromCost(quest.cost);
-        const amount = PALIERS[palier].xp;
-        return {
-          todayDoneIds,
-          todayXpGrantedIds: [...s.todayXpGrantedIds, id],
-          statXp: { ...s.statXp, [stat]: s.statXp[stat] + amount },
-          statLastActivity: { ...s.statLastActivity, [stat]: today() },
-        };
-      }),
+      // unmarkTodayQuestDone, une boucle cocher/décocher rapporte exactement zéro. Renvoie le
+      // détail du versement pour le retour éphémère "+N Stat" (QuetesScreen), null si rien versé.
+      markTodayQuestDone: (id) => {
+        let grant: { stat: StatKey; amount: number; rankedUp: boolean; newRank: Rank } | null = null;
+        set((s) => {
+          const todayDoneIds = s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id];
+          if (s.todayXpGrantedIds.includes(id)) return { todayDoneIds };
+          const quest = s.todayBasket.find(q => q.id === id);
+          if (!quest) return { todayDoneIds };
+          const stat = resolveQuestStat(quest);
+          const palier = quest.palier ?? palierFromCost(quest.cost);
+          const amount = PALIERS[palier].xp;
+          const prevXp = s.statXp[stat];
+          const newXp = prevXp + amount;
+          const prevRank = rankFromXp(prevXp).rank;
+          const newRank = rankFromXp(newXp).rank;
+          grant = { stat, amount, rankedUp: newRank !== prevRank, newRank };
+          return {
+            todayDoneIds,
+            todayXpGrantedIds: [...s.todayXpGrantedIds, id],
+            statXp: { ...s.statXp, [stat]: newXp },
+            statLastActivity: { ...s.statLastActivity, [stat]: today() },
+          };
+        });
+        return grant;
+      },
       // Annule un décochage par erreur : retire l'XP versée par markTodayQuestDone et l'id de
       // todayXpGrantedIds — seule baisse autorisée dans tout le système de stats.
       unmarkTodayQuestDone: (id) => set((s) => {

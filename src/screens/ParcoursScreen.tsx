@@ -11,6 +11,9 @@ import { COMPANIONS, getCompanionMsg } from '../data/companions';
 import { EMOS } from '../data/emotions';
 import { GardenProgress } from '../components/Garden';
 import { hasSignificantVariation, isQuestBurst } from '../data/accalmie';
+import { StatDomainCard } from '../components/StatDomainCard';
+import { STAT_KEYS } from '../data/stats';
+import { STATS_TEXT } from '../i18n/stats';
 
 // Outils — raccourcis vers les autres écrans, en rangée défilante. Déplacés ici depuis
 // Accueil (qui ne garde que les 4 blocs : Jardin / jauges / statut / bannière Crise).
@@ -31,7 +34,9 @@ export function ParcoursScreen() {
     totalQuestsCompleted, journalEntries, toggleTodayEmotion,
     reglesModeActive, tracksPeriods, toggle,
     accalmieModeActive, scoreHistory, accalmieDailyQuestAdds,
+    appLanguage,
   } = useStore();
+  const t = STATS_TEXT[appLanguage];
 
   const monsters = Math.floor(totalQuestsCompleted / 5);
   const comp = COMPANIONS[companion];
@@ -60,17 +65,28 @@ export function ParcoursScreen() {
           <Text style={[s.headerSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(12) }]}>Ta progression et ton profil</Text>
         </View>
 
-        {/* Progression — paliers du jardin + stats de quêtes */}
+        {/* Mes domaines — progression permanente par stat, jamais remise à zéro (contrairement
+            à la Bonbonnière). Passe AVANT le jardin : c'est désormais le cœur du produit, le
+            jardin est une récompense visuelle (brief stats phase 2). */}
+        <Text style={[s.sectionTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(16) }]}>{t.sectionTitle}</Text>
+        <View style={s.domainsGrid}>
+          {STAT_KEYS.map((key, i) => (
+            <StatDomainCard key={key} statKey={key} fullWidth={i === STAT_KEYS.length - 1} />
+          ))}
+        </View>
+
+        {/* Progression — paliers du jardin + compteurs cumulés (totaux, pas une progression :
+            voir Mes domaines ci-dessus pour ça) */}
         <Text style={[s.sectionTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(16) }]}>🌱 Ma progression</Text>
         <View style={{ marginHorizontal: spacing.lg }}>
           <GardenProgress />
         </View>
-        <View style={[s.statsRow, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <View style={s.statItem}>
+        <View style={[s.countersRow, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+          <View style={s.counterItem}>
             <Text style={[s.statValue, { color: th.textMain, fontFamily: th.heading }]}>{totalQuestsCompleted}</Text>
             <Text style={[s.statLabel, { color: th.textSub, fontFamily: th.body }]}>📋 quêtes réalisées</Text>
           </View>
-          <View style={s.statItem}>
+          <View style={s.counterItem}>
             <Text style={[s.statValue, { color: th.textMain, fontFamily: th.heading }]}>{monsters}</Text>
             <Text style={[s.statLabel, { color: th.textSub, fontFamily: th.body }]}>👾 monstres vaincus</Text>
           </View>
@@ -184,8 +200,10 @@ const s = StyleSheet.create({
 
   sectionTitle: { marginLeft: spacing.lg, marginTop: spacing.lg, marginBottom: 10 },
 
-  statsRow: { flexDirection: 'row', marginHorizontal: spacing.lg, borderRadius: 18, borderWidth: 1.5, padding: 16, gap: 12 },
-  statItem: { flex: 1, alignItems: 'center', gap: 2 },
+  domainsGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: spacing.lg, gap: 10 },
+
+  countersRow: { flexDirection: 'row', marginHorizontal: spacing.lg, borderRadius: 18, borderWidth: 1.5, padding: 16, gap: 12 },
+  counterItem: { flex: 1, alignItems: 'center', gap: 2 },
   statValue: { fontSize: 22 },
   statLabel: { fontSize: 11, textAlign: 'center' },
 

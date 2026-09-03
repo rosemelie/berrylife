@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Image, Modal,
+  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Image, Modal, Platform,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -10,6 +11,8 @@ import { useStore, Priority } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing } from '../theme';
 import { Cauldron } from '../components';
+import { STATS } from '../data/stats';
+import { STATS_TEXT } from '../i18n/stats';
 import { getBonbonStade, STADE_LABEL, STADE_COST_MULTIPLIER, BONBON_WORDS } from '../data/bonbonStades';
 import {
   REGULAR_CHIPS, SPECIAL_CHIPS, CATEGORY_LABEL, ChipCategory,
@@ -240,7 +243,7 @@ export function QuetesScreen() {
   const {
     bonbonsCurrent, bonbonsMax, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, tracksPeriods, zeroEnergieMode, defiModeActive,
-    reduceAnimations,
+    reduceAnimations, overstimulatedMode, hapticFeedback, appLanguage,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket, todayDoneIds, todaySkippedIds, todayScore,
@@ -249,6 +252,12 @@ export function QuetesScreen() {
     bonbonVocabulary,
   } = useStore();
   const th = useTheme();
+  const t = STATS_TEXT[appLanguage];
+  // Retour éphémère "+N Stat" (et "Stat passe rang X") au moment du gain — brief stats
+  // phase 2 §6. Ancré sur la quête concernée (id), jamais affiché au décochage.
+  const [statFeedback, setStatFeedback] = useState<{ id: number; lines: string[] } | null>(null);
+  const statFeedbackTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (statFeedbackTimer.current) clearTimeout(statFeedbackTimer.current); }, []);
   const words = BONBON_WORDS[bonbonVocabulary];
   // "Masquer si trop bas" (Paramètres) — évite la culpabilité les jours difficiles
 
@@ -446,7 +455,7 @@ export function QuetesScreen() {
   const getCost = (q: { cost: number }) => Math.round(q.cost * menstruationCostMultiplier);
 
   const handleDone = (q: typeof ALL_QUESTS[0]) => {
-    markTodayQuestDone(q.id);
+    const grant = markTodayQuestDone(q.id);
     // Repos = restaure de l'énergie ; les autres types en consomment (coût affiché sur la carte).
     if (q.type === 'repos') {
       restoreBonbons(getReward(q) * rewardMultiplier);
@@ -466,21 +475,68 @@ export function QuetesScreen() {
     // Alimente la réserve commune du Jardin (Accueil) — ne fait avancer aucune
     // plante directement, c'est l'arrosage qui distribue l'énergie.
     addGrowthPoints(getReward(q));
+
+    // Retour éphémère "+N Stat" — jamais au décochage (grant est toujours null côté handleUndo,
+    // qui n'appelle même pas cette branche). En mode Overstimulé : garde uniquement le "+N Stat"
+    // discret, jamais le passage de rang (brief §6).
+    if (grant) {
+      const statLabel = STATS[grant.stat].label;
+      const lines = [t.gain.replace('{amount}', String(grant.amount)).replace('{stat}', statLabel)];
+      if (grant.rankedUp && !overstimulatedMode) {
+        lines.push(t.rankUp.replace('{stat}', statLabel).replace('{rank}', grant.newRank));
+      }
+      if (hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync();
+      if (statFeedbackTimer.current) clearTimeout(statFeedbackTimer.current);
+      setStatFeedback({ id: q.id, lines });
+      statFeedbackTimer.current = setTimeout(() => setStatFeedback(null), 1500);
+    }
   };
 
   // Permet d'annuler une quête cochée par erreur — retire l'effet donné (récompense ou coût).
+  // Aucun retour visuel ne se déclenche ici (brief §6) ; si le badge "+N Stat" du cochage qu'on
+  // annule est encore affiché, on l'efface tout de suite plutôt que de le laisser terminer son
+  // délai sur une info qui n'est déjà plus vraie (l'XP vient d'être repris).
   const handleUndo = (q: typeof ALL_QUESTS[0]) => {
     unmarkTodayQuestDone(q.id);
     if (q.type === 'repos') consumeBonbons(getReward(q) * rewardMultiplier);
     else restoreBonbons(getCost(q));
     addQuestCompleted(-1);
     addGrowthPoints(-getReward(q));
+    if (statFeedback?.id === q.id) {
+      if (statFeedbackTimer.current) clearTimeout(statFeedbackTimer.current);
+      setStatFeedback(null);
+    }
   };
 
   const submitRename = () => {
     const label = renameValue.trim();
     if (label && renamingId != null) updateQuestLabel(renamingId, label);
     setRenamingId(null);
+  };
+
+  // Badge éphémère "+N Stat" ancré sur la quête concernée — Overstimulé retire la couleur
+  // saturée et le mouvement, reduceAnimations retire seulement l'apparition animée (le texte
+  // reste affiché, brief §6). Rien à afficher : renvoie null (jamais un View vide).
+  const renderStatFeedback = (questId: number) => {
+    if (statFeedback?.id !== questId) return null;
+    return (
+      <View style={[s.statFeedbackWrap, overstimulatedMode && s.statFeedbackWrapCalm]} pointerEvents="none">
+        {statFeedback.lines.map((line, i) => (
+          <Text
+            key={i}
+            style={[
+              s.statFeedbackTxt,
+              { fontFamily: th.bodyBold },
+              i === 0
+                ? { color: overstimulatedMode ? th.textMain : colors.raspberry, fontSize: th.fs(11) }
+                : { color: th.textMain, fontSize: th.fs(9) },
+            ]}
+          >
+            {line}
+          </Text>
+        ))}
+      </View>
+    );
   };
 
   const submitNewQuest = () => {
@@ -942,6 +998,7 @@ export function QuetesScreen() {
 
         {focusMode ? (
           <View style={[s.focusCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
+            {focusCurrent && renderStatFeedback(focusCurrent.id)}
             {focusCurrent ? (
               <>
                 <View style={[s.priorityDot, { backgroundColor: (PRIORITY_MAP[focusCurrent.priority] || PRIORITY_MAP.neutre).color, borderColor: (PRIORITY_MAP[focusCurrent.priority] || PRIORITY_MAP.neutre).border, width: 14, height: 14, borderRadius: 7, alignSelf: 'center', marginBottom: 10 }]} />
@@ -1000,6 +1057,7 @@ export function QuetesScreen() {
           const questPriority = PRIORITY_MAP[q.priority] || PRIORITY_MAP.neutre;
           return (
           <View key={q.id} style={[s.questCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }, isDone && { opacity: 0.5 }]}>
+            {renderStatFeedback(q.id)}
             <View style={s.questRow}>
               <View style={[s.priorityDot, { backgroundColor: questPriority.color, borderColor: questPriority.border }]} />
               <View style={s.questIconWrap}><Ionicons name={q.icon as any} size={15} color={colors.raspberry} /></View>
@@ -1318,6 +1376,11 @@ const s = StyleSheet.create({
   queteHeaderBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
   queteTitle: { fontFamily: 'Quicksand_700Bold', fontSize: 14, color: colors.chocolateKisses, letterSpacing: 0.5 },
   questCard: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 8, borderWidth: 1.5, borderColor: '#FCDAF8', shadowColor: '#A72A8E', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+
+  // Retour éphémère "+N Stat" — non bloquant, ancré en haut à droite de la carte concernée.
+  statFeedbackWrap: { position: 'absolute', top: -10, right: 8, zIndex: 5, backgroundColor: '#FEEEFC', borderRadius: 10, paddingVertical: 3, paddingHorizontal: 8, borderWidth: 1, borderColor: '#FCDAF8', alignItems: 'flex-end' },
+  statFeedbackWrapCalm: { borderColor: 'rgba(0,0,0,0.08)' },
+  statFeedbackTxt: { fontSize: 11 },
   questRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   questIconWrap: { width: 26, height: 26, borderRadius: 8, backgroundColor: 'rgba(204,53,174,0.12)', alignItems: 'center', justifyContent: 'center' },
   questLabel: { fontFamily: 'Quicksand_700Bold', fontSize: 12, color: colors.chocolateKisses },
