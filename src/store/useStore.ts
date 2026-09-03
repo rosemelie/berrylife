@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
 import { computeDailyBocal } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
+import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
 export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
 
@@ -140,13 +141,23 @@ interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey }[];
   todayDoneIds: number[];
   todaySkippedIds: number[];
   todayScore: number;
   // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
   // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
   scoreHistory: { date: string; score: number }[];
+
+  // Progression permanente par domaine — ne redescend JAMAIS (voir addStatXp).
+  // La Bonbonnière est l'énergie du jour ; ceci est le niveau acquis.
+  statXp: Record<StatKey, number>;
+  // 'YYYY-MM-DD' du dernier gain par stat — sert à afficher un domaine "endormi",
+  // jamais à retirer de l'XP.
+  statLastActivity: Record<StatKey, string>;
+  // ids des quêtes du jour ayant déjà versé leur XP — empêche le double versement
+  // et permet d'annuler proprement un décochage.
+  todayXpGrantedIds: number[];
 
   // Actions
   setUserName: (name: string) => void;
@@ -224,9 +235,17 @@ interface BerryState {
   updateQuestCost: (id: number, cost: number) => void;
   updateQuestLabel: (id: number, label: string) => void;
   updateQuestPriority: (id: number, priority: Priority) => void;
+
+  addStatXp: (stat: StatKey, amount: number) => void;
 }
 
 const today = () => new Date().toISOString().split('T')[0];
+
+// Résout la stat d'une quête pour le versement d'XP — les quêtes de Repos versent
+// TOUJOURS en `corps` (brief stats §3 : "volontaire et non négociable"), même si un
+// champ `stat` explicite dit autre chose. Sinon stat explicite, sinon deviné du libellé.
+const resolveQuestStat = (quest: { type: string; label: string; stat?: StatKey }): StatKey =>
+  quest.type === 'repos' ? 'corps' : (quest.stat ?? guessStat(quest.label));
 
 // Date locale (YYYY-MM-DD) décalée par l'heure de réinitialisation de la bonbonnière —
 // avant resetHour, on est encore "hier" (ex: à 2h avec resetHour=4, la journée n'a pas tourné).
@@ -325,6 +344,10 @@ const INITIAL_STATE = {
   todayDoneIds: [] as string[],
   todaySkippedIds: [] as string[],
   todayScore: 0,
+
+  statXp: STAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: 0 }), {} as Record<StatKey, number>),
+  statLastActivity: STAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: '' }), {} as Record<StatKey, string>),
+  todayXpGrantedIds: [] as number[],
 };
 
 export const useStore = create<BerryState>()(
@@ -564,8 +587,42 @@ export const useStore = create<BerryState>()(
         const last7 = [...s.scoreHistory].sort((a, b) => a.date.localeCompare(b.date)).slice(-7);
         return Math.round(last7.reduce((sum, h) => sum + h.score, 0) / last7.length);
       },
-      markTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id] })),
-      unmarkTodayQuestDone: (id) => set((s) => ({ todayDoneIds: s.todayDoneIds.filter(i => i !== id) })),
+      // Verse l'XP de stat permanente une seule fois par quête (garde-fou todayXpGrantedIds) —
+      // stat/palier explicites de la quête si présents, sinon devinés depuis label/cost pour
+      // les quêtes existantes qui n'ont pas ces champs. Combiné au retrait symétrique dans
+      // unmarkTodayQuestDone, une boucle cocher/décocher rapporte exactement zéro.
+      markTodayQuestDone: (id) => set((s) => {
+        const todayDoneIds = s.todayDoneIds.includes(id) ? s.todayDoneIds : [...s.todayDoneIds, id];
+        if (s.todayXpGrantedIds.includes(id)) return { todayDoneIds };
+        const quest = s.todayBasket.find(q => q.id === id);
+        if (!quest) return { todayDoneIds };
+        const stat = resolveQuestStat(quest);
+        const palier = quest.palier ?? palierFromCost(quest.cost);
+        const amount = PALIERS[palier].xp;
+        return {
+          todayDoneIds,
+          todayXpGrantedIds: [...s.todayXpGrantedIds, id],
+          statXp: { ...s.statXp, [stat]: s.statXp[stat] + amount },
+          statLastActivity: { ...s.statLastActivity, [stat]: today() },
+        };
+      }),
+      // Annule un décochage par erreur : retire l'XP versée par markTodayQuestDone et l'id de
+      // todayXpGrantedIds — seule baisse autorisée dans tout le système de stats.
+      unmarkTodayQuestDone: (id) => set((s) => {
+        const todayDoneIds = s.todayDoneIds.filter(i => i !== id);
+        if (!s.todayXpGrantedIds.includes(id)) return { todayDoneIds };
+        const todayXpGrantedIds = s.todayXpGrantedIds.filter(i => i !== id);
+        const quest = s.todayBasket.find(q => q.id === id);
+        if (!quest) return { todayDoneIds, todayXpGrantedIds };
+        const stat = resolveQuestStat(quest);
+        const palier = quest.palier ?? palierFromCost(quest.cost);
+        const amount = PALIERS[palier].xp;
+        return {
+          todayDoneIds,
+          todayXpGrantedIds,
+          statXp: { ...s.statXp, [stat]: Math.max(0, s.statXp[stat] - amount) },
+        };
+      }),
       markTodayQuestSkipped: (id) => set((s) => ({ todaySkippedIds: s.todaySkippedIds.includes(id) ? s.todaySkippedIds : [...s.todaySkippedIds, id] })),
       // Historise les quêtes ajoutées manuellement par jour — sert uniquement à détecter une
       // rafale (Mode Accalmie, ≥2x la moyenne des 7 derniers jours) pour un signal doux du
@@ -592,17 +649,37 @@ export const useStore = create<BerryState>()(
       updateQuestPriority: (id, priority) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, priority } : q),
       })),
+
+      // Ne redescend jamais en usage normal — la seule baisse du produit passe par
+      // unmarkTodayQuestDone (correction d'un faux clic), qui appelle Math.max(0, ...) lui-même.
+      addStatXp: (stat, amount) => set((s) => ({
+        statXp: { ...s.statXp, [stat]: s.statXp[stat] + amount },
+        statLastActivity: amount > 0 ? { ...s.statLastActivity, [stat]: today() } : s.statLastActivity,
+      })),
     }),
     {
       name: 'berry-life-store',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 1,
+      version: 2,
       // v0 -> v1 : introduction de bonbonsReference (formule de la bonbonnière, carnet p.34).
       // Les comptes existants gardent leur bonbonsMax d'avant comme référence, pour ne pas
       // faire chuter brutalement la taille de leur bocal au premier chargement.
+      // v1 -> v2 : introduction des stats permanentes (brief stats phase 1, 3 sept 2026) —
+      // compte existant = zéro XP partout, rien de perdu.
       migrate: (persisted: any, version) => {
         if (version < 1 && persisted && persisted.bonbonsReference === undefined) {
           persisted.bonbonsReference = persisted.bonbonsMax ?? 10;
+        }
+        if (version < 2 && persisted) {
+          if (persisted.statXp === undefined) {
+            persisted.statXp = STAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: 0 }), {} as Record<StatKey, number>);
+          }
+          if (persisted.statLastActivity === undefined) {
+            persisted.statLastActivity = STAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: '' }), {} as Record<StatKey, string>);
+          }
+          if (persisted.todayXpGrantedIds === undefined) {
+            persisted.todayXpGrantedIds = [];
+          }
         }
         return persisted;
       },
