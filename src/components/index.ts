@@ -7,3 +7,4 @@ export { Cauldron } from './Cauldron';
 export { CrisisInterruptCard } from './CrisisInterruptCard';
 export { LangAccessIcons } from './LangAccessIcons';
 export { AnimatedCompanion } from './AnimatedCompanion';
+export { StatDomainCard } from './StatDomainCard';
