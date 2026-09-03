@@ -1,8 +1,9 @@
 import React, { useState, useRef } from 'react';
 import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Animated, Image,
+  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Animated,
 } from 'react-native';
 import { COMPANION_IMAGES } from '../data/companionImages';
+import { AnimatedCompanion } from '../components/AnimatedCompanion';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore, CompanionKey } from '../store/useStore';
@@ -405,7 +406,7 @@ export function OnboardingScreen() {
       <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
         <LinearGradient colors={[comp.color1, comp.color2]} style={s.resultHero}>
           {COMPANION_IMAGES[winner] ? (
-            <Image source={COMPANION_IMAGES[winner]} style={s.resultImage} resizeMode="contain" />
+            <AnimatedCompanion source={COMPANION_IMAGES[winner]} style={s.resultImage} />
           ) : (
             <Text style={{ fontSize: 72 }}>{comp.emoji}</Text>
           )}

@@ -6,3 +6,4 @@ export { EnergyGauges } from './EnergyGauges';
 export { Cauldron } from './Cauldron';
 export { CrisisInterruptCard } from './CrisisInterruptCard';
 export { LangAccessIcons } from './LangAccessIcons';
+export { AnimatedCompanion } from './AnimatedCompanion';

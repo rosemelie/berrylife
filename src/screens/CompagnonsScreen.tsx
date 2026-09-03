@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useStore } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing, fonts } from '../theme';
+import { AnimatedCompanion } from '../components/AnimatedCompanion';
 
 // ── Données exactes (compagnons.html) ────────────────────────────────────────
 const COMPS = [
@@ -161,7 +162,7 @@ export function CompagnonsScreen() {
         {th.dark ? (
           <View style={[s.illustration, { backgroundColor: th.cardBg }]}>
             {COMPANION_IMAGES[comp.key] ? (
-              <Image source={COMPANION_IMAGES[comp.key]} style={s.compImage} resizeMode="contain" />
+              <AnimatedCompanion source={COMPANION_IMAGES[comp.key]} style={s.compImage} />
             ) : (
               <Text style={s.bigEmoji}>{comp.emoji}</Text>
             )}
@@ -170,7 +171,7 @@ export function CompagnonsScreen() {
           <View style={s.illustration}>
             <Image source={require('../../assets/autres_img/kiwibackgound.png')} style={s.illustrationBg} resizeMode="cover" />
             {COMPANION_IMAGES[comp.key] ? (
-              <Image source={COMPANION_IMAGES[comp.key]} style={s.compImage} resizeMode="contain" />
+              <AnimatedCompanion source={COMPANION_IMAGES[comp.key]} style={s.compImage} />
             ) : (
               <Text style={s.bigEmoji}>{comp.emoji}</Text>
             )}
@@ -179,7 +180,7 @@ export function CompagnonsScreen() {
         ) : (
           <LinearGradient colors={[comp.color1, comp.color2]} style={s.illustration}>
             {COMPANION_IMAGES[comp.key] ? (
-              <Image source={COMPANION_IMAGES[comp.key]} style={s.compImage} resizeMode="contain" />
+              <AnimatedCompanion source={COMPANION_IMAGES[comp.key]} style={s.compImage} />
             ) : (
               <Text style={s.bigEmoji}>{comp.emoji}</Text>
             )}
