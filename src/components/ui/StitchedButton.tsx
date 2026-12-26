@@ -8,6 +8,8 @@ interface Props {
   onPress: () => void;
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
+  /** Version serrée, pour poser plusieurs boutons sur une ligne. */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -24,7 +26,7 @@ const FABRICS: Record<'primary' | 'secondary', Fabric[]> = {
 };
 
 // Bouton principal de l'app : tissu cousu, ou pastille à plat en mode Overstimulated.
-export function StitchedButton({ label, onPress, variant = 'primary', disabled, style }: Props) {
+export function StitchedButton({ label, onPress, variant = 'primary', disabled, compact, style }: Props) {
   const { calm, c, text } = useBerryStyle();
   const primary = variant === 'primary';
   const flat: ViewStyle = {
@@ -41,13 +43,14 @@ export function StitchedButton({ label, onPress, variant = 'primary', disabled, 
       style={({ pressed }) => [
         styles.base,
         calm ? flat : styles.stitched,
+        compact && styles.compact,
         pressed && styles.pressed,
         disabled && styles.disabled,
         style,
       ]}
     >
       {!calm && <FabricImage fabrics={FABRICS[variant]} />}
-      <Text style={[text(19), styles.label, { color: primary ? '#FFFFFF' : c.buttonText }]}>{label}</Text>
+      <Text style={[text(compact ? 16 : 19), styles.label, { color: primary ? '#FFFFFF' : c.buttonText }]}>{label}</Text>
     </Pressable>
   );
 }
@@ -56,6 +59,7 @@ const styles = StyleSheet.create({
   base: { minHeight: 60, paddingHorizontal: 22, paddingVertical: 10, alignItems: 'center', justifyContent: 'center' },
   // Le tissu a une ombre dessinée en bas : le texte est remonté pour rester centré.
   stitched: { paddingBottom: 15, borderRadius: 17 },
+  compact: { minHeight: 56, paddingHorizontal: 9 },
   pressed: { transform: [{ translateY: 2 }] },
   disabled: { opacity: 0.5 },
   label: { textAlign: 'center' },

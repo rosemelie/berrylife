@@ -9,6 +9,8 @@ interface Props {
   variant?: 'biscuit' | 'cloud';
   /** Couleur de l'étiquette du nom, pour `cloud`. */
   nameColor?: string;
+  /** Agrandit le texte et la bulle sur les grands écrans. */
+  scale?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -17,7 +19,7 @@ const BISCUIT_RATIO = 1064 / 430;
 // Part de la hauteur du dessin où le texte tient dans le glaçage, sous les vermicelles.
 const ICING_HEIGHT = 0.42;
 
-export function SpeechBubble({ name, children, variant = 'biscuit', nameColor, style }: Props) {
+export function SpeechBubble({ name, children, variant = 'biscuit', nameColor, scale = 1, style }: Props) {
   const { calm, c, text } = useBerryStyle();
   const [width, setWidth] = useState(0);
   const [textHeight, setTextHeight] = useState(0);
@@ -37,17 +39,17 @@ export function SpeechBubble({ name, children, variant = 'biscuit', nameColor, s
     return (
       // Le biscuit grandit avec la phrase, pour qu'elle reste toujours dans le glaçage.
       <View
-        style={[styles.biscuit, { height: Math.max(width / BISCUIT_RATIO, textHeight / ICING_HEIGHT) }, style]}
+        style={[styles.biscuit, { height: Math.max(width / BISCUIT_RATIO, textHeight / ICING_HEIGHT), maxWidth: 420 * scale }, style]}
         onLayout={e => setWidth(e.nativeEvent.layout.width)}
       >
         <Image source={BISCUIT} style={styles.biscuitImage} resizeMode="stretch" accessible={false} />
         <View style={styles.biscuitName}>
-          <Text numberOfLines={1} style={[text(17), { color: c.title }]}>{name}</Text>
+          <Text numberOfLines={1} style={[text(17 * scale), { color: c.title }]}>{name}</Text>
         </View>
         <View style={styles.icing}>
           <Text
             onLayout={e => setTextHeight(e.nativeEvent.layout.height)}
-            style={[text(19), styles.center, { color: c.buttonText }]}
+            style={[text(19 * scale), styles.center, { color: c.buttonText }]}
           >
             {children}
           </Text>
@@ -71,7 +73,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   calm: { paddingVertical: 14, paddingHorizontal: 12 },
   // Positions calées sur le dessin.
-  biscuit: { width: '100%', maxWidth: 420, alignSelf: 'center' },
+  biscuit: { width: '100%', alignSelf: 'center' },
   icing: { position: 'absolute', left: '9%', right: '9%', top: '32%', height: '42%', justifyContent: 'center' },
   biscuitImage: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   biscuitName: {

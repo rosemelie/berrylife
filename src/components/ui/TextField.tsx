@@ -5,9 +5,10 @@ import { UiText } from './UiText';
 
 interface Props extends Omit<TextInputProps, 'style'> {
   label: string;
+  error?: string;
 }
 
-export function TextField({ label, onFocus, onBlur, ...rest }: Props) {
+export function TextField({ label, error, onFocus, onBlur, ...rest }: Props) {
   const { c, text } = useBerryStyle();
   const [focused, setFocused] = useState(false);
   const { lineHeight: _lineHeight, ...inputText } = text(18);
@@ -23,9 +24,10 @@ export function TextField({ label, onFocus, onBlur, ...rest }: Props) {
         style={[
           styles.input,
           inputText,
-          { color: c.ink, borderColor: focused ? c.red : c.border, outlineWidth: 0 },
+          { color: c.ink, borderColor: focused || error ? c.red : c.border, outlineWidth: 0 },
         ]}
       />
+      {error && <UiText variant="small" accessibilityRole="alert" style={{ color: c.title }}>{error}</UiText>}
     </View>
   );
 }

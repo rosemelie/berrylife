@@ -5,4 +5,7 @@ export { SpeechBubble } from './SpeechBubble';
 export { SoftCard } from './SoftCard';
 export { TextField } from './TextField';
 export { ToggleRow } from './ToggleRow';
+export { Dialog } from './Dialog';
+export { RoundButton } from './RoundButton';
+export { TextLink } from './TextLink';
 export { PicnicBackground } from './PicnicBackground';
