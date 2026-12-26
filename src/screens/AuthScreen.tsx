@@ -1,56 +1,70 @@
-import React, { useState } from 'react';
-import {
-  View, Text, StyleSheet, TouchableOpacity, TextInput,
-  Image, KeyboardAvoidingView, Platform,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useStore } from '../store/useStore';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Image, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoutonPrincipal, BoutonRond, BoutonSecondaire } from '../components/boutons';
+import { AccueilCalme, ContenuBol, FenetreConnexion, FenetreLangue, FenetreReglages, NIVEAU_MAX, ScenePiqueNique } from '../components/entree';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { useSansAnimation } from '../hooks/useSansAnimation';
+import { useTexteEntree } from '../hooks/useTexteEntree';
 import { useTheme } from '../hooks/useTheme';
-import { LangAccessIcons } from '../components';
-import { AUTH_TEXT } from '../i18n/authScreen';
-import { fonts } from '../theme';
+import { useStore } from '../store/useStore';
+import { berryPalettes } from '../theme/berry';
 
-const BG_JOUR = require('../../assets/fonds/fond-jour-maximalist.png');
-const BG_NUIT = require('../../assets/fonds/fond-nuit-maximalist.png');
+const MATIN = require('../../assets/entree/fond-matin.webp');
+const JOUR = require('../../assets/entree/fond-jour.webp');
+const NUIT = require('../../assets/fonds/fond-nuit-maximalist.png');
+const LOGO = require('../../assets/entree/logo.webp');
+const CHERIE = require('../../assets/entree/cherie-normal.webp');
 
-// Écran d'entrée pour les nouveaux utilisateurs (carnet : logo + phrase de
-// salutation IA + connexion mail/Google/Apple en actions principales, avec
-// "inscription" et "je ne veux pas de compte" en liens secondaires — maquette
-// fournie). UI seule pour l'instant, aucun appel réseau réel.
-function isValidEmail(v: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
-}
+// Tailles de la maquette. La nappe commence vers y = 600 dans la scène comme dans le décor.
+const LARGEUR = 390;
+const BAS_SCENE = 770;
+const BAS_CHERIE = 590;
+// Entre le logo et la tête de Chérie, pour la bulle.
+const PLACE_BULLE = 150;
+const NAPPE = 600;
+const DECOR = { l: 1370, h: 848 };
 
+type Ouverte = 'langue' | 'reglages' | 'connexion' | null;
+
+// Première page de l'app : Chérie, et les trois façons d'entrer. En Normal, on s'occupe
+// d'elle au pique-nique et le jour se lève. En Overstimulated, voir AccueilCalme : rien ne bouge.
 export function AuthScreen() {
   const store = useStore();
+  const { calm, text } = useBerryStyle();
   const th = useTheme();
-  const t = AUTH_TEXT[store.appLanguage];
-  const [showEmailForm, setShowEmailForm] = useState(false);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [errEmail, setErrEmail] = useState('');
-  const [errPassword, setErrPassword] = useState('');
+  // Le mode sombre n'est pas encore redessiné : mise en page simple sur le fond de nuit actuel.
+  const simple = !calm && store.darkMode;
+  const t = useTexteEntree();
+  const sansAnimation = useSansAnimation();
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState({ l: 0, h: 0 });
+  const [bas, setBas] = useState(0);
+  const [niveau, setNiveau] = useState(0);
+  const [bol, setBol] = useState<ContenuBol>('soupe');
+  const [ouverte, setOuverte] = useState<Ouverte>(null);
+  const jour = useRef(new Animated.Value(0)).current;
+  const fermer = () => setOuverte(null);
+  const noterNiveau = useCallback((n: number) => setNiveau(n), []);
 
-  // "Inscription" — nouveau compte : passe par la création de profil complète (CreationCompte).
-  const createAccount = () => {
+  useEffect(() => {
+    Animated.timing(jour, { toValue: niveau / NIVEAU_MAX, duration: sansAnimation ? 0 : 1400, useNativeDriver: false }).start();
+  }, [niveau, sansAnimation, jour]);
+
+  // Nouveau compte : création de profil complète.
+  const inscrire = () => {
     store.setWantsAccount(true);
     store.setHasCompletedAuth(true);
   };
-
-  // "Je ne veux pas de compte" — invité local : passe aussi par CreationCompte,
-  // mais sans les champs email/mot de passe/CGU (voir InformationDebutScreen).
-  const continueAsGuest = () => {
+  // Sans compte : création de profil sans e-mail ni mot de passe.
+  const sansCompte = () => {
     store.setWantsAccount(false);
     store.setAuthEmail('');
     store.setHasCompletedAuth(true);
   };
-
-  // Connexion (mail/Google/Apple) — représente un compte déjà existant : on saute
-  // toute la création de profil et le quiz, direct vers le panier du jour. Sans
-  // backend réel il n'y a pas de profil à restaurer, donc ce raccourci est un
-  // stub assumé plutôt qu'une vraie récupération de compte.
-  const logIn = (email: string) => {
+  // Compte existant : on saute la création de profil et le questionnaire. Raccourci assumé,
+  // il n'y a pas encore de serveur pour retrouver un vrai profil.
+  const connecter = (email: string) => {
     store.setWantsAccount(true);
     store.setAuthEmail(email);
     store.setHasCompletedAuth(true);
@@ -59,170 +73,77 @@ export function AuthScreen() {
     store.setHasSeenAdaptationSuggestions(true);
   };
 
-  const loginWithProvider = (provider: 'google' | 'apple') => {
-    logIn(`compte-${provider}@berrylife.app`);
-  };
+  const place = page.h - insets.top - bas;
+  const hauteur = simple ? BAS_CHERIE : BAS_SCENE;
+  // Une bulle de deux lignes. Si le texte est grand, la scène descend pour laisser voir le logo.
+  const bulle = simple ? 0 : 55 + 2 * (text(20).lineHeight ?? 27);
+  const k = Math.min(page.l / LARGEUR, place / hauteur, simple ? Infinity : (place - bulle) / (hauteur - PLACE_BULLE), 1.6);
+  const descente = simple ? 0 : Math.max(0, bulle - PLACE_BULLE * k);
+  const gauche = (page.l - LARGEUR * k) / 2;
+  const haut = insets.top + (place - descente - hauteur * k) * (simple ? 0.5 : 0.8);
+  const cadre = (x: number, y: number, width: number, height: number) =>
+    ({ position: 'absolute', left: gauche + x * k, top: haut + y * k, width: width * k, height: height * k }) as const;
 
-  const submitEmailLogin = () => {
-    let ok = true;
-    if (!isValidEmail(email)) { setErrEmail(t.errEmail); ok = false; }
-    else setErrEmail('');
-    if (password.length < 6) { setErrPassword(t.errPassword); ok = false; }
-    else setErrPassword('');
-    if (!ok) return;
-    logIn(email.trim());
-  };
+  // Le décor couvre toute la page, et sa nappe reste sous Chérie.
+  const kDecor = Math.max(k, page.h / DECOR.h, page.l / DECOR.l);
+  const decor = {
+    position: 'absolute', width: DECOR.l * kDecor, height: DECOR.h * kDecor,
+    left: (page.l - DECOR.l * kDecor) / 2,
+    top: Math.min(0, Math.max(page.h - DECOR.h * kDecor, haut + descente + NAPPE * (k - kDecor))),
+  } as const;
 
   return (
-    <View style={[s.root, { backgroundColor: th.bg }]}>
-      {/* Fond fraise jour/nuit — masqué en Mode Overstimulé (juste la couleur, pas de motif). */}
-      {!store.overstimulatedMode && (
-        <Image
-          source={th.dark ? BG_NUIT : BG_JOUR}
-          resizeMode="cover"
-          style={[s.bgImg, { width: '100%', height: '100%', objectFit: 'cover' } as any]}
-        />
+    <View
+      style={[styles.page, { backgroundColor: calm ? berryPalettes.doux.page : simple ? th.bg : '#8DC66A' }]}
+      onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}
+    >
+      {calm && page.l > 0 && (
+        <AccueilCalme page={page} onInscription={inscrire} onConnexion={() => setOuverte('connexion')} onSansCompte={sansCompte} />
       )}
-      <SafeAreaView style={{ flex: 1 }} edges={['top', 'bottom']}>
-      <LangAccessIcons />
+      {!calm && page.l > 0 && bas > 0 && (simple ? (
+        <>
+          <Image source={NUIT} accessible={false} resizeMode="cover" style={[StyleSheet.absoluteFill, styles.nuit]} />
+          <Image source={LOGO} accessibilityLabel="Berry Life" resizeMode="contain" style={cadre(100, 62, 190, 146)} />
+          <View style={[cadre(116, 558, 160, 22), styles.ombre]} />
+          <Image source={CHERIE} accessibilityLabel="Chérie" resizeMode="stretch" style={cadre(82, 254, 226, 322)} />
+        </>
+      ) : (
+        <>
+          <Image source={MATIN} accessible={false} resizeMode="stretch" style={decor} />
+          <Animated.Image source={JOUR} accessible={false} resizeMode="stretch" style={[decor, { opacity: jour }]} />
+          <Image source={LOGO} accessibilityLabel="Berry Life" resizeMode="contain" style={cadre(109, 0, 172, 133)} />
+          <ScenePiqueNique k={k} gauche={gauche} haut={haut + descente} bol={bol} onNiveau={noterNiveau} />
+        </>
+      ))}
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <View style={s.top}>
-          <Image source={require('../../assets/logocomplet.png')} style={s.logo} resizeMode="contain" />
-          <Text style={[s.greeting, { color: th.textMain, fontFamily: th.bodyBold }]}>{t.greeting}</Text>
-        </View>
+      <BoutonRond petit={calm} texte={calm ? store.appLanguage.toUpperCase() : 'FR'} label={t.langueActuelle} onPress={() => setOuverte('langue')} style={[styles.coin, { left: calm ? 14 : 12, top: insets.top + (calm ? 14 : 8) }]} />
+      <BoutonRond petit={calm} icone="reglages" label={t.reglages} onPress={() => setOuverte('reglages')} style={[styles.coin, { right: calm ? 14 : 12, top: insets.top + (calm ? 14 : 8) }]} />
 
-        <View style={s.bottom}>
-          {!showEmailForm ? (
-            <>
-              <TouchableOpacity style={s.providerBtn} onPress={() => setShowEmailForm(true)} activeOpacity={0.85}>
-                <Ionicons name="mail-outline" size={22} color={BD} style={s.providerIcon} />
-                <Text style={[s.providerTxt, { fontFamily: th.bodyBold }]}>{t.mail}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.providerBtn} onPress={() => loginWithProvider('google')} activeOpacity={0.85}>
-                <Ionicons name="logo-google" size={22} color={BD} style={s.providerIcon} />
-                <Text style={[s.providerTxt, { fontFamily: th.bodyBold }]}>{t.google}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={s.providerBtn} onPress={() => loginWithProvider('apple')} activeOpacity={0.85}>
-                <Ionicons name="logo-apple" size={22} color={BD} style={s.providerIcon} />
-                <Text style={[s.providerTxt, { fontFamily: th.bodyBold }]}>{t.apple}</Text>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <View style={s.card}>
-              <TouchableOpacity onPress={() => setShowEmailForm(false)} style={s.backBtn} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Text style={s.backTxt}>←</Text>
-              </TouchableOpacity>
+      {!calm && <View
+        onLayout={({ nativeEvent: { layout } }) => setBas(layout.height)}
+        style={[simple ? styles.colonne : styles.rangee, { paddingBottom: insets.bottom + 10 }]}
+      >
+        <BoutonPrincipal compact={!simple} label="Inscription" onPress={inscrire} style={!simple && styles.entree} />
+        <BoutonSecondaire compact={!simple} label="Connexion" onPress={() => setOuverte('connexion')} style={!simple && styles.entree} />
+        <BoutonSecondaire compact={!simple} label="Sans compte" onPress={sansCompte} style={!simple && styles.entree} />
+      </View>}
 
-              <Text style={[s.label, { fontFamily: th.bodyBold }]}>{t.emailLabel}</Text>
-              <TextInput
-                style={[s.input, { fontFamily: th.body }, errEmail ? s.inputErr : null]}
-                placeholder={t.emailPlaceholder}
-                placeholderTextColor="#DE7CCB"
-                value={email}
-                onChangeText={v => { setEmail(v); setErrEmail(''); }}
-                autoCapitalize="none"
-                keyboardType="email-address"
-                autoFocus
-              />
-              {!!errEmail && <Text style={s.errMsg}>{errEmail}</Text>}
-
-              <Text style={[s.label, { marginTop: 12, fontFamily: th.bodyBold }]}>{t.passwordLabel}</Text>
-              <TextInput
-                style={[s.input, { fontFamily: th.body }, errPassword ? s.inputErr : null]}
-                placeholder="••••••••"
-                placeholderTextColor="#DE7CCB"
-                value={password}
-                onChangeText={v => { setPassword(v); setErrPassword(''); }}
-                secureTextEntry
-              />
-              {!!errPassword && <Text style={s.errMsg}>{errPassword}</Text>}
-
-              <TouchableOpacity style={{ alignSelf: 'flex-end', marginTop: 8 }} activeOpacity={0.7}>
-                <Text style={[s.forgotTxt, { fontFamily: th.bodyBold }]}>{t.forgotPassword}</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity style={s.btnNext} onPress={submitEmailLogin} activeOpacity={0.85}>
-                <Text style={[s.btnNextTxt, { fontFamily: th.heading }]}>{t.submitLogin}</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          <TouchableOpacity style={s.linkBtn} onPress={createAccount} activeOpacity={0.85}>
-            <Text style={[s.linkTxt, { fontFamily: th.bodyBold }]}>{t.signup}</Text>
-          </TouchableOpacity>
-        </View>
-
-        <TouchableOpacity style={s.guestBtn} onPress={continueAsGuest} activeOpacity={0.7} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-          <Text style={[s.guestTxt, { fontFamily: th.bodyBold }]}>{t.guest}</Text>
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-      </SafeAreaView>
+      <FenetreLangue visible={ouverte === 'langue'} onFermer={fermer} />
+      <FenetreReglages visible={ouverte === 'reglages'} onFermer={fermer} bol={bol} onBol={setBol} />
+      <FenetreConnexion visible={ouverte === 'connexion'} onFermer={fermer} onConnexion={connecter} />
     </View>
   );
 }
 
-// ── Styles ─────────────────────────────────────────────────────────────────────
-
-const BD = '#470002';
-const PURPLE = '#DE7CCB';
-const BORDER = '#FCDAF8';
-
-const s = StyleSheet.create({
-  root: { flex: 1 },
-  bgImg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 },
-
-  top: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 28 },
-  logo: { width: 340, height: 159, marginBottom: 22 },
-  greeting: { fontFamily: fonts.bodyBold, fontSize: 20, color: '#5E1750', textAlign: 'center', lineHeight: 28 },
-
-  bottom: { paddingHorizontal: 20, marginTop: 'auto' as any, marginBottom: 24 },
-
-  providerBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: 'rgba(255,255,255,0.9)', borderRadius: 16, borderWidth: 1.5, borderColor: BORDER,
-    paddingVertical: 14, marginBottom: 8,
+const styles = StyleSheet.create({
+  page: { flex: 1, overflow: 'hidden' },
+  nuit: { width: '100%', height: '100%' },
+  ombre: { borderRadius: '50%', backgroundColor: 'rgba(122,27,76,0.12)' },
+  coin: { position: 'absolute', zIndex: 8 },
+  rangee: {
+    position: 'absolute', bottom: 0, alignSelf: 'center', width: '100%', maxWidth: 520, zIndex: 7,
+    paddingHorizontal: 6, paddingTop: 4, flexDirection: 'row', flexWrap: 'wrap', gap: 4,
   },
-  providerIcon: { marginTop: -1 },
-  providerTxt: { fontFamily: fonts.bodyBold, fontSize: 16, color: BD },
-
-  card: {
-    backgroundColor: 'rgba(255,255,255,0.8)',
-    borderRadius: 20,
-    borderWidth: 1.5,
-    borderColor: BORDER,
-    padding: 18,
-    marginBottom: 6,
-  },
-  backBtn: { alignSelf: 'flex-start', marginBottom: 10 },
-  backTxt: { fontSize: 20, color: BD },
-  label: { fontFamily: fonts.body, fontSize: 13, fontWeight: '600', color: BD, marginBottom: 8 },
-  input: {
-    borderWidth: 1.5,
-    borderColor: BORDER,
-    borderRadius: 14,
-    padding: 12,
-    fontFamily: fonts.body,
-    fontSize: 15,
-    color: BD,
-    backgroundColor: '#FEEEFC',
-    marginBottom: 4,
-  },
-  inputErr: { borderColor: '#D70007' },
-  errMsg: { color: '#D70007', fontSize: 12, fontWeight: '600', marginBottom: 8, paddingLeft: 4 },
-  forgotTxt: { fontFamily: fonts.body, fontSize: 12.5, color: PURPLE, fontWeight: '600' },
-
-  btnNext: { paddingVertical: 14, backgroundColor: BD, borderRadius: 16, alignItems: 'center', marginTop: 14 },
-  btnNextTxt: { fontFamily: fonts.heading, fontSize: 15, color: '#FEEEFC' },
-
-  linkBtn: {
-    alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center',
-    paddingVertical: 13, marginTop: 4,
-    backgroundColor: 'rgba(255,255,255,0.9)',
-    borderRadius: 16, borderWidth: 2, borderColor: BD,
-  },
-  linkTxt: { fontFamily: fonts.bodyBold, fontSize: 15, color: BD },
-
-  guestBtn: { alignSelf: 'center', paddingVertical: 12, paddingBottom: 16 },
-  guestTxt: { fontFamily: fonts.bodyBold, fontSize: 13.5, color: '#5E1750', textDecorationLine: 'underline' },
+  entree: { flexGrow: 1 },
+  colonne: { position: 'absolute', bottom: 0, alignSelf: 'center', width: 300, maxWidth: '92%', zIndex: 7, paddingTop: 22, gap: 8 },
 });

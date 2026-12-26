@@ -1,66 +1,98 @@
 import { AppLanguage } from '../store/useStore';
 
-// Traductions de l'écran d'entrée (AuthScreen) — branchées sur le sélecteur de
-// langue de LangAccessIcons. Premier écran traduit ; le reste de l'app suit le
-// même principe (dictionnaire par écran) au fur et à mesure.
-export const AUTH_TEXT: Record<AppLanguage, {
-  greeting: string;
-  mail: string;
-  google: string;
-  apple: string;
-  emailLabel: string;
-  emailPlaceholder: string;
-  passwordLabel: string;
-  forgotPassword: string;
-  submitLogin: string;
-  signup: string;
-  guest: string;
-  errEmail: string;
-  errPassword: string;
-}> = {
-  fr: {
-    greeting: 'Ton petit espace pour avancer à ton rythme 🍓',
-    mail: 'Connexion mail',
-    google: 'Connexion Google',
-    apple: 'Connexion Apple',
-    emailLabel: 'Adresse e-mail',
-    emailPlaceholder: 'toi@exemple.com',
-    passwordLabel: 'Mot de passe',
-    forgotPassword: 'Mot de passe oublié ?',
-    submitLogin: 'Se connecter',
-    signup: 'Inscription',
-    guest: 'Mode invité',
-    errEmail: 'Entre une adresse e-mail valide',
-    errPassword: '6 caractères minimum',
-  },
+// Textes de la première page. Les trois langues servent en Overstimulated ;
+// en Normal, la page est en français pour l'instant.
+const fr = {
+  signup: 'Inscription',
+  login: 'Connexion',
+  guest: 'Continuer sans compte',
+  langue: 'Langue',
+  langueActuelle: 'Langue : français',
+  reglages: 'Paramètres rapides',
+  ok: 'C’est bon',
+  overstimulated: 'Version calme, sans décor',
+  sansAnimation: 'Sans animation',
+  grand: 'Texte plus grand',
+  dyslexie: 'Police dyslexie',
+  parMail: 'Avec mon e-mail',
+  google: 'Avec Google',
+  apple: 'Avec Apple',
+  dansLeBol: 'Dans le bol',
+  soupe: 'Soupe',
+  etoiles: 'Étoiles',
+  donnerSoupe: 'Donner à manger à Chérie',
+  donnerABoire: 'Donner à boire à Chérie',
+  caresser: 'Caresser la tête de Chérie',
+  revenir: 'Revenir voir Chérie',
+  retour: 'Retour',
+  email: 'Mon e-mail',
+  exemple: 'toi@exemple.fr',
+  motDePasse: 'Mon mot de passe',
+  connecter: 'Me connecter',
+  errEmail: 'Entre une adresse e-mail valide.',
+  errMotDePasse: 'Il faut 6 caractères minimum.',
+};
+
+export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
+  fr,
   en: {
-    greeting: 'Your little space to move at your own pace 🍓',
-    mail: 'Sign in with email',
-    google: 'Sign in with Google',
-    apple: 'Sign in with Apple',
-    emailLabel: 'Email address',
-    emailPlaceholder: 'you@example.com',
-    passwordLabel: 'Password',
-    forgotPassword: 'Forgot password?',
-    submitLogin: 'Sign in',
     signup: 'Sign up',
-    guest: 'Guest mode',
-    errEmail: 'Enter a valid email address',
-    errPassword: 'At least 6 characters',
+    login: 'Sign in',
+    guest: 'Continue without account',
+    langue: 'Language',
+    langueActuelle: 'Language: English',
+    reglages: 'Quick settings',
+    ok: 'All good',
+    overstimulated: 'Calm version, no scenery',
+    sansAnimation: 'No animation',
+    grand: 'Bigger text',
+    dyslexie: 'Dyslexia font',
+    parMail: 'With my email',
+    google: 'With Google',
+    apple: 'With Apple',
+    dansLeBol: 'In the bowl',
+    soupe: 'Soup',
+    etoiles: 'Stars',
+    donnerSoupe: 'Feed Chérie',
+    donnerABoire: 'Give Chérie a drink',
+    caresser: 'Pet Chérie’s head',
+    revenir: 'Back to Chérie',
+    retour: 'Back',
+    email: 'My email',
+    exemple: 'you@example.com',
+    motDePasse: 'My password',
+    connecter: 'Sign me in',
+    errEmail: 'Enter a valid email address.',
+    errMotDePasse: 'At least 6 characters.',
   },
   es: {
-    greeting: 'Tu pequeño espacio para avanzar a tu ritmo 🍓',
-    mail: 'Iniciar sesión por correo',
-    google: 'Iniciar sesión con Google',
-    apple: 'Iniciar sesión con Apple',
-    emailLabel: 'Correo electrónico',
-    emailPlaceholder: 'tu@ejemplo.com',
-    passwordLabel: 'Contraseña',
-    forgotPassword: '¿Olvidaste tu contraseña?',
-    submitLogin: 'Iniciar sesión',
     signup: 'Registrarse',
-    guest: 'Modo invitado',
-    errEmail: 'Introduce un correo electrónico válido',
-    errPassword: 'Mínimo 6 caracteres',
+    login: 'Iniciar sesión',
+    guest: 'Continuar sin cuenta',
+    langue: 'Idioma',
+    langueActuelle: 'Idioma: español',
+    reglages: 'Ajustes rápidos',
+    ok: 'Listo',
+    overstimulated: 'Versión tranquila, sin decorado',
+    sansAnimation: 'Sin animación',
+    grand: 'Texto más grande',
+    dyslexie: 'Fuente para dislexia',
+    parMail: 'Con mi correo',
+    google: 'Con Google',
+    apple: 'Con Apple',
+    dansLeBol: 'En el bol',
+    soupe: 'Sopa',
+    etoiles: 'Estrellas',
+    donnerSoupe: 'Dar de comer a Chérie',
+    donnerABoire: 'Dar de beber a Chérie',
+    caresser: 'Acariciar la cabeza de Chérie',
+    revenir: 'Volver con Chérie',
+    retour: 'Volver',
+    email: 'Mi correo',
+    exemple: 'tu@ejemplo.com',
+    motDePasse: 'Mi contraseña',
+    connecter: 'Entrar',
+    errEmail: 'Escribe un correo válido.',
+    errMotDePasse: 'Mínimo 6 caracteres.',
   },
 };

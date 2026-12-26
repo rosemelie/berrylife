@@ -28,6 +28,8 @@ interface Props {
   entier?: boolean;
   /** Le compagnon prépare sa réponse. */
   attente?: boolean;
+  /** Moins haute, pour une phrase courte dans une scène déjà pleine. */
+  compacte?: boolean;
   /** Hauteur de la bulle seule, pour placer le reste de la page. */
   onHauteurBulle?: (h: number) => void;
   /** Appui après la dernière bulle. */
@@ -41,7 +43,7 @@ export function BulleCompagnon(props: Props) {
   return <Bulle key={`${props.compagnon}|${!!props.attente}|${props.texte}`} {...props} />;
 }
 
-function Bulle({ compagnon, texte, image, hauteurImage = 210, nom: autreNom, entier, attente, onHauteurBulle, onFini, style }: Props) {
+function Bulle({ compagnon, texte, image, hauteurImage = 210, nom: autreNom, entier, attente, compacte, onHauteurBulle, onFini, style }: Props) {
   const { nom: nomParDefaut, etiquette, suite } = COMPAGNONS_BULLE[compagnon];
   const nom = autreNom ?? nomParDefaut;
   const aLire = attente ? `${nom} écrit…` : `${nom} : ${texte}`;
@@ -104,7 +106,7 @@ function Bulle({ compagnon, texte, image, hauteurImage = 210, nom: autreNom, ent
       <View
         aria-hidden
         importantForAccessibility="no-hide-descendants"
-        style={[styles.bulle, !!image && styles.devant]}
+        style={[styles.bulle, compacte && styles.compacte, !!image && styles.devant]}
         onLayout={({ nativeEvent: { layout } }) => {
           setTaille({ l: layout.width, h: layout.height });
           onHauteurBulle?.(layout.height);
@@ -173,6 +175,7 @@ const styles = StyleSheet.create({
   compagnon: { alignSelf: 'center', overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   bulle: { minHeight: 142, paddingLeft: 36, paddingRight: 32, paddingTop: 38, paddingBottom: 38, marginTop: 14 },
+  compacte: { minHeight: 100, paddingTop: 34, paddingBottom: 26, justifyContent: 'center' },
   devant: { marginTop: -DERRIERE },
   points: { flexDirection: 'row', gap: 7, paddingVertical: 10 },
   point: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D6487E' },

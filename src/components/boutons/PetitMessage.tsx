@@ -3,6 +3,7 @@ import { Image, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-nativ
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { FondImage, Taille } from './FondImage';
+import { imageNette } from './imageNette';
 import { VISUELS } from './visuels';
 
 interface Props {
@@ -24,7 +25,7 @@ export function PetitMessage({ type, children, style }: Props) {
       onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
     >
       <FondImage visuels={papier ? VISUELS.papier : VISUELS.ruban} taille={taille} />
-      {papier && <Image source={VISUELS.coche[0].source} style={styles.coche} accessible={false} />}
+      {papier && <Image source={imageNette(VISUELS.coche[0].source)} style={styles.coche} accessible={false} />}
       <Text style={[text(16, berryFonts.bouton), styles.texte]}>{children}</Text>
     </View>
   );

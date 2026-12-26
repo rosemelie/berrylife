@@ -10,10 +10,12 @@ interface Props {
   onPress: () => void;
   /** Bouton bloqué : on ne peut pas encore appuyer. */
   disabled?: boolean;
+  /** Plus serré, quand plusieurs boutons partagent une ligne. */
+  compact?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
-function BoutonCousu({ label, onPress, disabled, style, variante }: Props & { variante: 'principal' | 'secondaire' }) {
+function BoutonCousu({ label, onPress, disabled, compact, style, variante }: Props & { variante: 'principal' | 'secondaire' }) {
   const { text } = useBerryStyle();
   const couleur = variante === 'principal' ? c.blanc : c.secondaire;
   return (
@@ -23,10 +25,10 @@ function BoutonCousu({ label, onPress, disabled, style, variante }: Props & { va
       disabled={disabled}
       visuels={disabled ? VISUELS.bloque : VISUELS[variante]}
       visuelsAppuyes={VISUELS.appuye}
-      style={[styles.bouton, style]}
+      style={[styles.bouton, compact && styles.compact, style]}
     >
       {appuye => (
-        <Text style={[text(18.5, berryFonts.bouton), styles.texte, { color: disabled ? c.bloque : appuye ? c.blanc : couleur }]}>
+        <Text style={[text(compact ? 15.5 : 18.5, berryFonts.bouton), styles.texte, { color: disabled ? c.bloque : appuye ? c.blanc : couleur }]}>
           {label}
         </Text>
       )}
@@ -43,5 +45,6 @@ export const BoutonSecondaire = (props: Props) => <BoutonCousu {...props} varian
 const styles = StyleSheet.create({
   // Le bas de l'image est une ombre : le texte est remonté pour rester au centre du tissu.
   bouton: { minWidth: 100, minHeight: 60, paddingHorizontal: 16, paddingTop: 9, paddingBottom: 15 },
+  compact: { paddingHorizontal: 12 },
   texte: { textAlign: 'center' },
 });

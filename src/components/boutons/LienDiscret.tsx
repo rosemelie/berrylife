@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, Pressable, StyleProp, StyleSheet, Text, ViewStyle } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { imageNette } from './imageNette';
 import { VISUELS } from './visuels';
 
 interface Props {
@@ -24,7 +25,7 @@ export function LienDiscret({ label, onPress, disabled, style }: Props) {
       style={({ pressed }) => [styles.lien, (pressed || disabled) && styles.attenue, style]}
     >
       <Text style={[text(17.5, berryFonts.bouton), styles.texte]}>{label}</Text>
-      <Image source={VISUELS.vague[0].source} style={styles.vague} resizeMode="stretch" accessible={false} />
+      <Image source={imageNette(VISUELS.vague[0].source)} style={styles.vague} resizeMode="stretch" accessible={false} />
     </Pressable>
   );
 }

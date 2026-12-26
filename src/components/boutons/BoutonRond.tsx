@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { couleursBoutons as c } from '../../theme/berry';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from './BoutonImage';
 import { VISUELS } from './visuels';
 
@@ -14,38 +15,47 @@ const ICONES = {
 };
 
 interface Props {
-  icone: keyof typeof ICONES;
+  icone?: keyof typeof ICONES;
+  /** Deux lettres au lieu d'une icône, comme « FR ». */
+  texte?: string;
   /** L'icône n'a pas de texte : ce nom est lu par les lecteurs d'écran. */
   label: string;
   onPress: () => void;
   disabled?: boolean;
+  /** 46 points au lieu de 58. */
+  petit?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** 10. Bouton rond : réglages, fermer, envoyer. */
-export function BoutonRond({ icone, label, onPress, disabled, style }: Props) {
+export function BoutonRond({ icone, texte, label, onPress, disabled, petit, style }: Props) {
+  const { text } = useBerryStyle();
   return (
     <BoutonImage
       label={label}
       onPress={onPress}
       disabled={disabled}
       visuels={VISUELS.rond}
-      style={[styles.rond, disabled && styles.bloque, style]}
+      style={[styles.rond, petit && styles.petit, disabled && styles.bloque, style]}
     >
-      {/* Le View garde l'icône devant l'image sur le web. */}
-      <View>
-        <Svg
-          width={25} height={25} viewBox="0 0 24 24" fill="none"
-          stroke={icone === 'envoyer' ? c.titre : c.texte} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"
-        >
-          {ICONES[icone]}
-        </Svg>
-      </View>
+      {!!texte && <Text style={[text(petit ? 14 : 16, berryFonts.bouton), { color: c.texte }]}>{texte}</Text>}
+      {icone && (
+        // Le View garde l'icône devant l'image sur le web.
+        <View>
+          <Svg
+            width={petit ? 21 : 25} height={petit ? 21 : 25} viewBox="0 0 24 24" fill="none"
+            stroke={icone === 'envoyer' ? c.titre : c.texte} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"
+          >
+            {ICONES[icone]}
+          </Svg>
+        </View>
+      )}
     </BoutonImage>
   );
 }
 
 const styles = StyleSheet.create({
   rond: { width: 58, height: 60, paddingBottom: 6 },
+  petit: { width: 46, height: 47.5, paddingBottom: 5 },
   bloque: { opacity: 0.5 },
 });

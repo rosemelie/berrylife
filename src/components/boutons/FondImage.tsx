@@ -1,5 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, View } from 'react-native';
+import { imageNette } from './imageNette';
 import { Visuel } from './visuels';
 
 export interface Taille { l: number; h: number }
@@ -19,7 +20,7 @@ export function FondImage({ visuels, taille, visible = true }: Props) {
   const proche = visuels.reduce((a, b) => (ecart(b, taille) < ecart(a, taille) ? b : a));
   return (
     <View style={[StyleSheet.absoluteFill, styles.fond, { opacity: visible ? 1 : 0 }]}>
-      <Image source={proche.source} style={styles.image} resizeMode="stretch" accessible={false} />
+      <Image source={imageNette(proche.source)} style={styles.image} resizeMode="stretch" accessible={false} />
     </View>
   );
 }
