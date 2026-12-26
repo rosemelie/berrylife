@@ -32,6 +32,7 @@ import { DicoDoucScreen } from './src/screens/DicoDoucScreen';
 import { ShopScreen } from './src/screens/ShopScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { DevMenuScreen } from './src/screens/DevMenuScreen';
+import { StyleScreen } from './src/screens/StyleScreen';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -167,6 +168,7 @@ function QaNavigator() {
     <NavigationContainer ref={navRef}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
         <Stack.Screen name="DevMenu" component={DevMenuScreen} />
+        <Stack.Screen name="Style" component={StyleScreen} />
         <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
         <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
         <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />
@@ -313,6 +315,7 @@ export default function App() {
     Quicksand_400Regular: require('./assets/fonts/Quicksand_400Regular.ttf'),
     Quicksand_500Medium: require('./assets/fonts/Quicksand_500Medium.ttf'),
     Quicksand_700Bold: require('./assets/fonts/Quicksand_700Bold.ttf'),
+    Mali_600SemiBold: require('./assets/fonts/Mali_600SemiBold.ttf'),
     HachiMaruPop_400Regular: require('./assets/fonts/HachiMaruPop_400Regular.ttf'),
     Lexend_400Regular: require('./assets/fonts/Lexend_400Regular.ttf'),
     OpenDyslexic: require('./assets/fonts/OpenDyslexic-Regular.otf'),

@@ -9,6 +9,10 @@ import { useStore } from '../store/useStore';
 // à chaque fois. Accessible uniquement via ?qa=1 dans l'URL (web), voir App.tsx.
 const SECTIONS: { title: string; routes: { label: string; route: string }[] }[] = [
   {
+    title: 'Nouvelle version',
+    routes: [{ label: 'Planche de style', route: 'Style' }],
+  },
+  {
     title: 'Onboarding',
     routes: [
       { label: 'Connexion / Auth', route: 'InscriptionConnexion' },
