@@ -5,11 +5,14 @@ import {
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { decouperTexte } from './decouperTexte';
+import { decouperTexte, espacesInsecables } from './decouperTexte';
 import { FondImage, Taille } from './FondImage';
 import { COMPAGNONS_BULLE, CompagnonBulle, VISUELS } from './visuels';
 
 const MS_PAR_LETTRE = 34;
+/** Part du dessin (la tête) qui dépasse au-dessus de la bulle, et marge cachée derrière elle. */
+const PART_VISIBLE = 0.6;
+const DERRIERE = 60;
 
 interface Props {
   compagnon: CompagnonBulle;
@@ -17,6 +20,16 @@ interface Props {
   texte: string;
   /** Dessin du compagnon, placé derrière la bulle, visage visible. */
   image?: ImageSourcePropType;
+  /** Hauteur du dessin entier ; le bas passe derrière la bulle. */
+  hauteurImage?: number;
+  /** Autre nom que celui des couleurs choisies. */
+  nom?: string;
+  /** Message de sécurité : affiché entier et d'un coup, jamais coupé. */
+  entier?: boolean;
+  /** Le compagnon prépare sa réponse. */
+  attente?: boolean;
+  /** Hauteur de la bulle seule, pour placer le reste de la page. */
+  onHauteurBulle?: (h: number) => void;
   /** Appui après la dernière bulle. */
   onFini?: () => void;
   style?: StyleProp<ViewStyle>;
@@ -25,21 +38,23 @@ interface Props {
 /** 12. Bulle d'un compagnon : le texte s'écrit lettre par lettre, un appui affiche tout, le suivant passe à la suite. */
 export function BulleCompagnon(props: Props) {
   // Un nouveau texte repart de la première bulle.
-  return <Bulle key={`${props.compagnon}|${props.texte}`} {...props} />;
+  return <Bulle key={`${props.compagnon}|${!!props.attente}|${props.texte}`} {...props} />;
 }
 
-function Bulle({ compagnon, texte, image, onFini, style }: Props) {
-  const { nom, etiquette, suite } = COMPAGNONS_BULLE[compagnon];
+function Bulle({ compagnon, texte, image, hauteurImage = 210, nom: autreNom, entier, attente, onHauteurBulle, onFini, style }: Props) {
+  const { nom: nomParDefaut, etiquette, suite } = COMPAGNONS_BULLE[compagnon];
+  const nom = autreNom ?? nomParDefaut;
+  const aLire = attente ? `${nom} écrit…` : `${nom} : ${texte}`;
   const { text } = useBerryStyle();
   const sansAnimation = useSansAnimation();
-  const bulles = useMemo(() => decouperTexte(texte).map(b => Array.from(b)), [texte]);
+  const bulles = useMemo(() => (entier ? [espacesInsecables(texte)] : decouperTexte(texte)).map(b => Array.from(b)), [texte, entier]);
   const [numero, setNumero] = useState(0);
   const [lettres, setLettres] = useState(0);
   const [taille, setTaille] = useState<Taille>();
   const [tailleNom, setTailleNom] = useState<Taille>();
 
   const bulle = bulles[numero] ?? [];
-  const vues = sansAnimation ? bulle.length : Math.min(lettres, bulle.length);
+  const vues = sansAnimation || entier ? bulle.length : Math.min(lettres, bulle.length);
   const ecrite = vues >= bulle.length;
   const resteUneSuite = numero < bulles.length - 1;
 
@@ -51,8 +66,8 @@ function Bulle({ compagnon, texte, image, onFini, style }: Props) {
 
   // iOS n'a pas de zone « live » : on lui annonce le texte entier, d'un coup.
   useEffect(() => {
-    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(`${nom} : ${texte}`);
-  }, [nom, texte]);
+    if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(aLire);
+  }, [aLire]);
 
   const saut = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -75,22 +90,25 @@ function Bulle({ compagnon, texte, image, onFini, style }: Props) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${nom} : ${texte}`}
+      accessibilityLabel={aLire}
       accessibilityHint={resteUneSuite ? 'Appuie pour lire la suite' : undefined}
       accessibilityLiveRegion="polite"
       onPress={appuyer}
       style={[styles.cadre, style]}
     >
       {image && (
-        <Animated.View style={[styles.compagnon, { transform: [{ translateY: saut }] }]}>
-          <Image source={image} style={styles.image} resizeMode="contain" accessible={false} />
+        <Animated.View style={[styles.compagnon, { height: hauteurImage * PART_VISIBLE + DERRIERE }, { transform: [{ translateY: saut }] }]}>
+          <Image source={image} style={{ width: hauteurImage, height: hauteurImage }} resizeMode="contain" accessible={false} />
         </Animated.View>
       )}
       <View
         aria-hidden
         importantForAccessibility="no-hide-descendants"
         style={[styles.bulle, !!image && styles.devant]}
-        onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
+        onLayout={({ nativeEvent: { layout } }) => {
+          setTaille({ l: layout.width, h: layout.height });
+          onHauteurBulle?.(layout.height);
+        }}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
         <View
@@ -101,10 +119,12 @@ function Bulle({ compagnon, texte, image, onFini, style }: Props) {
           <Text style={[text(18, berryFonts.titre), { color: c.blanc }]}>{nom}</Text>
         </View>
         {/* La fin de la phrase est déjà là, transparente : les lignes ne sautent pas pendant l'écriture. */}
-        <Text style={[text(20, berryFonts.bouton), { color: c.bulle }]}>
-          {bulle.slice(0, vues).join('')}
-          <Text style={styles.aVenir}>{bulle.slice(vues).join('')}</Text>
-        </Text>
+        {attente ? <Points immobile={sansAnimation} /> : (
+          <Text style={[text(entier ? 17 : 20, berryFonts.bouton), { color: c.bulle }]}>
+            {bulle.slice(0, vues).join('')}
+            <Text style={styles.aVenir}>{bulle.slice(vues).join('')}</Text>
+          </Text>
+        )}
         {ecrite && resteUneSuite && <PetiteFleche source={suite[0].source} immobile={sansAnimation} />}
       </View>
     </Pressable>
@@ -129,12 +149,33 @@ function PetiteFleche({ source, immobile }: { source: ImageSourcePropType; immob
   );
 }
 
+/** Trois points pendant que la réponse arrive. */
+function Points({ immobile }: { immobile: boolean }) {
+  const opacite = useRef(new Animated.Value(1)).current;
+  useEffect(() => {
+    if (immobile) return;
+    const boucle = Animated.loop(Animated.sequence([
+      Animated.timing(opacite, { toValue: 0.35, duration: 600, useNativeDriver: Platform.OS !== 'web' }),
+      Animated.timing(opacite, { toValue: 1, duration: 600, useNativeDriver: Platform.OS !== 'web' }),
+    ]));
+    boucle.start();
+    return () => { boucle.stop(); opacite.setValue(1); };
+  }, [immobile, opacite]);
+  return (
+    <Animated.View style={[styles.points, { opacity: opacite }]}>
+      {[0, 1, 2].map(i => <View key={i} style={styles.point} />)}
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
   cadre: { width: '100%', maxWidth: 344, alignSelf: 'center' },
-  compagnon: { alignSelf: 'center', width: 170, height: 210 },
+  compagnon: { alignSelf: 'center', overflow: 'hidden' },
   image: { width: '100%', height: '100%' },
   bulle: { minHeight: 142, paddingLeft: 36, paddingRight: 32, paddingTop: 38, paddingBottom: 38, marginTop: 14 },
-  devant: { marginTop: -90 },
+  devant: { marginTop: -DERRIERE },
+  points: { flexDirection: 'row', gap: 7, paddingVertical: 10 },
+  point: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#D6487E' },
   nom: {
     position: 'absolute', left: 22, top: -13, minWidth: 132, minHeight: 44, paddingHorizontal: 18, paddingBottom: 3,
     alignItems: 'center', justifyContent: 'center', transform: [{ rotate: '-4deg' }],

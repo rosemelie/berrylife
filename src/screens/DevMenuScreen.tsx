@@ -7,10 +7,11 @@ import { useStore } from '../store/useStore';
 // Menu QA — liste toutes les pages de l'app pour les revoir individuellement,
 // sans repasser par tout le parcours (auth → création de compte → questionnaire...)
 // à chaque fois. Accessible uniquement via ?qa=1 dans l'URL (web), voir App.tsx.
-const SECTIONS: { title: string; routes: { label: string; route: string }[] }[] = [
+const SECTIONS: { title: string; routes: { label: string; route: string; params?: object }[] }[] = [
   {
     title: 'Nouvelle version',
     routes: [
+      { label: 'Parler à son compagnon', route: 'Main', params: { screen: 'Compagnon' } },
       { label: 'Les nouveaux boutons', route: 'Boutons' },
       { label: 'Planche de style', route: 'Style' },
     ],
@@ -83,10 +84,10 @@ export function DevMenuScreen() {
             <Text style={s.sectionTitle}>{section.title}</Text>
             {section.routes.map(r => (
               <TouchableOpacity
-                key={r.route}
+                key={r.label}
                 style={s.btn}
                 activeOpacity={0.8}
-                onPress={() => navigation.navigate(r.route as never)}
+                onPress={() => navigation.navigate(r.route, r.params)}
               >
                 <Text style={s.btnTxt}>{r.label}</Text>
                 <Text style={s.btnRoute}>{r.route}</Text>

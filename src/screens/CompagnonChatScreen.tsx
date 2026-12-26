@@ -1,274 +1,263 @@
-import React, { useState } from 'react';
-import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput,
-  KeyboardAvoidingView, Platform, Alert, Linking,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useRef, useState } from 'react';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import { useStore } from '../store/useStore';
-import { useTheme } from '../hooks/useTheme';
-import { colors, spacing, fonts } from '../theme';
-import { COMPANIONS } from '../data/companions';
 import { CrisisInterruptCard } from '../components';
-import { CrisisTheme, getCrisisResource } from '../data/crisisResources';
+import { BoutonRond, BulleCompagnon, MessageCompagnon, MessageMoi } from '../components/boutons';
+import { BarreEcrire, FeuilleAide, ReponsesRapides, RessourceCiblee } from '../components/parler';
+import { COMPANIONS } from '../data/companions';
+import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { useDiscussion } from '../hooks/useDiscussion';
+import { useSansAnimation } from '../hooks/useSansAnimation';
+import { useTheme } from '../hooks/useTheme';
+import { useStore } from '../store/useStore';
+import { berryFonts, berryPalettes, couleursBoutons as c } from '../theme/berry';
 
-// Backend proxy (api/chat.ts, Vercel serverless) — jamais d'appel direct à l'API Anthropic
-// depuis le client, la clé n'existe que côté serveur. Vide = chemin relatif /api/chat (le
-// déploiement web sert l'app et l'API depuis le même domaine) ; à renseigner uniquement
-// pour un futur build natif ou pour pointer vers une instance `vercel dev` locale.
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL || '';
+const DECOR = require('../../assets/dessins/pn-jour.webp');
+const NAPPE = require('../../assets/dessins/pn-nappe.webp');
+const DENTELLE = require('../../assets/dessins/pn-di-dent.webp');
+const DECOR_RATIO = 1704 / 786;
 
-const QUICK_BTNS = [
-  "Je ne sais pas par quoi commencer",
-  "Je ne vais pas bien",
-];
-
-const DAILY_MSG_LIMIT = 20;
-
-// resourceTheme : posé sur un message bot précis quand la détection à 3 branches
-// (api/chat.ts) classe le tour en branche 2 (événement passé) — affiche une suggestion
-// de ressource ciblée sous CE message, jamais un numéro écrit par le modèle lui-même.
-interface ChatMsg { from: 'user' | 'bot'; text: string; resourceTheme?: CrisisTheme | null }
-
+// Deux mises en page pour la même conversation :
+// - « scène » (Normal) : le pique-nique, le compagnon en grand et sa dernière réplique ;
+// - « discussion » (Overstimulated, mode sombre, « Relire ») : les messages l'un sous l'autre.
+// Dès que la carte d'aide apparaît on passe en discussion : elle reste épinglée en haut et
+// les messages se lisent entiers dessous.
 export function CompagnonChatScreen() {
-  const { companion, restrictedMode, userName, isPremium } = useStore();
-  const th = useTheme();
   const nav = useNavigation() as any;
-  const comp = COMPANIONS[companion];
+  const insets = useSafeAreaInsets();
+  const { companion, restrictedMode, darkMode, zeroEnergieMode } = useStore();
+  const { calm, text } = useBerryStyle();
+  const th = useTheme();
+  const sansAnimation = useSansAnimation();
+  const { messages, envoyer, attente, reste, limitReached, crisisActive, crisisTheme } = useDiscussion();
+  const dessin = DESSINS_COMPAGNONS[companion];
 
-  const [messages, setMessages] = useState<ChatMsg[]>([
-    { from: 'bot', text: `Coucou 💜 Je suis là. Comment tu te sens aujourd'hui ? Tu peux tout me dire, sans filtre.` },
-    { from: 'bot', text: `Petite précision avant de commencer : je suis une IA généraliste bienveillante, pas un·e professionnel·le de santé. Je peux t'écouter, t'encourager et t'aider à avancer — mais pour un vrai suivi, parle à quelqu'un de qualifié 💜` },
-  ]);
-  const [input, setInput] = useState('');
-  const [sentCount, setSentCount] = useState(0);
-  const limitReached = sentCount >= DAILY_MSG_LIMIT;
+  const [relire, setRelire] = useState(false);
+  const [aide, setAide] = useState(false);
+  const [ecrit, setEcrit] = useState(false);
+  const [page, setPage] = useState({ l: 0, h: 0 });
+  const [zone, setZone] = useState(0);
+  const [bas, setBas] = useState(0);
+  const [bulle, setBulle] = useState(142);
+  const defile = useRef<ScrollView>(null);
 
-  // Détection de contenu sensible à 3 branches (brief dédié) — branche 1 déclenche la
-  // carte d'interruption, épinglée pour le reste de la session une fois apparue (jamais
-  // remise à zéro silencieusement, cf. brief : "reste visible/épinglée").
-  const [crisisActive, setCrisisActive] = useState(false);
-  const [crisisTheme, setCrisisTheme] = useState<CrisisTheme | null>(null);
+  const simple = calm || darkMode;
+  const petitEcran = page.h > 0 && page.h < 700;
+  const couleurTexte = darkMode ? th.textMain : undefined;
+  const fond = darkMode ? th.bg : berryPalettes.doux.page;
+  const bord = darkMode ? th.cardBorder : '#F3DAD8';
 
-  // Appelle le proxy backend (jamais l'API Anthropic directement) et affiche la réponse
-  // au fil du streaming plutôt que d'attendre le message complet.
-  const sendMsg = async (txt?: string) => {
-    const text = txt || input.trim();
-    if (!text || limitReached) return;
-    setInput('');
-    const history: ChatMsg[] = [...messages, { from: 'user', text }];
-    setMessages(history);
-    setSentCount(c => c + 1);
+  const dernierBot = [...messages].reverse().find(m => m.from === 'bot')!;
+  // Sur un petit écran, un message lié à la sécurité et sa ressource ne tiennent pas dans la scène.
+  const discussion = simple || relire || crisisActive || (petitEcran && !!dernierBot.entier);
+  const nappe = discussion && !simple;
+  const dernierMoi = [...messages].reverse().find(m => m.from === 'user')?.text;
+  const image = messages.length === 1 ? dessin.content ?? dessin.corps : dessin.corps;
 
-    // Bulle vide, remplie progressivement au fur et à mesure des chunks reçus.
-    setMessages(m => [...m, { from: 'bot', text: '' }]);
-
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/chat`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companion, isPremium, userName, messages: history }),
-      });
-      // Le serveur de dev Metro (npm run web) n'exécute pas les fonctions serverless Vercel :
-      // une route /api inconnue y répond en 200 avec le HTML de l'app (fallback SPA), pas une
-      // vraie 404 — sans ce garde-fou, ce HTML s'afficherait tel quel dans la bulle du
-      // compagnon. Un vrai backend renvoie toujours text/plain (voir api/chat.ts).
-      const contentType = res.headers.get('content-type') || '';
-      if (!res.ok || !res.body || !contentType.includes('text/plain')) {
-        throw new Error(`Réponse inattendue (HTTP ${res.status}, ${contentType})`);
-      }
-
-      // Signal de sécurité — jamais dans le corps du message (voir api/chat.ts), lu ici
-      // avant de consommer le flux. branch=1 épingle la carte d'interruption ; branch=2
-      // accroche une suggestion de ressource ciblée sous CE message une fois reçu.
-      const branch = Number(res.headers.get('X-Berry-Branch') || '0');
-      const theme = (res.headers.get('X-Berry-Theme') as CrisisTheme | null) || null;
-      if (branch === 1) {
-        setCrisisActive(true);
-        setCrisisTheme(theme);
-        // Fire-and-forget — ne bloque jamais l'affichage, aucune conséquence si ça échoue.
-        fetch(`${API_BASE_URL}/api/crisis-log`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ branch: 1 }),
-        }).catch(() => {});
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let acc = '';
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        acc += decoder.decode(value, { stream: true });
-        const soFar = acc;
-        setMessages(m => {
-          const copy = [...m];
-          copy[copy.length - 1] = { from: 'bot', text: soFar };
-          return copy;
-        });
-      }
-      if (branch === 2) {
-        setMessages(m => {
-          const copy = [...m];
-          copy[copy.length - 1] = { ...copy[copy.length - 1], resourceTheme: theme };
-          return copy;
-        });
-      }
-    } catch {
-      setMessages(m => {
-        const copy = [...m];
-        copy[copy.length - 1] = { from: 'bot', text: "Désolée, je n'ai pas pu répondre — réessaie dans un instant 💜" };
-        return copy;
-      });
-    }
+  const envoie = (texte: string) => envoyer(texte);
+  const retour = () => {
+    if (relire && !simple && !crisisActive) setRelire(false);
+    else nav.navigate('Accueil');
   };
 
+  const reponses = (
+    <ReponsesRapides
+      dernier={dernierMoi}
+      disabled={attente}
+      reponses={!limitReached}
+      onEnvoyer={envoie}
+      onAide={() => setAide(true)}
+      onRelire={!discussion && messages.length > 2 ? () => setRelire(true) : undefined}
+    />
+  );
+  const note = reste <= 5 && (
+    <Text style={[text(15, berryFonts.bouton), styles.note]}>
+      {reste > 1 ? `Encore ${reste} messages pour aujourd’hui.`
+        : reste === 1 ? 'Encore 1 message pour aujourd’hui.'
+          : `C’est tout pour aujourd’hui. ${dessin.nom} sera là demain.`}
+    </Text>
+  );
+
+  // Le compagnon prend la place qui reste au-dessus de la bulle, sans jamais disparaître.
+  const hautScene = insets.top + 54;
+  const hauteurImage = Math.round(Math.max(120, Math.min(440, (zone - hautScene - bulle - bas) / 0.6)));
+  const decorL = Math.max(page.l, page.h / DECOR_RATIO);
+
   return (
-    <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-      <View style={[s.topbar, { backgroundColor: th.headerBg }]}>
-        <View style={s.compHeader}>
-          <View style={s.compAvatar}>
-            <Text style={{ fontSize: 26 }}>{comp.emoji}</Text>
+    <View
+      style={[styles.page, { backgroundColor: nappe || !discussion ? berryPalettes.decor.page : fond }]}
+      onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}
+    >
+      {!discussion && (
+        <Image
+          source={DECOR}
+          accessible={false}
+          style={{ position: 'absolute', bottom: 0, left: (page.l - decorL) / 2, width: decorL, height: decorL * DECOR_RATIO }}
+        />
+      )}
+      {nappe && <Image source={NAPPE} resizeMode="repeat" accessible={false} style={[StyleSheet.absoluteFill, styles.plein]} />}
+
+      <View
+        style={[
+          styles.entete, { paddingTop: insets.top + 3 },
+          !discussion ? styles.enteteScene : nappe ? styles.enteteNappe : { backgroundColor: fond, borderBottomWidth: 1.5, borderBottomColor: bord },
+        ]}
+      >
+        <BoutonRond icone="retour" label={relire && !simple && !crisisActive ? 'Retour au pique-nique' : 'Retour à l’accueil'} onPress={retour} />
+        {discussion ? (
+          <View style={styles.titre}>
+            <View style={styles.tete}>
+              {dessin.corps
+                ? <Image source={dessin.corps} style={styles.teteImage} resizeMode="contain" accessible={false} />
+                : <Text aria-hidden style={styles.teteEmoji}>{COMPANIONS[companion].emoji}</Text>}
+            </View>
+            <Text accessibilityRole="header" style={[text(20, berryFonts.titre), styles.nom, { color: couleurTexte ?? c.titre }]}>{dessin.nom}</Text>
           </View>
-          <View style={s.compNameWrap}>
-            <Text style={[s.compName, { color: th.textMain, fontFamily: th.heading }]}>{comp.name}</Text>
-            <Text style={s.compSub}>
-              <Text style={{ color: '#77C23D' }}>● </Text>en ligne · là pour toi
-            </Text>
-          </View>
-          <TouchableOpacity style={s.changeBtn} onPress={() => nav.navigate('Compagnons')}>
-            <Text style={s.changeBtnTxt}>changer</Text>
-          </TouchableOpacity>
-        </View>
+        ) : <View style={styles.titre} />}
+        <BoutonRond icone="reglages" label="Paramètres" onPress={() => nav.navigate('Paramètres')} />
       </View>
+      {nappe && <Image source={DENTELLE} resizeMode="repeat" accessible={false} style={styles.dentelle} />}
+
+      {/* Rappel du Mode Zéro Énergie : ailleurs il est posé en haut à gauche, où se trouve ici le retour. */}
+      {zeroEnergieMode && (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => nav.navigate('ZeroEnergie')}
+          style={[styles.zero, !discussion && { position: 'absolute', top: insets.top + 8, zIndex: 3 }]}
+        >
+          <Text style={[text(14, berryFonts.bouton), styles.zeroTexte]}>Mode Zéro Énergie actif</Text>
+        </Pressable>
+      )}
 
       {/* Carte d'interruption (branche 1) — épinglée hors du ScrollView pour rester
           visible même quand on scrolle les messages, jamais "un message parmi d'autres". */}
       {crisisActive && <CrisisInterruptCard theme={crisisTheme} />}
 
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: 20 }}>
-          {/* Limite de messages + Premium */}
-          <View style={s.limitBanner}>
-            <Text style={s.limitTxt}>
-              💬 {sentCount}/{DAILY_MSG_LIMIT} messages aujourd'hui
-              {limitReached ? ' — limite atteinte' : ''}
-            </Text>
-            <TouchableOpacity style={s.premiumBtn} onPress={() => Alert.alert('✨ Berry Life Premium', 'Bientôt disponible : messages illimités, compagnonnes supplémentaires et plus encore.')}>
-              <Text style={s.premiumBtnTxt}>✨ Passer Premium — messages illimités</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Messages */}
-          <View style={{ gap: 10, marginBottom: 10 }}>
-            {messages.map((msg, i) => (
-              <View key={i} style={[s.msgRow, msg.from === 'user' && s.msgRowUser]}>
-                {msg.from === 'bot' && (
-                  <View style={s.msgAva}><Text style={{ fontSize: 15 }}>{comp.emoji}</Text></View>
-                )}
-                <View style={{ maxWidth: '75%' }}>
-                  <View style={[s.bubble, { maxWidth: undefined }, msg.from === 'user' ? s.bubbleUser : [s.bubbleBot, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]]}>
-                    <Text style={[s.bubbleTxt, { color: msg.from === 'user' ? '#FEEEFC' : th.textMain, fontFamily: th.body, fontSize: th.fs(12) }]}>{msg.text}</Text>
+      <KeyboardAvoidingView style={styles.corps} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView
+          key={discussion ? 'discussion' : 'scene'}
+          ref={defile}
+          style={styles.corps}
+          keyboardShouldPersistTaps="handled"
+          onLayout={e => setZone(e.nativeEvent.layout.height)}
+          onContentSizeChange={() => { if (discussion && messages.length > 1) defile.current?.scrollToEnd({ animated: !sansAnimation }); }}
+          contentContainerStyle={discussion ? styles.discussion : [styles.scene, { paddingTop: hautScene }]}
+        >
+          {discussion ? (
+            <>
+              {simple && dessin.corps && (
+                <Image source={dessin.content ?? dessin.corps} style={styles.grand} resizeMode="contain" accessible={false} />
+              )}
+              <View style={styles.messages} accessibilityLiveRegion="polite">
+                {messages.map((m, i) => (m.from === 'user' ? <MessageMoi key={i}>{m.text}</MessageMoi> : (
+                  <View key={i} style={styles.reponse}>
+                    <MessageCompagnon compagnon={dessin.bulle} nom={dessin.nom} tete={dessin.corps} emoji={COMPANIONS[companion].emoji} couleurTexte={couleurTexte}>
+                      {m.text}
+                    </MessageCompagnon>
+                    {m.resourceTheme && <View style={styles.decale}><RessourceCiblee theme={m.resourceTheme} /></View>}
                   </View>
-                  {/* Branche 2 (événement passé) — ressource ciblée sous CE message,
-                      jamais un numéro écrit par le modèle lui-même (voir api/chat.ts). */}
-                  {msg.resourceTheme !== undefined && msg.resourceTheme !== null && (() => {
-                    const resource = getCrisisResource(msg.resourceTheme!);
-                    return (
-                      <TouchableOpacity
-                        style={[s.resourceChip, { borderColor: th.cardBorder }]}
-                        onPress={() => Linking.openURL(resource.numbers[0].link)}
-                        activeOpacity={0.85}
-                      >
-                        <Text style={s.resourceChipTxt}>💜 {resource.label} — 📞 {resource.numbers[0].label}</Text>
-                        <Text style={s.resourceChipSub}>{resource.description}</Text>
-                      </TouchableOpacity>
-                    );
-                  })()}
-                </View>
-                {msg.from === 'user' && (
-                  <View style={s.msgAva}><Text style={{ fontSize: 15 }}>👤</Text></View>
+                )))}
+                {attente && (
+                  <MessageCompagnon compagnon={dessin.bulle} nom={dessin.nom} tete={dessin.corps} emoji={COMPANIONS[companion].emoji} couleurTexte={couleurTexte}>
+                    …
+                  </MessageCompagnon>
                 )}
               </View>
-            ))}
-          </View>
+              {!attente && <View style={styles.decale}>{reponses}</View>}
+              {note}
+            </>
+          ) : (
+            <>
+              <BulleCompagnon
+                compagnon={dessin.bulle}
+                nom={dessin.nom}
+                image={image}
+                hauteurImage={hauteurImage}
+                texte={dernierBot.text}
+                entier={dernierBot.entier}
+                attente={attente}
+                onHauteurBulle={setBulle}
+              />
+              <View style={styles.sousBulle} onLayout={e => setBas(e.nativeEvent.layout.height)}>
+                {!attente && dernierBot.resourceTheme && <RessourceCiblee theme={dernierBot.resourceTheme} />}
+                {dernierMoi && <MessageMoi>{dernierMoi}</MessageMoi>}
+                {reponses}
+                {note}
+              </View>
+            </>
+          )}
         </ScrollView>
 
-        {/* Quick replies — juste au-dessus de la saisie */}
-        {!limitReached && (
-          <View style={s.quickBtns}>
-            {QUICK_BTNS.map((txt, i) => (
-              <TouchableOpacity key={i} style={s.qbtn} onPress={() => sendMsg(txt)}>
-                <Text style={s.qbtnTxt}>{txt}</Text>
-              </TouchableOpacity>
-            ))}
+        <View
+          style={[
+            styles.pied, { paddingBottom: Math.max(8, insets.bottom) },
+            discussion && !nappe && { backgroundColor: fond, borderTopWidth: 1.5, borderTopColor: bord },
+            nappe && styles.piedNappe,
+          ]}
+        >
+          <View style={styles.colonne}>
+            {/* Mode restreint 13-14 ans — pas de chat libre, phrases pré-écrites uniquement */}
+            {restrictedMode ? (
+              <Text style={[text(15, berryFonts.bouton), styles.restreint]}>
+                🔒 Le chat libre est disponible à partir de 15 ans — utilise les phrases toutes prêtes ci-dessus.
+              </Text>
+            ) : !limitReached && (
+              <BarreEcrire dedans={simple} occupe={attente} onEnvoyer={envoie} onEcrit={setEcrit} />
+            )}
+            {!ecrit && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${dessin.nom} est une IA, pas une personne ni un médecin. Besoin d’aide ?`}
+                onPress={() => setAide(true)}
+                style={({ pressed }) => [styles.aide, !discussion && styles.aideScene, pressed && styles.appuye]}
+              >
+                <Text style={[text(14, berryFonts.bouton), styles.aideTexte, { color: couleurTexte ?? c.secondaire }]}>
+                  {simple || petitEcran ? `${dessin.nom} est une IA.  ` : `${dessin.nom} est une IA, pas une personne ni un médecin.\nBesoin de parler à quelqu’un\u00A0?  `}
+                  <Text style={[styles.lien, { color: couleurTexte ?? c.titre }]}>{simple || petitEcran ? 'Besoin d’aide\u00A0?' : '3114\u00A0ou\u00A015'}</Text>
+                </Text>
+              </Pressable>
+            )}
           </View>
-        )}
-
-        {/* Mode restreint 13-14 ans — pas de chat libre, phrases pré-écrites uniquement */}
-        {restrictedMode ? (
-          <Text style={s.restrictedNote}>🔒 Le chat libre est disponible à partir de 15 ans — utilise les phrases toutes prêtes ci-dessus.</Text>
-        ) : (
-          <View style={[s.inputBar, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            <TextInput
-              style={[s.textInput, { backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body, fontSize: th.fs(12) }, limitReached && { opacity: 0.5 }]}
-              value={input}
-              onChangeText={setInput}
-              placeholder={limitReached ? 'Limite de messages atteinte pour aujourd\'hui' : 'Écris ce que tu ressens…'}
-              placeholderTextColor="#DE7CCB"
-              multiline
-              editable={!limitReached}
-            />
-            <TouchableOpacity style={[s.sendBtn, limitReached && { opacity: 0.5 }]} onPress={() => sendMsg()} disabled={limitReached}>
-              <Text style={{ color: '#FEEEFC', fontSize: 18 }}>➤</Text>
-            </TouchableOpacity>
-          </View>
-        )}
-        <Text style={s.disclaimer}>
-          {comp.name} est bienveillante, pas un·e professionnel·le de santé. Si un signal de danger actuel est détecté, des ressources d'aide s'affichent automatiquement — sinon : 3114.
-        </Text>
+        </View>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+
+      <FeuilleAide visible={aide} nom={dessin.nom} onFermer={() => setAide(false)} />
+    </View>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FEEEFC' },
-  topbar: { backgroundColor: '#FCDAF8', padding: spacing.lg },
-
-  compHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  compAvatar: { width: 46, height: 46, borderRadius: 23, backgroundColor: '#FCDAF8', alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: '#FCDAF8' },
-  compNameWrap: { flex: 1, alignItems: 'center' },
-  compName: { fontFamily: fonts.heading, fontSize: 16, color: colors.chocolateKisses },
-  compSub: { fontSize: 10, color: '#A72A8E' },
-  changeBtn: { backgroundColor: 'rgba(255,255,255,0.6)', borderRadius: 14, paddingVertical: 5, paddingHorizontal: 10 },
-  changeBtnTxt: { fontSize: 10, color: '#A72A8E', fontWeight: '700' },
-
-  limitBanner: { backgroundColor: '#FEEEFC', borderWidth: 1.5, borderColor: '#FCDAF8', borderRadius: 14, padding: 10, marginBottom: 12 },
-  limitTxt: { fontSize: 11, color: '#A72A8E', fontWeight: '600', marginBottom: 6 },
-  premiumBtn: { backgroundColor: '#DE7CCB', borderRadius: 20, paddingVertical: 6, paddingHorizontal: 12, alignSelf: 'flex-start' },
-  premiumBtnTxt: { color: '#FEEEFC', fontSize: 10, fontWeight: '700' },
-
-  quickBtns: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, paddingHorizontal: spacing.md, paddingTop: 8 },
-  qbtn: { backgroundColor: '#FEEEFC', borderWidth: 1.5, borderColor: '#FCDAF8', borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10 },
-  qbtnTxt: { fontSize: 10, color: '#A72A8E' },
-
-  msgRow: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
-  msgRowUser: { flexDirection: 'row-reverse' },
-  msgAva: { width: 30, height: 30, borderRadius: 15, backgroundColor: '#FCDAF8', alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  bubble: { maxWidth: '75%', padding: 9, borderRadius: 16 },
-  bubbleBot: { backgroundColor: '#FEEEFC', borderWidth: 1.5, borderColor: '#FCDAF8', borderBottomLeftRadius: 4 },
-  bubbleUser: { backgroundColor: '#DE7CCB', borderBottomRightRadius: 4 },
-  bubbleTxt: { fontSize: 12, lineHeight: 18, color: colors.chocolateKisses, fontFamily: fonts.body },
-
-  resourceChip: { marginTop: 5, backgroundColor: 'rgba(167,42,142,0.08)', borderWidth: 1.5, borderRadius: 12, padding: 9 },
-  resourceChipTxt: { fontSize: 11, fontWeight: '700', color: '#A72A8E', marginBottom: 2 },
-  resourceChipSub: { fontSize: 9.5, color: '#A72A8E' },
-
-  inputBar: { flexDirection: 'row', gap: 8, padding: spacing.sm, borderTopWidth: 1.5 },
-  textInput: { flex: 1, borderWidth: 1.5, borderColor: '#FCDAF8', borderRadius: 14, padding: 9, fontSize: 12, fontFamily: fonts.body, color: colors.text, maxHeight: 80, backgroundColor: '#FEEEFC' },
-  sendBtn: { backgroundColor: '#DE7CCB', borderRadius: 12, paddingHorizontal: 14, alignItems: 'center', justifyContent: 'center' },
-  disclaimer: { fontSize: 9, color: '#DE7CCB', textAlign: 'center', paddingBottom: 6 },
-  restrictedNote: { fontSize: 10.5, color: '#A72A8E', textAlign: 'center', paddingHorizontal: spacing.md, paddingVertical: 8 },
+const styles = StyleSheet.create({
+  page: { flex: 1, overflow: 'hidden' },
+  plein: { width: '100%', height: '100%' },
+  corps: { flex: 1 },
+  entete: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 6, paddingBottom: 3, zIndex: 2 },
+  enteteScene: { position: 'absolute', top: 0, left: 0, right: 0, pointerEvents: 'box-none' },
+  enteteNappe: { backgroundColor: '#FFDDE8' },
+  titre: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, pointerEvents: 'none' },
+  tete: { width: 46, height: 46, overflow: 'hidden' },
+  teteImage: { width: 46, height: 66 },
+  teteEmoji: { fontSize: 32, lineHeight: 44, textAlign: 'center' },
+  nom: { flexShrink: 1 },
+  dentelle: { width: '100%', height: 28 },
+  zero: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#4A3F5C' },
+  zeroTexte: { color: c.blanc },
+  scene: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 14 },
+  sousBulle: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: 10, paddingBottom: 8, gap: 10 },
+  discussion: { width: '100%', maxWidth: 620, alignSelf: 'center', padding: 16, gap: 14 },
+  grand: { alignSelf: 'center', width: 150, height: 190 },
+  messages: { gap: 18 },
+  reponse: { gap: 10 },
+  decale: { paddingLeft: 52 },
+  note: { alignSelf: 'center', textAlign: 'center', color: c.secondaire, backgroundColor: c.papier, borderRadius: 14, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 5 },
+  pied: { paddingHorizontal: 12, paddingTop: 8 },
+  piedNappe: { backgroundColor: '#FFF6F8' },
+  colonne: { width: '100%', maxWidth: 620, alignSelf: 'center', gap: 6 },
+  restreint: { textAlign: 'center', color: c.secondaire, backgroundColor: c.papier, borderRadius: 16, overflow: 'hidden', paddingHorizontal: 14, paddingVertical: 8 },
+  aide: { minHeight: 44, justifyContent: 'center', borderRadius: 16, paddingHorizontal: 6, paddingVertical: 4 },
+  aideScene: { backgroundColor: 'rgba(255,246,248,0.85)' },
+  aideTexte: { textAlign: 'center' },
+  lien: { textDecorationLine: 'underline' },
+  appuye: { opacity: 0.7 },
 });

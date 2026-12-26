@@ -35,21 +35,21 @@ export function ReponseImportante({ label, selected, onPress, disabled, multiple
   );
 }
 
-/** 5. Réponse secondaire : reste blanche, avec un bord rouge quand elle est choisie. */
-export function ReponseSecondaire({ label, selected, onPress, disabled, multiple, style }: Props) {
+/** 5. Réponse secondaire : reste blanche, avec un bord rouge quand elle est choisie. `action` : elle s'envoie au lieu de se cocher. */
+export function ReponseSecondaire({ label, selected, onPress, disabled, multiple, action, style }: Props & { action?: boolean }) {
   const { text } = useBerryStyle();
   return (
     <BoutonImage
       label={label}
-      role={multiple ? 'checkbox' : 'radio'}
-      selected={selected}
+      role={action ? 'button' : multiple ? 'checkbox' : 'radio'}
+      selected={action ? undefined : selected}
       disabled={disabled}
       onPress={onPress}
       visuels={VISUELS.reponse}
       visuelsChoisis={VISUELS.reponseChoisie}
-      style={[styles.secondaire, disabled && styles.bloquee, style]}
+      style={[styles.secondaire, action && styles.action, disabled && styles.bloquee, style]}
     >
-      <Text style={[text(17, berryFonts.bouton), styles.texte, { color: selected ? c.titre : c.texte }]}>{label}</Text>
+      <Text style={[text(action ? 15.5 : 17, berryFonts.bouton), styles.texte, { color: selected ? c.titre : c.texte }]}>{label}</Text>
     </BoutonImage>
   );
 }
@@ -74,10 +74,11 @@ export function Etiquette({ label, selected, onPress, disabled, style }: Omit<Pr
 }
 
 const styles = StyleSheet.create({
-  texte: { textAlign: 'center' },
+  texte: { textAlign: 'center', flexShrink: 1, maxWidth: '100%' },
   importante: { minWidth: 110, minHeight: 66, paddingHorizontal: 18, paddingTop: 10, paddingBottom: 16 },
   carree: { minWidth: 96, minHeight: 100, paddingHorizontal: 14, paddingTop: 12, paddingBottom: 17, gap: 2 },
-  secondaire: { minWidth: 100, minHeight: 54, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 13 },
+  secondaire: { maxWidth: '100%', minWidth: 100, minHeight: 54, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 13 },
+  action: { paddingHorizontal: 16, paddingTop: 11, paddingBottom: 16 },
   etiquette: { minWidth: 84, minHeight: 46, paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12 },
   bloquee: { opacity: 0.5 },
 });

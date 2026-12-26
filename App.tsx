@@ -39,7 +39,7 @@ import { useTheme } from './src/hooks/useTheme';
 
 const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
-const navRef = createNavigationContainerRef();
+const navRef = createNavigationContainerRef<Record<string, object | undefined>>();
 
 function MainTabs() {
   const { overstimulatedMode, darkMode, dyslexiaFont } = useStore();
@@ -76,11 +76,12 @@ function MainTabs() {
         options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'} size={22} color={color} /> }}
       />
       {/* Route encore nommée "Compagnon" en interne (cible de plusieurs nav.navigate),
-          seul le libellé visible de l'onglet devient "IA". */}
+          seul le libellé visible de l'onglet devient "IA". La page prend tout l'écran : son
+          bouton retour ramène à l'Accueil. */}
       <Tab.Screen
         name="Compagnon"
         component={CompagnonChatScreen}
-        options={{ tabBarLabel: 'IA', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
+        options={{ tabBarStyle: { display: 'none' }, tabBarLabel: 'IA', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
       />
       <Tab.Screen
         name="Accueil"
@@ -120,12 +121,17 @@ function MainTabs() {
   );
 }
 
-function AppNavigator() {
+function AppNavigator({ onRoute }: { onRoute: (nom?: string) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
   const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
   const th = useTheme();
   return (
-    <NavigationContainer key={navKey} ref={navRef}>
+    <NavigationContainer
+      key={navKey}
+      ref={navRef}
+      onReady={() => onRoute(navRef.getCurrentRoute()?.name)}
+      onStateChange={() => onRoute(navRef.getCurrentRoute()?.name)}
+    >
       {/* contentStyle : le conteneur natif de chaque écran (native-stack) est blanc par
           défaut — sans ça, ce blanc apparaît brièvement dans les marges (encoche, barre
           du bas) avant/autour de l'écran, quel que soit le fond que celui-ci pose lui-même. */}
@@ -286,6 +292,7 @@ function AppContent() {
   const { hasHydrated, hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
   const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
   const [showSplash, setShowSplash] = useState(true);
+  const [route, setRoute] = useState<string>();
   const isQaMode = Platform.OS === 'web'
     && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('qa') === '1';
@@ -304,9 +311,10 @@ function AppContent() {
 
   return (
     <View style={{ flex: 1 }}>
-      <AppNavigator />
-      <GlobalTopIcons />
-      <ZeroEnergieBanner />
+      <AppNavigator onRoute={setRoute} />
+      {/* La page « Parler à son compagnon » a ses propres boutons et son propre rappel. */}
+      {route !== 'Compagnon' && <GlobalTopIcons />}
+      {route !== 'Compagnon' && <ZeroEnergieBanner />}
     </View>
   );
 }

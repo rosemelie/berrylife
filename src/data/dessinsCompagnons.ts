@@ -1,0 +1,33 @@
+import { ImageSourcePropType } from 'react-native';
+import type { CompagnonBulle } from '../components/boutons';
+import type { CompanionKey } from '../store/useStore';
+
+interface DessinCompagnon {
+  /** Couleurs et étiquette de nom utilisées dans la bulle. */
+  bulle: CompagnonBulle;
+  nom: string;
+  corps?: ImageSourcePropType;
+  /** Visage content, pour l'accueil seulement. */
+  content?: ImageSourcePropType;
+  /** Première phrase ; « @ » est remplacé par le prénom. */
+  bonjour: string;
+}
+
+export const DESSINS_COMPAGNONS: Record<CompanionKey, DessinCompagnon> = {
+  cherry: {
+    bulle: 'cherry', nom: 'Chérie', bonjour: 'Coucou @ ! Je suis là. On fait quoi ?',
+    corps: require('../../assets/dessins/pn-ch-a.webp'), content: require('../../assets/dessins/pn-ch-b.webp'),
+  },
+  berry: { bulle: 'berry', nom: 'Berry', bonjour: 'Salut @. On commence par quoi ?', corps: require('../../assets/dessins/pn-p-berry.webp') },
+  memelou: { bulle: 'memelou', nom: 'Meme-lou', bonjour: 'Coucou @ !! Trop contente de te voir !', corps: require('../../assets/dessins/pn-p-memelou.webp') },
+  malika: { bulle: 'malika', nom: 'Malika', bonjour: 'bonjour @. installe-toi, on a le temps.', corps: require('../../assets/dessins/pn-p-malika.webp') },
+  mure: { bulle: 'mure', nom: 'Mure', bonjour: 'Salut @ ! (^_-) Quoi de neuf ?', corps: require('../../assets/dessins/pn-p-mure.webp') },
+  // Olive n'a pas encore de dessin ni d'étiquette validés : étiquette verte de Meme-lou, et pas de personnage.
+  olive: { bulle: 'memelou', nom: 'Olive', bonjour: 'coucou @ ! je suis là. on fait quoi ?' },
+};
+
+export function phraseBonjour(compagnon: CompanionKey, prenom: string) {
+  const { bonjour } = DESSINS_COMPAGNONS[compagnon];
+  const nom = prenom.trim();
+  return nom ? bonjour.replace('@', () => nom) : bonjour.replace(' @', '');
+}
