@@ -33,7 +33,6 @@ import { ShopScreen } from './src/screens/ShopScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { DevMenuScreen } from './src/screens/DevMenuScreen';
 import { StyleScreen } from './src/screens/StyleScreen';
-import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -165,21 +164,11 @@ function AppNavigator() {
 // uniquement via ?qa=1 dans l'URL (web) — n'affecte en rien le flux normal.
 function QaNavigator() {
   const th = useTheme();
-  const setWantsAccount = useStore(s => s.setWantsAccount);
   return (
     <NavigationContainer ref={navRef}>
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
         <Stack.Screen name="DevMenu" component={DevMenuScreen} />
         <Stack.Screen name="Style" component={StyleScreen} />
-        <Stack.Screen name="Accueil2">
-          {({ navigation }: any) => (
-            <WelcomeScreen
-              onSignup={() => { setWantsAccount(true); navigation.navigate('CreationCompte'); }}
-              onGuest={() => { setWantsAccount(false); navigation.navigate('CreationCompte'); }}
-              onLogin={() => navigation.navigate('Main')}
-            />
-          )}
-        </Stack.Screen>
         <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
         <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
         <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />

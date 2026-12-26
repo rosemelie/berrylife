@@ -10,10 +10,7 @@ import { useStore } from '../store/useStore';
 const SECTIONS: { title: string; routes: { label: string; route: string }[] }[] = [
   {
     title: 'Nouvelle version',
-    routes: [
-      { label: 'Planche de style', route: 'Style' },
-      { label: 'Accueil : le pique-nique', route: 'Accueil2' },
-    ],
+    routes: [{ label: 'Planche de style', route: 'Style' }],
   },
   {
     title: 'Onboarding',
