@@ -33,6 +33,7 @@ import { ShopScreen } from './src/screens/ShopScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { DevMenuScreen } from './src/screens/DevMenuScreen';
 import { StyleScreen } from './src/screens/StyleScreen';
+import { BoutonsScreen } from './src/screens/BoutonsScreen';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -169,6 +170,7 @@ function QaNavigator() {
       <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
         <Stack.Screen name="DevMenu" component={DevMenuScreen} />
         <Stack.Screen name="Style" component={StyleScreen} />
+        <Stack.Screen name="Boutons" component={BoutonsScreen} />
         <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
         <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
         <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />

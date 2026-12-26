@@ -1,0 +1,54 @@
+import React, { useState } from 'react';
+import { Image, ImageSourcePropType, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { FondImage, Taille } from './FondImage';
+import { COMPAGNONS_BULLE, CompagnonBulle, VISUELS } from './visuels';
+
+interface MessageCompagnonProps {
+  compagnon: CompagnonBulle;
+  tete: ImageSourcePropType;
+  children: string;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** 13. Message d'un compagnon : sans bulle, le nom dans sa couleur. */
+export function MessageCompagnon({ compagnon, tete, children, style }: MessageCompagnonProps) {
+  const { text } = useBerryStyle();
+  const { nom, couleur } = COMPAGNONS_BULLE[compagnon];
+  return (
+    <View style={[styles.ligne, style]}>
+      <View style={styles.tete}>
+        <Image source={tete} style={styles.corps} resizeMode="contain" accessible={false} />
+      </View>
+      <View style={styles.texte}>
+        <Text style={[text(15.5, berryFonts.titre), { color: couleur }]}>{nom}</Text>
+        <Text style={[text(16.5, berryFonts.bouton), { color: c.texte }]}>{children}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** 13 bis. Réponse de la personne, dans une pastille blanche à droite. */
+export function MessageMoi({ children, style }: { children: string; style?: StyleProp<ViewStyle> }) {
+  const { text } = useBerryStyle();
+  const [taille, setTaille] = useState<Taille>();
+  return (
+    <View
+      style={[styles.moi, style]}
+      onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
+    >
+      <FondImage visuels={VISUELS.messageMoi} taille={taille} />
+      <Text style={[text(16.5, berryFonts.bouton), { color: c.texte }]}>{children}</Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  ligne: { flexDirection: 'row', alignItems: 'flex-start', gap: 7 },
+  // Seule la tête du dessin se voit : le reste dépasse sous le cadre.
+  tete: { width: 46, height: 46, overflow: 'hidden' },
+  corps: { width: 46, height: 66 },
+  texte: { flex: 1 },
+  moi: { alignSelf: 'flex-end', maxWidth: '86%', minHeight: 54, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 9, paddingBottom: 14 },
+});

@@ -15,13 +15,13 @@ export function useBerryStyle() {
   const textSize = useStore(s => s.textSize);
   const spaced = useStore(s => s.letterSpacing);
 
-  const text = (size: number): TextStyle => {
+  const text = (size: number, famille: string = berryFonts.main): TextStyle => {
     const fontSize = Math.max(
       MIN_FONT_SIZE,
       Math.round(size * (SIZE_SCALE[textSize] ?? 1) * (dyslexia ? DYSLEXIA_SCALE : 1)),
     );
     return {
-      fontFamily: dyslexia ? berryFonts.dyslexia : berryFonts.main,
+      fontFamily: dyslexia ? berryFonts.dyslexia : famille,
       fontSize,
       lineHeight: Math.round(fontSize * (dyslexia ? 1.6 : 1.35)),
       letterSpacing: spaced ? 0.5 : 0,

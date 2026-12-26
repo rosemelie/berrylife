@@ -293,7 +293,7 @@ const INITIAL_STATE = {
   overstimulatedMode: false,
   dyslexiaFont: false,
   letterSpacing: false,
-  textSize: 'M',
+  textSize: 'M' as BerryState['textSize'],
   alertAt75: true,
   hideIfLow: true,
   morningQuiz: true,
@@ -315,7 +315,7 @@ const INITIAL_STATE = {
   moodFluctuationScore: 0,
   accalmieOverride: 'auto' as const,
   accalmieLastVariationDate: '',
-  accalmieDailyQuestAdds: [] as string[],
+  accalmieDailyQuestAdds: [] as { date: string; count: number }[],
 
   jeuneModeActive: false,
   jeunePracticeId: '',
@@ -341,8 +341,8 @@ const INITIAL_STATE = {
 
   todayBasket: [] as any[],
   scoreHistory: [] as any[],
-  todayDoneIds: [] as string[],
-  todaySkippedIds: [] as string[],
+  todayDoneIds: [] as number[],
+  todaySkippedIds: [] as number[],
   todayScore: 0,
 
   statXp: STAT_KEYS.reduce((acc, k) => ({ ...acc, [k]: 0 }), {} as Record<StatKey, number>),
