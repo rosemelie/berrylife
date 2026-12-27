@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { changerMode } from '../VoileMode';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { useTexteEntree } from '../../hooks/useTexteEntree';
@@ -27,7 +28,7 @@ export function FenetreReglages({ visible, onFermer, bol, onBol, children }: Pro
   return (
     <Fenetre titre={t.reglages} visible={visible} onFermer={onFermer}>
       <View>
-        <Ligne label="Overstimulated" aide={t.overstimulated} actif={store.overstimulatedMode} onChange={store.toggleOverstimulated} />
+        <Ligne label="Overstimulated" aide={t.overstimulated} actif={store.overstimulatedMode} onChange={changerMode} />
         <Ligne label={t.sansAnimation} actif={store.reduceAnimations} onChange={() => store.toggle('reduceAnimations')} />
         <Ligne label={t.grand} actif={grand} onChange={() => store.setTextSize(grand ? 'M' : 'L')} />
         <Ligne label={t.dyslexie} actif={store.dyslexiaFont} onChange={store.toggleDyslexia} />

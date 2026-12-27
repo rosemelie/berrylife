@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, ReponseImportante, ReponseSecondaire } from '../boutons';
@@ -45,9 +46,33 @@ export function ChampTexte({ label, ...reste }: TextInputProps & { label: string
 const PISTE = require('../../../assets/pages/piste.webp');
 const SOLEIL = require('../../../assets/pages/bsoleil.webp');
 const NUAGE = require('../../../assets/pages/bnuage.webp');
+const TRAJET = 158;
 export function SoleilNuage({ avecDecor }: { avecDecor: string }) {
   const { calm, text } = useBerryStyle();
+  const immobile = useMouvementReduit();
   const basculer = useStore(s => s.toggleOverstimulated);
+  const x = useRef(new Animated.Value(calm ? TRAJET : 0)).current;
+  const aller = (droite: boolean) => Animated.timing(x, { toValue: droite ? TRAJET : 0, duration: immobile ? 0 : 280, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  useEffect(() => { aller(calm); }, [calm]);
+
+  // Le doigt emmène l'astre ; au lâcher, il va du côté le plus proche.
+  const lacher = (dx: number) => {
+    const etait = useStore.getState().overstimulatedMode;
+    const droite = Math.abs(dx) < 6 ? !etait : (etait ? TRAJET : 0) + dx > TRAJET / 2;
+    if (droite !== etait) basculer(); else aller(droite);
+  };
+  const actions = useRef({ lacher, aller });
+  actions.current = { lacher, aller };
+  const gestes = useRef(PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => x.setValue(Math.max(0, Math.min(TRAJET, (useStore.getState().overstimulatedMode ? TRAJET : 0) + g.dx))),
+    onPanResponderRelease: (_, g) => actions.current.lacher(g.dx),
+    onPanResponderTerminate: () => actions.current.aller(useStore.getState().overstimulatedMode),
+  })).current;
+  const nuage = x.interpolate({ inputRange: [0, TRAJET], outputRange: [0, 1] });
+  const soleil = x.interpolate({ inputRange: [0, TRAJET], outputRange: [1, 0] });
+
   const mot = (label: string, choisi: boolean) => (
     <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: choisi }} aria-checked={choisi} onPress={() => { if (!choisi) basculer(); }} style={styles.mot}>
       <Text style={[text(17, berryFonts.bouton), styles.centre, { color: choisi ? c.titre : c.secondaire }, choisi && styles.souligne]}>{label}</Text>
@@ -55,10 +80,14 @@ export function SoleilNuage({ avecDecor }: { avecDecor: string }) {
   );
   return (
     <View style={styles.bascule}>
-      <Pressable accessible={false} tabIndex={-1} onPress={basculer} style={styles.piste}>
-        {calm ? <View style={styles.pisteCalme} /> : <Image source={PISTE} accessible={false} resizeMode="stretch" style={styles.plein} />}
-        <Image source={calm ? NUAGE : SOLEIL} accessible={false} resizeMode="contain" style={[styles.astre, calm ? styles.aDroite : styles.aGauche]} />
-      </Pressable>
+      <View {...gestes.panHandlers} style={[styles.piste, SANS_DEFILER]}>
+        <Animated.View style={[styles.pisteCalme, { opacity: nuage }]} />
+        <Animated.View style={[styles.plein, { opacity: soleil }]}><Image source={PISTE} accessible={false} resizeMode="stretch" style={styles.plein} /></Animated.View>
+        <Animated.View style={[styles.astre, { transform: [{ translateX: x }] }]}>
+          <Animated.Image source={SOLEIL} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: soleil }]} />
+          <Animated.Image source={NUAGE} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: nuage }]} />
+        </Animated.View>
+      </View>
       <View accessibilityRole="radiogroup" style={styles.mots}>
         {mot(avecDecor, !calm)}
         {mot('Overstimulated', calm)}
@@ -200,6 +229,8 @@ export function OuiNon({ valeur, onChange, oui, non, passer }: { valeur: string;
 }
 
 // Le cadre du navigateur, dessiné autour d'un champ actif : le nôtre le remplace.
+// Sur le web, le doigt glisse l'astre au lieu de faire défiler la page ou d'attraper l'image.
+const SANS_DEFILER = { touchAction: 'none', userSelect: 'none', cursor: 'grab' } as unknown as ViewStyle;
 export const SANS_CONTOUR = { outlineStyle: 'none' } as unknown as TextStyle;
 
 const styles = StyleSheet.create({
@@ -220,9 +251,7 @@ const styles = StyleSheet.create({
   bascule: { gap: 6, paddingVertical: 8 },
   piste: { alignSelf: 'center', width: 250, height: 98, justifyContent: 'center' },
   pisteCalme: { height: 72, borderRadius: 36, backgroundColor: '#FBD3DF' },
-  astre: { position: 'absolute', width: 88, height: 88 },
-  aGauche: { left: 2 },
-  aDroite: { right: 2 },
+  astre: { position: 'absolute', left: 2, width: 88, height: 88, pointerEvents: 'none' },
   mots: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 22 },
   mot: { minHeight: 44, minWidth: 44, justifyContent: 'center' },
   souligne: { textDecorationLine: 'underline' },

@@ -23,6 +23,7 @@ import { AuthScreen } from './src/screens/AuthScreen';
 import { InformationDebutScreen } from './src/screens/InformationDebutScreen';
 import { AdaptationSuggestionsScreen } from './src/screens/AdaptationSuggestionsScreen';
 import { CompagnonChatScreen } from './src/screens/CompagnonChatScreen';
+import { changerMode, VoileMode } from './src/components/VoileMode';
 import { SplashScreen } from './src/screens/SplashScreen';
 import { MenuBas } from './src/components/menu/MenuBas';
 import { useStore } from './src/store/useStore';
@@ -105,7 +106,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
 // Boutons globaux top-gauche (mode épuré) / top-droite (paramètres) — style icône simple,
 // cohérent avec le bouton ⚙️ déjà présent sur Accueil, plutôt qu'un FAB flottant en pilule.
 function GlobalTopIcons() {
-  const { hasProfileSetup, hasOnboarded, overstimulatedMode, toggleOverstimulated } = useStore();
+  const { hasProfileSetup, hasOnboarded, overstimulatedMode } = useStore();
   const th = useTheme();
   const insets = useSafeAreaInsets();
   if (!hasProfileSetup || !hasOnboarded) return null;
@@ -113,7 +114,7 @@ function GlobalTopIcons() {
     <>
       <TouchableOpacity
         style={[fab.iconBtn, { top: insets.top + 8, right: 56 }]}
-        onPress={toggleOverstimulated}
+        onPress={changerMode}
         activeOpacity={0.7}
       >
         <Ionicons name={overstimulatedMode ? 'pulse' : 'pulse-outline'} size={20} color={overstimulatedMode ? '#c060c0' : th.textMain} />
@@ -140,7 +141,8 @@ const fab = StyleSheet.create({
 // La page de transition s'affiche une fois par ouverture, juste avant l'accueil. Une personne qui
 // arrive la voit donc à la fin du questionnaire.
 function AppContent() {
-  const { hasHydrated, hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
+  const { hasHydrated, hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions, darkMode } = useStore();
+  const th = useTheme();
   const pretPourAccueil = hasCompletedAuth && hasProfileSetup && hasOnboarded && hasSeenAdaptationSuggestions;
   const [showSplash, setShowSplash] = useState(true);
   const [sansIcones, setSansIcones] = useState(false);
@@ -155,6 +157,7 @@ function AppContent() {
     <View style={{ flex: 1 }}>
       <AppNavigator onRoute={setSansIcones} />
       {!sansIcones && <GlobalTopIcons />}
+      <VoileMode couleur={darkMode ? th.bg : '#FFF6F1'} />
       {pretPourAccueil && showSplash && <SplashScreen onContinue={() => setShowSplash(false)} />}
     </View>
   );

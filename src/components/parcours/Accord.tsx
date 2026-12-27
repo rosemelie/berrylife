@@ -10,10 +10,10 @@ import { Fenetre } from '../entree/Fenetre';
 import { GLISSER_WEB } from '../entree/ObjetAGlisser';
 
 type Trait = { x: number; y: number }[];
-const H = 84;
+const H = 72;
 const coeur = (l: number): Trait => Array.from({ length: 41 }, (_, i) => {
   const a = (i / 40) * 2 * Math.PI;
-  return { x: l / 2 + 2.05 * 16 * Math.sin(a) ** 3, y: 36 - 2.05 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) };
+  return { x: l / 2 + 2.05 * 16 * Math.sin(a) ** 3, y: 31 - 1.9 * (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) };
 });
 const longueur = (traits: Trait[]) => traits.reduce((s, t) => s + t.reduce((d, p, i) => (i ? d + Math.hypot(p.x - t[i - 1].x, p.y - t[i - 1].y) : 0), 0), 0);
 
@@ -57,10 +57,12 @@ export function Accord({ signe, onSigne, t }: { signe: boolean; onSigne: (v: boo
               ))}
             </Svg>
           </View>
+          <View style={styles.bas}>
           <Text style={[text(15, berryFonts.bouton), styles.petit]}>{t.enSignant}</Text>
           {signe || traits.length
             ? <LienDiscret label={t.effacer} onPress={() => { poser([]); onSigne(false); }} />
             : <LienDiscret label={t.coeur} onPress={() => { poser([coeur(largeur.current)]); onSigne(true); }} />}
+          </View>
         </>
       )}
       <FenetreCgu visible={lire} onFermer={() => setLire(false)} />
@@ -87,7 +89,8 @@ export function FenetreCgu({ visible, onFermer }: { visible: boolean; onFermer: 
 }
 
 const styles = StyleSheet.create({
-  liste: { gap: 4 },
+  liste: { gap: 2 },
+  bas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16 },
   phrase: { textAlign: 'center', color: c.texte },
   petit: { textAlign: 'center', color: c.secondaire },
   zone: { height: H, borderBottomWidth: 3, borderStyle: 'dotted', borderColor: c.ombre, alignItems: 'center', justifyContent: 'center' },

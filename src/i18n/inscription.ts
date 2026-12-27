@@ -2,7 +2,7 @@ import { AppLanguage } from '../store/useStore';
 
 const fr = {
   retour: 'Retour', suivant: 'Suivant', passer: 'Passer', question: (n: number, total: number) => `Question ${n} sur ${total}`,
-  doucement: 'On commence doucement ?', trop: 'Trop chargé ? Glisse le soleil à droite.', decor: 'Avec décor',
+  doucement: 'On commence doucement ?', trop: 'Trop chargé ? Glisse le soleil à droite.', vide: 'Glisse le nuage à gauche pour le décor.', decor: 'Avec décor',
   nom: 'Comment doit-on t’appeler ?', nomAide: 'Ton vrai prénom ou un pseudo.', nomVide: 'Ton prénom…', errNom: 'Écris un prénom ou un pseudo.',
   gateau: 'Compose ton gâteau d’anniversaire', naissance: 'Ta date de naissance', naissanceAide: 'Pour adapter l’application à ton âge.', errNaissance: 'Choisis le jour, le mois et l’année.',
   jour: 'Jour', mois: 'Mois', annee: 'Année', moins: 'avant', plus: 'après', choisir: 'choisir', fini: 'C’est bon',
@@ -30,7 +30,7 @@ export type TexteInscription = typeof fr;
 
 const en: TexteInscription = {
   retour: 'Back', suivant: 'Next', passer: 'Skip', question: (n, total) => `Question ${n} of ${total}`,
-  doucement: 'Shall we start gently?', trop: 'Too busy? Slide the sun to the right.', decor: 'With scenery',
+  doucement: 'Shall we start gently?', trop: 'Too busy? Slide the sun to the right.', vide: 'Slide the cloud to the left for scenery.', decor: 'With scenery',
   nom: 'What should we call you?', nomAide: 'Your real name or a nickname.', nomVide: 'Your name…', errNom: 'Write a name or a nickname.',
   gateau: 'Make your birthday cake', naissance: 'Your date of birth', naissanceAide: 'To adapt the app to your age.', errNaissance: 'Pick the day, month and year.',
   jour: 'Day', mois: 'Month', annee: 'Year', moins: 'before', plus: 'after', choisir: 'choose', fini: 'Done',
@@ -57,7 +57,7 @@ const en: TexteInscription = {
 
 const es: TexteInscription = {
   retour: 'Atrás', suivant: 'Siguiente', passer: 'Omitir', question: (n, total) => `Pregunta ${n} de ${total}`,
-  doucement: '¿Empezamos con calma?', trop: '¿Demasiado cargado? Desliza el sol a la derecha.', decor: 'Con decorado',
+  doucement: '¿Empezamos con calma?', trop: '¿Demasiado cargado? Desliza el sol a la derecha.', vide: 'Desliza la nube a la izquierda para el decorado.', decor: 'Con decorado',
   nom: '¿Cómo te llamamos?', nomAide: 'Tu nombre real o un apodo.', nomVide: 'Tu nombre…', errNom: 'Escribe un nombre o un apodo.',
   gateau: 'Prepara tu tarta de cumpleaños', naissance: 'Tu fecha de nacimiento', naissanceAide: 'Para adaptar la aplicación a tu edad.', errNaissance: 'Elige el día, el mes y el año.',
   jour: 'Día', mois: 'Mes', annee: 'Año', moins: 'antes', plus: 'después', choisir: 'elegir', fini: 'Listo',

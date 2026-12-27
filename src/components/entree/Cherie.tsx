@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
+import Svg, { Ellipse, G, Path } from 'react-native-svg';
 
 export type Humeur = 'normal' | 'faim' | 'mange' | 'content' | 'pat';
 
@@ -10,6 +11,7 @@ const VISAGES = {
   mange2: require('../../../assets/entree/cherie-mange-2.webp'),
   pat: require('../../../assets/entree/cherie-pat.webp'),
 };
+const SANS_BRAS = require('../../../assets/entree/cherie-sans-bras.webp');
 type Visage = keyof typeof VISAGES;
 /** Le saut de joie, du sol au plus haut : les bras se lèvent. */
 const SAUT = [
@@ -40,7 +42,13 @@ interface Props {
   sansAnimation: boolean;
   largeur: number;
   hauteur: number;
+  /** Les mains sur les yeux, ou posées sur la feuille. Chérie est alors derrière le papier, coupée à `POSE_BAS`. */
+  pose?: Pose;
 }
+
+export type Pose = 'yeux' | 'tient';
+/** Où le papier la coupe, pour un dessin de 254 de large. */
+export const POSE_BAS = { yeux: 290, tient: 267 };
 
 /** Va-et-vient doux entre -1 et 1, en partant du repos. */
 function useBalancement(periode: number, immobile: boolean) {
@@ -87,8 +95,32 @@ export function useRebond(caresses: number, actif: boolean) {
   return appui;
 }
 
+const BRAS = {
+  yeux: 'M72 336Q24 280 78 180M182 336Q230 280 176 180',
+  tient: 'M92 250Q74 254 58 266M162 250Q180 254 196 266',
+};
+const MAINS = { yeux: { x: 43, y: 166.4, rx: 33, ry: 35 }, tient: { x: 74, y: 267, rx: 24.5, ry: 25 } };
+
+/** Les bras de la maquette. Les mains qui tiennent la feuille dépassent sur elle. */
+function Bras({ pose, k }: { pose: Pose; k: number }) {
+  const { x, ...main } = MAINS[pose];
+  const h = pose === 'yeux' ? POSE_BAS.yeux : POSE_BAS.tient + 28;
+  return (
+    <View style={[styles.bras, { width: 254 * k, height: h * k }]}>
+      <Svg width={254 * k} height={h * k} viewBox={`0 0 254 ${h}`}>
+        <Path d={BRAS[pose]} fill="none" stroke="#D58A5C" strokeWidth={pose === 'yeux' ? 37 : 27} strokeLinecap="round" />
+        <Path d={BRAS[pose]} fill="none" stroke="#FFCE9F" strokeWidth={pose === 'yeux' ? 31 : 22} strokeLinecap="round" />
+        <G fill="#FFCE9F" stroke="#D58A5C" strokeWidth={pose === 'yeux' ? 3 : 2.5}>
+          <Ellipse cx={127 - x} cy={main.y} rx={main.rx} ry={main.ry} />
+          <Ellipse cx={127 + x} cy={main.y} rx={main.rx} ry={main.ry} />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
 /** Chérie : elle respire, cligne des yeux, mâche et saute de joie. */
-export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur }: Props) {
+export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur, pose }: Props) {
   const souffle = useBalancement(3000, sansAnimation);
   const balance = useBalancement(6000, sansAnimation);
   const mache = useBattement(humeur === 'mange' && !sansAnimation, MACHER);
@@ -107,15 +139,14 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur }: Pr
   const visage: Visage = humeur === 'mange' ? (mache % 2 ? 'mange2' : 'mange')
     : humeur === 'faim' ? 'faim'
       : humeur === 'pat' || clin ? 'pat' : 'normal';
-  const pose = saut < POSES.length * NB_SAUTS ? POSES[saut % POSES.length] : 0;
+  const poseSaut = saut < POSES.length * NB_SAUTS ? POSES[saut % POSES.length] : 0;
   const image = { position: 'absolute', left: 0, width: largeur, height: hauteur } as const;
   const k = largeur / 254;
 
   // Toutes les images restent chargées, pour changer sans clignoter.
-  return (
-    <>
+  const corps = (
       <Animated.View
-        style={[StyleSheet.absoluteFill, styles.corps, {
+        style={[styles.corps, { left: 0, top: 0, width: largeur, height: hauteur }, {
           opacity: saute ? 0 : 1,
           transform: [
             { scaleX: souffle.interpolate({ inputRange: [-1, 1], outputRange: [0.994, 1.006] }) },
@@ -124,7 +155,7 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur }: Pr
         }]}
       >
         <View style={[styles.coupe, { top: hauteur * HAUT_CORPS, bottom: 0 }]}>
-          <Image source={VISAGES.normal} accessible={false} resizeMode="stretch" style={[image, { top: -hauteur * HAUT_CORPS }]} />
+          <Image source={pose ? SANS_BRAS : VISAGES.normal} accessible={false} resizeMode="stretch" style={[image, { top: -hauteur * HAUT_CORPS }]} />
         </View>
         <Animated.View
           style={[styles.coupe, styles.tete, {
@@ -141,19 +172,27 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur }: Pr
           ))}
         </Animated.View>
       </Animated.View>
+  );
+  return (
+    <>
+      {pose ? <View style={[styles.derriere, { left: -30, top: -30, width: largeur + 60, height: POSE_BAS[pose] * k + 30 }]}><View style={styles.decale}>{corps}</View></View> : corps}
       {SAUT.map((source, i) => (
         <Image
           key={i} source={source} accessible={false} resizeMode="stretch"
-          style={[styles.saut, { left: -33.3 * k, top: -60 * k, width: 320 * k, height: 422 * k, opacity: saute && i === pose ? 1 : 0 }]}
+          style={[styles.saut, { left: -33.3 * k, top: -60 * k, width: 320 * k, height: 422 * k, opacity: saute && i === poseSaut ? 1 : 0 }]}
         />
       ))}
+      {pose && <Bras pose={pose} k={k} />}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  corps: { transformOrigin: 'bottom' },
+  derriere: { position: 'absolute', overflow: 'hidden' },
+  decale: { position: 'absolute', left: 30, top: 30 },
+  corps: { position: 'absolute', transformOrigin: 'bottom' },
   coupe: { position: 'absolute', left: 0, right: 0, overflow: 'hidden' },
   tete: { transformOrigin: 'bottom' },
   saut: { position: 'absolute' },
+  bras: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
 });

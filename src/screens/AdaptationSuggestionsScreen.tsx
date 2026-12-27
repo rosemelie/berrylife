@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { changerMode } from '../components/VoileMode';
 import { useGrandesLettres } from '../components/parcours/Champs';
 import { BandesConfort, CadreConfort } from '../components/parcours/Confort';
 import { PageParcours } from '../components/parcours/PageParcours';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useConforts } from '../hooks/useConforts';
+import type { Confort } from '../data/questionnaire';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
@@ -13,7 +15,8 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 export function AdaptationSuggestionsScreen() {
   const { calm, text } = useBerryStyle();
   const store = useStore();
-  const conforts = useConforts();
+  const { actif, changer } = useConforts();
+  const conforts = { actif, changer: (cle: Confort) => (cle === 'lune' ? changerMode() : changer(cle)) };
   const grandes = useGrandesLettres();
   const { height } = useWindowDimensions();
   const [securite, setSecurite] = useState(false);

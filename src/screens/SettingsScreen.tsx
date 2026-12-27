@@ -14,6 +14,7 @@ import { LAINE, LigneDeFil } from '../components/parcours/Fil';
 import { COMPANIONS } from '../data/companions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
 import type { Confort } from '../data/questionnaire';
+import { changerMode } from '../components/VoileMode';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
@@ -121,7 +122,7 @@ export function SettingsScreen() {
   const contenu: Record<Page, () => React.ReactNode> = {
     affichage: () => (
       <Carte>
-        <Ligne label="Overstimulated" aide="Moins de décor, moins de couleurs, moins de bruit." actif={store.overstimulatedMode} onChange={avec(store.toggleOverstimulated)} />
+        <Ligne label="Overstimulated" aide="Moins de décor, moins de couleurs, moins de bruit." actif={store.overstimulatedMode} onChange={avec(changerMode)} />
         <Ligne label="Mode sombre" aide="Reposant pour les yeux. Les nouvelles pages restent claires pour l’instant." actif={store.darkMode} onChange={avec(store.toggleDarkMode)} />
         {interrupteur('reduceAnimations', 'Sans animation', 'Les images bougent moins.')}
         <Ouvrir label="Langue" aide={LANGUES[store.appLanguage] ?? LANGUES.fr} onPress={() => setFenetre('langue')} />

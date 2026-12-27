@@ -143,7 +143,7 @@ export function InformationDebutScreen() {
 
   const pages: Record<Etape, Partial<React.ComponentProps<typeof PageParcours>> & { titre: string }> = {
     decor: {
-      titre: t.doucement, aide: calm ? undefined : t.trop, children: <SoleilNuage avecDecor={t.decor} />,
+      titre: t.doucement, aide: calm ? t.vide : t.trop, stable: true, children: <SoleilNuage avecDecor={t.decor} />,
       dessin: <Ajuste forme={1110 / 1152}>{(l, h) => <Image source={CADRE} accessible={false} resizeMode="stretch" style={{ width: l, height: h }} />}</Ajuste>,
     },
     nom: {
@@ -158,10 +158,10 @@ export function InformationDebutScreen() {
       titre: t.email, aide: t.emailAide, bulle: t.emailBulle,
       children: <ChampTexte label={t.email} value={email} onChangeText={avecErreur(setEmail)} placeholder="toi@exemple.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" onSubmitEditing={suivant} />,
     },
-    mdp: { titre: t.mdp, aide: t.mdpAide, bulle: t.mdpBulle, humeur: 'pat', children: secret(t.mdp, mdp, setMdp, 'new-password') },
-    mdp2: { titre: t.mdp2, aide: t.mdp2Aide, bulle: t.mdp2Bulle, humeur: 'pat', children: secret(t.mdp2, mdp2, setMdp2, 'new-password') },
+    mdp: { titre: t.mdp, aide: t.mdpAide, bulle: t.mdpBulle, pose: 'yeux', children: secret(t.mdp, mdp, setMdp, 'new-password') },
+    mdp2: { titre: t.mdp2, aide: t.mdp2Aide, bulle: t.mdp2Bulle, pose: mdp2 && mdp2 === mdp ? undefined : 'yeux', humeur: 'pat', children: secret(t.mdp2, mdp2, setMdp2, 'new-password') },
     accord: {
-      titre: t.accord, bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
+      titre: t.accord, pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
       ...(calm && { suivant: { label: t.daccord, onPress: suivant } }),
     },
     genre: { titre: t.genre, aide: calm ? t.etiquette : t.sticker, dessin: carnet, children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
