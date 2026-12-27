@@ -51,6 +51,12 @@ export function JournalScreen() {
           </View>
           <Text style={s.shortcutLbl}>transition et{'\n'}genre</Text>
         </TouchableOpacity>
+        <TouchableOpacity style={s.shortcut} onPress={() => nav.navigate('Parcours')} activeOpacity={0.85}>
+          <View style={[s.shortcutIcon, { backgroundColor: '#FEEEFC' }]}>
+            <Text style={{ fontSize: 26 }}>🌱</Text>
+          </View>
+          <Text style={s.shortcutLbl}>mon{'\n'}parcours</Text>
+        </TouchableOpacity>
       </View>
     </SafeAreaView>
   );

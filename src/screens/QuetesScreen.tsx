@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useStore, Priority } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
@@ -187,7 +187,17 @@ export function QuetesScreen() {
   const [suggestionModalOpen, setSuggestionModalOpen] = useState(false);
 
   // La page des quêtes a ses propres boutons : l'app retire alors ses icônes du haut (voir App.tsx).
-  useEffect(() => { nav.setParams({ carnet: phase === 'basket' }); }, [nav, phase]);
+  // Le menu du bas regarde `carnet`. Revenir par le menu efface les paramètres : on le remet alors.
+  const { refaire, carnet } = (useRoute().params ?? {}) as { refaire?: boolean; carnet?: boolean };
+  useEffect(() => { if (carnet !== (phase === 'basket')) nav.setParams({ carnet: phase === 'basket' }); }, [nav, phase, carnet]);
+
+  const refaireLeTest = () => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); };
+  // « Refaire le point », depuis l'accueil.
+  useEffect(() => {
+    if (!refaire) return;
+    refaireLeTest();
+    nav.setParams({ refaire: undefined });
+  }, [refaire]);
 
   const gentleMode = reglesModeActive || sickModeActive;
   // Menstruation : quêtes plus douces mais coût en bonbons plus énergivore (×1.5).
@@ -433,7 +443,7 @@ export function QuetesScreen() {
         ? sickModeActive ? 'Quêtes douces, récompenses ×2' : 'Quêtes plus douces et reposantes'
         : undefined}
       aller={page => nav.navigate(page)}
-      refaireLeTest={() => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); }}
+      refaireLeTest={refaireLeTest}
       supplements={{
         jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,
         defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: addDefiSuggestions },

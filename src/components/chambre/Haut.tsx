@@ -1,0 +1,156 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
+import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
+import { useStore } from '../../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { BoutonPrincipal } from '../boutons';
+import { FondImage, Taille } from '../boutons/FondImage';
+import { VISUELS } from '../boutons/visuels';
+import { ZoneCaresse } from '../entree/objets';
+
+const MUR = require('../../../assets/chambre/mur.webp');
+const COLLINE = require('../../../assets/chambre/colline.webp');
+const ROND = require('../../../assets/chambre/des.webp');
+const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
+const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
+
+interface Props {
+  page: Taille;
+  /** Agrandissement de la maquette, dessinée sur 390 de large. */
+  k: number;
+  parler: () => void;
+  descendre: () => void;
+}
+
+/** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
+export function Haut({ page, k, parler, descendre }: Props) {
+  const { text, calm } = useBerryStyle();
+  const { companion, userName } = useStore();
+  const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
+  const immobile = useSansAnimation();
+  const mouvement = !useMouvementReduit();
+  const [taille, setTaille] = useState<Taille>();
+  const [caresses, setCaresses] = useState(0);
+  const [merci, setMerci] = useState<string | null>(null);
+  const [coeurs, setCoeurs] = useState<number[]>([]);
+  const bond = useRef(new Animated.Value(0)).current;
+  const fleche = useRef(new Animated.Value(0)).current;
+  const suite = useRef({ n: 0, quand: 0 }).current;
+
+  useEffect(() => {
+    if (immobile) return;
+    const a = Animated.loop(Animated.sequence([0, 1].map(v => Animated.timing(fleche, { toValue: 1 - v, duration: 1200, easing: Easing.inOut(Easing.quad), useNativeDriver: false }))));
+    a.start();
+    return () => { a.stop(); fleche.setValue(0); };
+  }, [immobile, fleche]);
+
+  useEffect(() => {
+    if (!caresses) return;
+    const m = setTimeout(() => setMerci(null), 2200);
+    return () => clearTimeout(m);
+  }, [caresses]);
+
+  const caresser = () => {
+    const t = Date.now();
+    if (t - suite.quand > 4000) suite.n = 0;
+    suite.quand = t;
+    setMerci(MERCIS[Math.min(MERCIS.length - 1, Math.floor(suite.n / 3))]);
+    suite.n += 1;
+    setCaresses(n => n + 1);
+    if (!immobile) setCoeurs(l => [...l, t + suite.n / 100]);
+    if (!mouvement) return;
+    bond.setValue(0);
+    Animated.timing(bond, { toValue: 1, duration: 330, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  };
+
+  // Le mur et le sol couvrent toute la page ; le sol reste sous les pieds.
+  const kMur = Math.max(page.l / 390, page.h / 1084);
+  const kColline = Math.max(k, page.l / 1200);
+  const prenom = userName.trim();
+  const milieu = page.l / 2;
+  const cadre = (x: number, bas: number, l: number, h: number) => ({ position: 'absolute', left: milieu + (x - 195) * k, bottom: bas * k, width: l * k, height: h * k }) as const;
+
+  return (
+    <View accessibilityLabel={`La chambre de ${nom}`} style={[styles.haut, { height: page.h, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
+      {calm
+        ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
+        : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 390 * kMur, height: 1084 * kMur, left: milieu - 195 * kMur, bottom: 0 }]} />}
+
+      {corps && (
+        <>
+          <View style={[cadre(115, 52, 160, 28), styles.ombre]} />
+          <Animated.View
+            style={[cadre(45, 64, 300, 400), styles.dessin, {
+              transformOrigin: '50% 100%',
+              transform: [
+                { scaleX: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.04, 1] }) },
+                { scaleY: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.94, 1] }) },
+              ],
+            }]}
+          >
+            <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={[styles.plein, { opacity: merci && content ? 0 : 1 }]} />
+            {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
+          </Animated.View>
+          <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * k} onCaresse={caresser} />
+          {coeurs.map((id, i) => <Coeur key={id} rang={i} k={k} cadre={cadre(180, 400, 30, 28)} fini={() => setCoeurs(l => l.filter(x => x !== id))} />)}
+        </>
+      )}
+
+      <View
+        accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
+        style={[styles.bulle, corps ? { left: milieu - 4 * k, bottom: 440 * k } : { alignSelf: 'center', bottom: 300 * k }]}
+      >
+        <FondImage visuels={VISUELS.bulle} taille={taille} />
+        <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
+      </View>
+
+      <View style={[styles.boutons, { bottom: (calm ? 14 : 28) * k }]}>
+        <BoutonPrincipal label={`Parler à ${nom}`} onPress={parler} style={styles.parler} />
+        <Animated.View style={{ transform: [{ translateY: fleche.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Descendre à la commode" onPress={descendre} style={styles.fleche}>
+            <Image source={ROND} accessible={false} resizeMode="stretch" style={styles.plein} />
+            <View><Svg width={24} height={24} viewBox="0 0 24 24" fill="none" stroke="#D70007" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round"><Path d="M4 8l8 8l8-8" /></Svg></View>
+          </Pressable>
+        </Animated.View>
+      </View>
+    </View>
+  );
+}
+
+function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: object; fini: () => void }) {
+  const t = useRef(new Animated.Value(0)).current;
+  const fin = useRef(fini);
+  const dx = useRef((rang % 2 ? 1 : -1) * (20 + ((rang * 23) % 60))).current;
+  useEffect(() => {
+    const a = Animated.timing(t, { toValue: 1, duration: 1100, easing: Easing.out(Easing.quad), useNativeDriver: false });
+    a.start(({ finished }) => { if (finished) fin.current(); });
+    return () => a.stop();
+  }, [t]);
+  return (
+    <Animated.View style={[cadre, styles.dessin, {
+      opacity: t.interpolate({ inputRange: [0, 0.15, 0.7, 1], outputRange: [0, 1, 1, 0] }),
+      transform: [
+        { translateX: t.interpolate({ inputRange: [0, 1], outputRange: [dx * k * 0.5, dx * k] }) },
+        { translateY: t.interpolate({ inputRange: [0, 1], outputRange: [0, -90 * k] }) },
+      ],
+    }]}>
+      <Svg width="100%" height="100%" viewBox="-2 -2 34 32"><Path d={COEUR} fill={dx > 0 ? '#D70007' : '#F285C0'} stroke="#fff" strokeWidth={2.5} /></Svg>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  haut: { overflow: 'hidden' },
+  decor: { position: 'absolute', pointerEvents: 'none' },
+  dessin: { pointerEvents: 'none' },
+  plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  ombre: { borderRadius: '50%', backgroundColor: 'rgba(70,21,28,0.2)', pointerEvents: 'none' },
+  bulle: { position: 'absolute', maxWidth: 260, minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
+  texte: { textAlign: 'center', color: c.bulle },
+  boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
+  parler: { width: 234, maxWidth: '92%' },
+  fleche: { width: 48, height: 50, paddingBottom: 5, alignItems: 'center', justifyContent: 'center' },
+});

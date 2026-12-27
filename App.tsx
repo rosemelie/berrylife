@@ -9,6 +9,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
+import { JardinScreen } from './src/screens/JardinScreen';
 import { ParcoursScreen } from './src/screens/ParcoursScreen';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
@@ -34,6 +35,7 @@ import { SplashScreen } from './src/screens/SplashScreen';
 import { DevMenuScreen } from './src/screens/DevMenuScreen';
 import { StyleScreen } from './src/screens/StyleScreen';
 import { BoutonsScreen } from './src/screens/BoutonsScreen';
+import { MenuBas } from './src/components/menu/MenuBas';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -41,98 +43,33 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<Record<string, object | undefined>>();
 
-const couleursMenu = (dark: boolean) => ({
-  tabBarStyle: {
-    backgroundColor: dark ? '#1a1520' : '#fff',
-    borderTopColor: dark ? '#3a3050' : '#dbb8e8',
-    borderTopWidth: 1.5,
-    height: 68,
-    paddingBottom: 8,
-    paddingTop: 8,
-  },
-  tabBarActiveTintColor: dark ? '#c080e0' : '#c060c0',
-  tabBarInactiveTintColor: dark ? '#7060a0' : '#b090b8',
-});
-
 function MainTabs() {
-  const { overstimulatedMode, darkMode, dyslexiaFont, todayBasket } = useStore();
-  const dark = darkMode || overstimulatedMode;
-  const tabFont = (dyslexiaFont || overstimulatedMode) ? 'Lexend_400Regular' : 'Quicksand_700Bold';
+  const { todayBasket } = useStore();
   return (
-    <Tab.Navigator
-      initialRouteName="Accueil"
-      screenOptions={{
-        headerShown: false,
-        ...couleursMenu(dark),
-        tabBarItemStyle: {
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        tabBarLabelStyle: {
-          fontFamily: tabFont,
-          fontSize: 9,
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Safe Place"
-        component={SafePlaceScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'shield-checkmark' : 'shield-checkmark-outline'} size={22} color={color} /> }}
-      />
-      {/* Route encore nommée "Compagnon" en interne (cible de plusieurs nav.navigate),
-          seul le libellé visible de l'onglet devient "IA". La page prend tout l'écran : son
-          bouton retour ramène à l'Accueil. */}
-      <Tab.Screen
-        name="Compagnon"
-        component={CompagnonChatScreen}
-        options={{ tabBarStyle: { display: 'none' }, tabBarLabel: 'IA', tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'heart' : 'heart-outline'} size={22} color={color} /> }}
-      />
-      <Tab.Screen
-        name="Accueil"
-        component={HomeScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'home' : 'home-outline'} size={22} color={color} /> }}
-      />
+    <Tab.Navigator initialRouteName="Accueil" screenOptions={{ headerShown: false }} tabBar={props => <MenuBas {...props} />}>
+      <Tab.Screen name="Safe Place" component={SafePlaceScreen} />
+      {/* On parle au compagnon depuis la chambre. La page prend tout l'écran : son bouton retour ramène à l'Accueil. */}
+      <Tab.Screen name="Compagnon" component={CompagnonChatScreen} options={{ tabBarStyle: { display: 'none' } }} />
+      <Tab.Screen name="Accueil" component={HomeScreen} />
       <Tab.Screen
         name="Quête"
         component={QuetesScreen}
+        // Le point du matin prend tout l'écran : l'Accueil et la Safe Place sont dans ses réglages.
         options={({ route }) => ({
-          // Le point du matin prend tout l'écran : l'Accueil et la Safe Place sont dans ses réglages.
-          ...((route.params as { carnet?: boolean } | undefined)?.carnet ?? todayBasket.length > 0 ? {} : { tabBarStyle: { display: 'none' } }),
-          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} />,
-          // La page claire en Overstimulated garde le menu clair habituel.
-          ...(overstimulatedMode && (route.params as { carnet?: boolean } | undefined)?.carnet ? couleursMenu(false) : {}),
+          tabBarStyle: (route.params as { carnet?: boolean } | undefined)?.carnet ?? todayBasket.length > 0 ? undefined : { display: 'none' },
         })}
       />
-      <Tab.Screen
-        name="Journal"
-        component={JournalScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'book' : 'book-outline'} size={22} color={color} /> }}
-      />
-      <Tab.Screen
-        name="Parcours"
-        component={ParcoursScreen}
-        options={{
-          tabBarIcon: ({ color, focused }) => (
-            <View style={[tabStyles.parcoursIcon, focused && tabStyles.parcoursIconActive]}>
-              <Ionicons name={focused ? 'person-circle' : 'person-circle-outline'} size={22} color={focused ? '#fff' : color} />
-            </View>
-          ),
-        }}
-      />
-      {/* Écran accessible via nav.navigate mais masqué de la barre — garde la tab bar visible.
-          tabBarItemStyle width:0 empêche l'onglet caché de réserver un slot flex,
-          ce qui décentrait les 5 icônes visibles. */}
-      <Tab.Screen
-        name="ZeroEnergie"
-        component={ZeroEnergieScreen}
-        options={{ tabBarButton: () => null, tabBarItemStyle: { display: 'none', width: 0, flex: 0 } }}
-      />
+      <Tab.Screen name="Jardin" component={JardinScreen} />
+      <Tab.Screen name="Journal" component={JournalScreen} />
+      {/* Hors du menu : le Parcours s'ouvre depuis le Journal. */}
+      <Tab.Screen name="Parcours" component={ParcoursScreen} />
+      <Tab.Screen name="ZeroEnergie" component={ZeroEnergieScreen} />
     </Tab.Navigator>
   );
 }
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Compagnon', 'Quête'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
@@ -254,15 +191,6 @@ const fab = StyleSheet.create({
   },
 });
 
-const tabStyles = StyleSheet.create({
-  parcoursIcon: {
-    width: 32, height: 32, borderRadius: 16,
-    alignItems: 'center', justifyContent: 'center',
-    backgroundColor: 'rgba(167,42,142,0.14)',
-  },
-  parcoursIconActive: { backgroundColor: '#A72A8E' },
-});
-
 // Rappel persistant visible sur tous les onglets tant que le Mode Zéro Énergie est actif —
 // le mode ne s'éteint jamais en changeant d'onglet, seul le bouton dédié de l'écran l'arrête.
 function ZeroEnergieBanner() {
@@ -297,13 +225,11 @@ const banner = StyleSheet.create({
   txt: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });
 
-// Écran de chargement (carnet : "loading page") affiché uniquement pour les comptes
-// déjà connectés et configurés — un tap continue vers le panier du jour. Les nouveaux
-// utilisateurs n'ont pas cette étape intermédiaire : AuthScreen est leur toute
-// première page (maquette dédiée), affichée directement par AppNavigator ci-dessous.
+// La page de transition s'affiche une fois par ouverture, juste avant l'accueil. Une personne qui
+// arrive la voit donc à la fin du questionnaire.
 function AppContent() {
-  const { hasHydrated, hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
-  const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
+  const { hasHydrated, hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
+  const pretPourAccueil = hasCompletedAuth && hasProfileSetup && hasOnboarded && hasSeenAdaptationSuggestions;
   const [showSplash, setShowSplash] = useState(true);
   const [sansIcones, setSansIcones] = useState(false);
   const isQaMode = Platform.OS === 'web'
@@ -318,15 +244,12 @@ function AppContent() {
 
   if (isQaMode) return <QaNavigator />;
 
-  if (isReturningAccount && showSplash) {
-    return <SplashScreen onContinue={() => setShowSplash(false)} />;
-  }
-
   return (
     <View style={{ flex: 1 }}>
       <AppNavigator onRoute={setSansIcones} />
       {!sansIcones && <GlobalTopIcons />}
       {!sansIcones && <ZeroEnergieBanner />}
+      {pretPourAccueil && showSplash && <SplashScreen onContinue={() => setShowSplash(false)} />}
     </View>
   );
 }
