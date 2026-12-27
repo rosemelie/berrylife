@@ -25,6 +25,8 @@ import { AdaptationSuggestionsScreen } from './src/screens/AdaptationSuggestions
 import { CompagnonChatScreen } from './src/screens/CompagnonChatScreen';
 import { changerMode, VoileMode } from './src/components/VoileMode';
 import { SplashScreen } from './src/screens/SplashScreen';
+import { enDouceur } from './src/components/Passage';
+import { useMouvementReduit } from './src/hooks/useSansAnimation';
 import { MenuBas } from './src/components/menu/MenuBas';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
@@ -35,8 +37,9 @@ const navRef = createNavigationContainerRef<Record<string, object | undefined>>(
 
 function MainTabs() {
   const { todayBasket } = useStore();
+  const immobile = useMouvementReduit();
   return (
-    <Tab.Navigator initialRouteName="Accueil" screenOptions={{ headerShown: false }} tabBar={props => <MenuBas {...props} />}>
+    <Tab.Navigator initialRouteName="Accueil" screenOptions={{ headerShown: false, animation: immobile ? 'none' : 'fade' }} tabBar={props => <MenuBas {...props} />}>
       <Tab.Screen name="Safe Place" component={SafePlaceScreen} />
       {/* On parle au compagnon depuis la chambre. La page prend tout l'écran : son bouton retour ramène à l'Accueil. */}
       <Tab.Screen name="Compagnon" component={CompagnonChatScreen} options={{ tabBarStyle: { display: 'none' } }} />
@@ -55,6 +58,12 @@ function MainTabs() {
   );
 }
 
+const DOUX = {
+  AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen),
+  JournalEntryScreen: enDouceur(JournalEntryScreen), CycleTrackingScreen: enDouceur(CycleTrackingScreen), GenderJourneyScreen: enDouceur(GenderJourneyScreen),
+};
+
 // Les nouvelles pages ont leurs propres boutons en haut.
 const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour'].includes(navRef.getCurrentRoute()?.name ?? '');
 
@@ -62,6 +71,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
   const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
   const th = useTheme();
+  const immobile = useMouvementReduit();
   // La page de tous les jours, une fois par ouverture. Gardé en mémoire vive : jamais juste après
   // l'inscription, ni quand on revient d'une autre application.
   const [avecJour, setAvecJour] = useState(navKey === 'main');
@@ -78,24 +88,24 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
           du bas) avant/autour de l'écran, quel que soit le fond que celui-ci pose lui-même. */}
       <Stack.Navigator
         initialRouteName={navKey === 'main' ? (avecJour ? 'Jour' : 'Main') : undefined}
-        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}
+        screenOptions={{ headerShown: false, animation: immobile ? 'none' : 'fade', contentStyle: { backgroundColor: th.bg } }}
       >
         {!hasCompletedAuth ? (
-          <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
+          <Stack.Screen name="InscriptionConnexion" component={DOUX.AuthScreen} />
         ) : !hasProfileSetup ? (
-          <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
+          <Stack.Screen name="CreationCompte" component={DOUX.InformationDebutScreen} />
         ) : !hasOnboarded ? (
-          <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />
+          <Stack.Screen name="QuestionnaireConnaissance" component={DOUX.OnboardingScreen} />
         ) : !hasSeenAdaptationSuggestions ? (
-          <Stack.Screen name="SuggestionAdaptation" component={AdaptationSuggestionsScreen} />
+          <Stack.Screen name="SuggestionAdaptation" component={DOUX.AdaptationSuggestionsScreen} />
         ) : (
           <>
-            <Stack.Screen name="Main" component={MainTabs} />
-            <Stack.Screen name="Jour" component={JourScreen} options={{ animation: 'fade' }} />
-            <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
-            <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
-            <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
+            <Stack.Screen name="Main" component={DOUX.MainTabs} />
+            <Stack.Screen name="Jour" component={DOUX.JourScreen} />
+            <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
+            <Stack.Screen name="CycleTracking" component={DOUX.CycleTrackingScreen} />
+            <Stack.Screen name="GenderJourney" component={DOUX.GenderJourneyScreen} />
           </>
         )}
       </Stack.Navigator>

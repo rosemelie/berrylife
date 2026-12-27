@@ -3,7 +3,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { BoutonPrincipal, BoutonSecondaire, Etiquette, LienDiscret } from '../components/boutons';
+import { BoutonPrincipal, BoutonsPage, Etiquette, LienDiscret } from '../components/boutons';
 import { ReglagesPage } from '../components/entree';
 import { Fenetre } from '../components/entree/Fenetre';
 import { SANS_CONTOUR } from '../components/parcours/Champs';
@@ -114,14 +114,7 @@ export function JournalEntryScreen() {
         </View>
       </ScrollView>
       {!calm && <View style={styles.pot}><Image source={CRAYON} accessible={false} resizeMode="contain" style={styles.crayon} /></View>}
-      <View style={[styles.boutons, { paddingBottom: insets.bottom + 14 }]}>
-        {ecriture ? (
-          <>
-            <BoutonSecondaire label="Plus tard" onPress={() => nav.goBack()} />
-            <BoutonPrincipal label="C’est écrit" onPress={() => nav.goBack()} style={styles.fini} />
-          </>
-        ) : <BoutonPrincipal label="Fermer le carnet" onPress={() => nav.goBack()} style={styles.fini} />}
-      </View>
+      <BoutonsPage gauche={ecriture ? { label: 'Plus tard', onPress: () => nav.goBack() } : undefined} droite={{ label: ecriture ? 'C’est écrit' : 'Fermer le carnet', onPress: () => nav.goBack() }} />
       <ReglagesPage />
 
       <Fenetre titre="Je ressens…" visible={emotions} onFermer={() => setEmotions(false)}>
@@ -166,7 +159,5 @@ const styles = StyleSheet.create({
   lignes: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
   ligne: { borderBottomWidth: 2, borderColor: '#F4BFD6' },
   saisie: { padding: 0, color: c.texte, textAlignVertical: 'top', ...SANS_CONTOUR, backgroundColor: 'transparent' },
-  boutons: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 4 },
-  fini: { flexGrow: 1, maxWidth: 260 },
   etiquettes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });

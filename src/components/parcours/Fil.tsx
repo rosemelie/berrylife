@@ -269,8 +269,9 @@ function CherieAuFil({ x, y, l, h, main }: NonNullable<Dessin['scene']>) {
   const immobile = useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
   return (
-    <View style={[styles.cherie, { left: x, top: y, width: l, height: h }]}>
-      <Cherie humeur={caresses % 2 ? 'normal' : 'pat'} caresses={caresses} sansAnimation={immobile} largeur={l} hauteur={h} />
+    <View style={[styles.cherie, styles.traverse, { left: x, top: y, width: l, height: h }]}>
+      {/* Seule sa tête prend les caresses : le dessin déborde et ne doit pas bloquer une réponse. */}
+      <View style={styles.sansAppui}><Cherie humeur={caresses % 2 ? 'normal' : 'pat'} caresses={caresses} sansAnimation={immobile} largeur={l} hauteur={h} /></View>
       <Svg width={l} height={h} style={styles.fil}>
         <Path d={`M${main[0] - x - h * 0.04} ${main[1] - y}q${h * 0.04} ${h * 0.028} ${h * 0.08} 0`} stroke={LAINE} strokeWidth={5} strokeLinecap="round" fill="none" />
       </Svg>
@@ -284,6 +285,8 @@ const styles = StyleSheet.create({
   page: { flexGrow: 1, width: '100%' },
   fil: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
   progres: { position: 'absolute', left: 62, right: 76, height: 30, pointerEvents: 'none' },
+  sansAppui: { pointerEvents: 'none' },
+  traverse: { pointerEvents: 'box-none' },
   cherie: { position: 'absolute' },
   tete: { position: 'absolute', left: 0, right: 0, top: 0, height: '58%' },
 });

@@ -7,7 +7,7 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, BoutonSecondaire } from '../boutons';
+import { BoutonsPage } from '../boutons';
 import { clavierWeb } from '../entree/ObjetAGlisser';
 import { Page } from './DecorPiqueNique';
 import { ALIMENTS, DECORS } from './dessins';
@@ -167,16 +167,10 @@ export function Bento(p: Props) {
         ))}
       </ScrollView>
 
-      <View style={[styles.boutons, { paddingBottom: bas + 8 }]}>
-        {derniere ? (
-          <BoutonPrincipal label={choisis.length ? 'C’est tout' : 'Rien de tout ça'} onPress={p.finir} style={styles.seul} />
-        ) : (
-          <>
-            <BoutonSecondaire label={choisis.length ? 'J’ai fini' : 'Je passe'} onPress={p.finir} style={styles.gauche} />
-            <BoutonPrincipal label="Suite" onPress={p.suite} style={styles.droite} />
-          </>
-        )}
-      </View>
+      <BoutonsPage
+        gauche={derniere ? undefined : { label: choisis.length ? 'J’ai fini' : 'Je passe', onPress: p.finir }}
+        droite={derniere ? { label: choisis.length ? 'C’est tout' : 'Rien de tout ça', onPress: p.finir } : { label: 'Suite', onPress: p.suite }}
+      />
 
       {(montre || pleins) && !enMain && (
         <View accessibilityLiveRegion="polite" style={[styles.info, { top: plaque.y + plaque.h - 26 }]}>
@@ -303,10 +297,6 @@ const styles = StyleSheet.create({
   assietteChoisie: { borderColor: '#D93A50' },
   nom: { maxWidth: '100%', minWidth: 60, borderRadius: 13, paddingHorizontal: 3, paddingTop: 1, paddingBottom: 3, backgroundColor: c.papier, borderWidth: 2, borderColor: c.papier, boxShadow: '0px 2px 0px #E9A9BE' },
   nomChoisi: { borderColor: '#D93A50' },
-  boutons: { flexDirection: 'row', justifyContent: 'center', gap: 12, paddingTop: 6, paddingHorizontal: 12 },
-  gauche: { flexGrow: 1, flexBasis: 0, maxWidth: 170 },
-  droite: { flexGrow: 1.25, flexBasis: 0, maxWidth: 210 },
-  seul: { width: 245, maxWidth: '100%' },
   info: {
     position: 'absolute', alignSelf: 'center', maxWidth: '94%', zIndex: 5, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
     paddingHorizontal: 5, borderRadius: 25, backgroundColor: c.papier, boxShadow: '0px 4px 0px #E9A9BE',

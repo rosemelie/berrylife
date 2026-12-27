@@ -34,7 +34,7 @@ export function AdaptationSuggestionsScreen() {
   const cadre = !calm && !grandes && height >= 720;
   const note = <Text style={[text(15, berryFonts.bouton), styles.centre, styles.note]}>{t.changer}</Text>;
   return (
-    <PageParcours cle="confort" titre={t.confort} aide={t.confortAide} titreRouge papier={cadre ? 'carte' : 'grand'} trajet="bandes" depart="haut" dessin={<View style={styles.vide} />} suivant={{ label: t.continuer, onPress: () => setSecurite(true) }}>
+    <PageParcours cle="confort" titre={t.confort} aide={t.confortAide} titreRouge papier={cadre ? 'carte' : 'grand'} trajet="bandes" dessin={<View style={styles.vide} />} suivant={{ label: t.continuer, onPress: () => setSecurite(true) }}>
       {cadre ? <><View style={styles.cadre}><CadreConfort textes={t.conforts} {...conforts} /></View><View style={styles.papier}>{note}</View></> : <><BandesConfort textes={t.conforts} groupes={t.groupes} {...conforts} />{note}</>}
     </PageParcours>
   );

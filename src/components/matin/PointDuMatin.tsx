@@ -7,6 +7,7 @@ import { useStore } from '../../store/useStore';
 import { BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
 import { Fenetre } from '../entree/Fenetre';
 import { FenetreReglages } from '../entree/FenetreReglages';
+import { Passage } from '../Passage';
 import { Bento } from './Bento';
 import { Bocal } from './Bocal';
 import { MotsCalme } from './MotsCalme';
@@ -62,13 +63,13 @@ export function PointDuMatin(p: Props) {
   const sansNourriture = bonbonVocabulary === 'etoiles' || accalmieModeActive;
   const { corps, content } = DESSINS_COMPAGNONS[companion];
   const puis = (suite: () => void) => () => { setReglages(false); suite(); };
-  const nuitProps = { page, haut, bas, nuit, choisir: setNuit, suite: () => setEtape(1), passer: () => { setNuit(null); setEtape(1); } };
+  const nuitProps = { page, haut, nuit, choisir: setNuit, suite: () => setEtape(1), passer: () => { setNuit(null); setEtape(1); } };
 
   return (
     <View style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
-      {page.l > 0 && (p.bocal ? <Bocal page={page} haut={haut} bas={bas} calme={calme} choisis={choisis} suite={p.voirQuetes} />
+      {page.l > 0 && <Passage cle={p.bocal ? 'bocal' : String(etape)} transparent={calme}>{p.bocal ? <Bocal page={page} haut={haut} bas={bas} calme={calme} choisis={choisis} suite={p.voirQuetes} />
         : etape === 0 ? (calme ? <NuitCalme {...nuitProps} /> : <NuitNormale {...nuitProps} />)
-        : calme || sansNourriture ? <MotsCalme haut={haut} bas={bas} questions={questions} choisis={choisis} toucher={toucher} finir={valider} passer={valider} retour={() => setEtape(0)} />
+        : calme || sansNourriture ? <MotsCalme haut={haut} questions={questions} choisis={choisis} toucher={toucher} finir={valider} passer={valider} retour={() => setEtape(0)} />
         : (
           <Bento
             page={page} haut={haut} bas={bas} question={questions[etape - 1]} derniere={etape === questions.length} choisis={choisis}
@@ -76,7 +77,7 @@ export function PointDuMatin(p: Props) {
             placer={(id, place) => { setPlateau(avant => deposer(avant, id, place) ?? avant); if (!choisis.includes(id)) toucher(id); }}
             retour={retour} suite={() => setEtape(etape + 1)} finir={valider}
           />
-        ))}
+        )}</Passage>}
 
       {calme && !p.bocal && (
         <View accessible accessibilityLabel={`Étape ${etape ? 2 : 1} sur 2`} style={[styles.etapes, { top: haut + 28 }]}>

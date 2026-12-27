@@ -1,4 +1,5 @@
 export { BoutonPrincipal, BoutonSecondaire } from './BoutonPrincipal';
+export { BoutonsPage } from './BoutonsPage';
 export { ReponseImportante, ReponseSecondaire, Etiquette } from './Reponses';
 export { OngletsCarnet, Pastille } from './Onglets';
 export { BoutonDessin } from './BoutonDessin';

@@ -184,11 +184,11 @@ export function InformationDebutScreen() {
       : { titre: t.naissance, aide: calm ? t.calme.defile : t.naissanceAide, trajet: 'roues', dessin: carnet, dessinHaut: true, children: <Roues date={date} onChange={avecErreur(setDate)} t={t} /> },
     restreint: { titre: t.restreint, papier: 'suite', bulle: t.restreint, children: <Phrases lignes={t.restreintTexte} />, suivant: { label: t.daccord, onPress: suivant } },
     email: {
-      titre: t.email, aide: t.emailAide, aideApres: true, trajet: 'champ', papier: 'ligne', bulle: t.emailBulle,
+      titre: t.email, aide: t.emailAide, aideApres: true, trajet: 'champ', bulle: t.emailBulle,
       children: <ChampTexte label={t.email} value={email} onChangeText={avecErreur(setEmail)} placeholder="toi@exemple.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" onSubmitEditing={suivant} />,
     },
-    mdp: { titre: t.mdp, trajet: 'champ', papier: 'ligne', bulle: voir ? t.mdpVu : t.mdpBulle, pose: voir ? 'regarde' : 'yeux', humeur: voir ? 'normal' : 'pat', children: <>{secret(t.mdp, mdp, setMdp, 'new-password', true)}{aideCalme(t.mdpAide)}{voirCalme}</> },
-    mdp2: { titre: t.mdp2, trajet: 'champ', papier: 'ligne', bulle: memeMdp ? t.mdp2Bon : voir ? t.mdpVu : t.mdp2Bulle, pose: voir || memeMdp ? 'regarde' : 'yeux', humeur: voir || memeMdp ? 'normal' : 'pat', children: <>{secret(t.mdp2, mdp2, setMdp2, 'new-password')}{aideCalme(t.mdp2Aide)}{voirCalme}</> },
+    mdp: { titre: t.mdp, trajet: 'champ', bulle: voir ? t.mdpVu : t.mdpBulle, pose: voir ? 'regarde' : 'yeux', humeur: voir ? 'normal' : 'pat', children: <>{secret(t.mdp, mdp, setMdp, 'new-password', true)}{aideCalme(t.mdpAide)}{voirCalme}</> },
+    mdp2: { titre: t.mdp2, trajet: 'champ', bulle: memeMdp ? t.mdp2Bon : voir ? t.mdpVu : t.mdp2Bulle, pose: voir || memeMdp ? 'regarde' : 'yeux', humeur: voir || memeMdp ? 'normal' : 'pat', children: <>{secret(t.mdp2, mdp2, setMdp2, 'new-password')}{aideCalme(t.mdp2Aide)}{voirCalme}</> },
     accord: {
       titre: t.accord, trajet: 'accord', pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
       ...(calm && { suivant: { label: t.daccord, onPress: suivant } }),
@@ -196,14 +196,14 @@ export function InformationDebutScreen() {
     genre: { titre: calm ? t.calme.genre : t.genre, aide: calm ? t.etiquette : t.sticker, trajet: 'corde', dessin: carnet, dessinHaut: !grandes, scene: scene('genre', t.genre, genres, genre, setGenre), children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
     pronoms: { titre: calm ? t.calme.pronoms : t.pronoms, aide: calm ? t.etiquette : t.sticker, trajet: 'corde', dessin: carnet, dessinHaut: !grandes, scene: scene('pronoms', t.pronoms, lesPronoms, pronoms, setPronoms), children: <ChoixLibre {...libre} titre={t.pronoms} options={lesPronoms} valeur={pronoms} onChange={setPronoms} /> },
     parle: {
-      titre: calm ? t.calme.parle : t.parle, aide: calm ? t.calme.parleAide : t.parleAide, trajet: 'perles', depart: 'haut', dessinHaut: !grandes,
+      titre: calm ? t.calme.parle : t.parle, aide: calm ? t.calme.parleAide : t.parleAide, trajet: 'perles', dessinHaut: !grandes,
       scene: grandes ? undefined : <SceneValise titre={t.parle} options={fonctionnements} nom={prenom} choisis={parle} range={rangee} onChange={(l, r) => { setParle(l); setRangee(r); }} t={t} />, dessin: <Valise options={fonctionnements} choisis={parle} titre={t.valise} nom={prenom} />,
       children: calm ? <ListeFil options={fonctionnements.slice(0, -1)} passer={{ id: PASSE, label: t.nePasDire }} choisis={parle} onToucher={toucherParle} />
         : <View style={styles.cases}>{fonctionnements.map(o => <ReponseSecondaire key={o.id} multiple compact label={o.label} selected={parle.includes(o.id)} onPress={() => toucherParle(o.id)} />)}</View>,
     },
     lecture: { titre: calm ? t.calme.lecture : t.lecture, aide: t.lectureAide, trajet: 'lecture', papier: 'rien', bulle: t.lecture, children: <ChoixLecture phrase={t.phrase} verre={t.verre} normale={t.normale} adaptee={t.adaptee} /> },
-    regles: { titre: t.regles, aide: t.reglesAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', children: <OuiNon valeur={regles} onChange={setRegles} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
-    parcours: { titre: t.parcours, aide: t.parcoursAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', children: <OuiNon valeur={parcours} onChange={setParcours} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
+    regles: { titre: t.regles, aide: t.reglesAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', lignes: 2, children: <OuiNon valeur={regles} onChange={setRegles} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
+    parcours: { titre: t.parcours, aide: t.parcoursAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', lignes: 2, children: <OuiNon valeur={parcours} onChange={setParcours} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
     rappel: { titre: t.rappel, papier: 'suite', bulle: t.rappelBulle, children: <Phrases lignes={t.rappelTexte} />, suivant: { label: t.creer, onPress: suivant } },
     fin: {
       titre: avecNom(calm ? t.calme.bienvenue : t.bienvenue), aide: t.pret, trajet: 'maison', papier: 'suite', fete: true, bulle: avecNom(t.pretBulle), humeur: 'content', suivant: { label: t.parti, onPress: suivant },

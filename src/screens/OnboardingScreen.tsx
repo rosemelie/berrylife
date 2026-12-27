@@ -35,7 +35,7 @@ export function OnboardingScreen() {
     const nsp = <LienDiscret label={t.nsp} onPress={() => { noter(undefined); setN(n + 1); }} />;
     const titre = t.phrases[n];
     return (
-      <PageParcours cle={`q${n}`} titre={titre} papier="carte" trajet="ronds" depart="bas" progres={progres} retour={retour} suivant={suivant}>
+      <PageParcours cle={`q${n}`} titre={titre} papier="carte" trajet="ronds" lignes={3} progres={progres} retour={retour} suivant={suivant}>
         {!calm && <CherieDebout humeur="normal" max={340} />}
         <Niveaux titre={titre} niveaux={t.niveaux} valeur={valeur} onChange={noter} />
         {calm ? <><MotsNiveaux niveaux={t.niveaux} valeur={valeur} /><View style={{ marginTop: espace(28) }}>{nsp}</View></> : <View style={styles.papier}><MotsNiveaux niveaux={t.niveaux} valeur={valeur} />{nsp}</View>}
@@ -49,7 +49,7 @@ export function OnboardingScreen() {
     const noter = (l: number[]) => { const choix = [...rep.choix]; choix[q] = l; setRep({ ...rep, choix }); };
     const nsp = <LienDiscret label={t.nsp} onPress={() => { noter([]); setN(n + 1); }} />;
     return (
-      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={calm ? t.plusieurs : undefined} papier="carte" trajet="perles" depart="haut" decor="nappe" progres={calm ? progres : { ...progres, texte: `${progres.texte} · ${t.plusieursCourt}` }} retour={retour} suivant={suivant}>
+      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={calm ? t.plusieurs : undefined} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={calm ? progres : { ...progres, texte: `${progres.texte} · ${t.plusieursCourt}` }} retour={retour} suivant={suivant}>
         <Sachets
           options={t.choix[q].options.map((label, i) => ({ id: String(i), label, icone: CHOIX[q][i].icone }))} choisis={pris.map(String)}
           onToucher={id => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : [...pris, i]); }}

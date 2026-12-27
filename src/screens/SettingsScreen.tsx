@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
@@ -16,6 +16,7 @@ import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
 import type { Confort } from '../data/questionnaire';
 import { changerMode } from '../components/VoileMode';
 import { useBerryStyle } from '../hooks/useBerryStyle';
+import { Passage } from '../components/Passage';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
@@ -104,8 +105,6 @@ export function SettingsScreen() {
   const [fenetre, setFenetre] = useState<'aide' | 'langue' | 'cgu' | null>(null);
   const [nom, setNom] = useState(store.userName);
   const [mot, setMot] = useState('');
-  const rouleau = useRef<ScrollView>(null);
-  useEffect(() => { rouleau.current?.scrollTo({ y: 0, animated: false }); }, [page]);
 
   const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
   const avec = (faire: () => void) => () => { vibrer(); faire(); };
@@ -265,7 +264,7 @@ export function SettingsScreen() {
         <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[text(24, berryFonts.titre), styles.titre]}>{page ? PAGES.find(p => p.cle === page)!.titre : 'Paramètres'}</Text>
         <View style={styles.vide} />
       </View>
-      <ScrollView ref={rouleau} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 28 }]}>
+      <Passage cle={page ?? 'menu'} transparent={calm}><ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 28 }]}>
         {page ? contenu[page]() : (
           <>
             {calm ? (
@@ -289,7 +288,7 @@ export function SettingsScreen() {
             <View style={[styles.pastille, calm && styles.pastilleCalme]}><LienDiscret label="Besoin de parler à quelqu’un ?" onPress={() => setFenetre('aide')} /></View>
           </>
         )}
-      </ScrollView>
+      </ScrollView></Passage>
       <FenetreAide visible={fenetre === 'aide'} onFermer={() => setFenetre(null)} />
       <FenetreLangue visible={fenetre === 'langue'} onFermer={() => setFenetre(null)} />
       <FenetreCgu visible={fenetre === 'cgu'} onFermer={() => setFenetre(null)} />

@@ -4,7 +4,7 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal } from '../boutons';
+import { BoutonsPage } from '../boutons';
 import { imageNette } from '../boutons/imageNette';
 import { useMotBonbon } from '../quetes/bonbons';
 import { BONBONS, DESSINS } from '../quetes/dessins';
@@ -40,12 +40,13 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
   const cache = hideIfLow && nombre <= 2;
   const titre = !fini ? 'Ton bocal se remplit…' : cache ? 'Tout doux aujourd’hui' : `${mot(nombre)} pour aujourd’hui`;
   const phrase = phraseDuMatin(choisis, nombre <= 2);
-  const bouton = <BoutonPrincipal label="Voir mes quêtes" onPress={suite} style={styles.bouton} />;
+  const bouton = <BoutonsPage droite={{ label: 'Voir mes quêtes', onPress: suite }} />;
 
   if (calme) {
     const l = Math.min(238, page.l * 0.62, page.h * 0.34);
     return (
-      <ScrollView style={styles.calme} contentContainerStyle={[styles.centre, { paddingTop: haut + 66, paddingBottom: bas + 20 }]}>
+      <View style={styles.calme}>
+      <ScrollView contentContainerStyle={[styles.centre, { paddingTop: haut + 66, paddingBottom: 12 }]}>
         <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>{titre}</Text>
         <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: l, height: (l * 142) / 116 }}>
           <Image source={imageNette(DESSINS.bocal)} style={styles.plein} resizeMode="stretch" accessible={false} />
@@ -60,8 +61,9 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
           })}
         </View>
         <View style={styles.phrase}><Text style={[text(17, berryFonts.bouton), styles.texte]}>{phrase}</Text></View>
-        {bouton}
       </ScrollView>
+      {bouton}
+      </View>
     );
   }
 
@@ -70,15 +72,15 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
     <View style={styles.page}>
       <DecorPiqueNique page={page} />
       <Pressable accessible={false} tabIndex={-1} onPress={() => setPoses(MAX)} style={styles.page}>
-        <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + Math.min(78, page.h * 0.075), paddingBottom: bas + 22 }]}>
+        <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + Math.min(78, page.h * 0.075), paddingBottom: 12 }]}>
           <Bulle titre="Ce matin" texte={titre} petit={fini ? phrase : undefined} />
           <View style={styles.espace} />
           <View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.bocal, { width: BOCAL.l * k, height: BOCAL.h * k }]}>
             <Image source={DECORS.bocal} style={styles.plein} resizeMode="stretch" accessible={false} />
             {Array.from({ length: vus }, (_, i) => <Etoile key={i} i={i} k={k} immobile={immobile} />)}
           </View>
-          <View style={[styles.sousBocal, !fini && styles.cache]}>{bouton}</View>
         </ScrollView>
+        <View style={!fini && styles.cache}>{bouton}</View>
       </Pressable>
     </View>
   );
@@ -117,10 +119,8 @@ const styles = StyleSheet.create({
   contenu: { flexGrow: 1 },
   espace: { flexGrow: 1, minHeight: 8 },
   bocal: { alignSelf: 'center' },
-  sousBocal: { marginTop: 22, alignItems: 'center' },
   cache: { opacity: 0, pointerEvents: 'none' },
   etoile: { position: 'absolute' },
-  bouton: { width: 261, maxWidth: '94%' },
   calme: { flex: 1, backgroundColor: '#FBDDE5' },
   centre: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 20, paddingHorizontal: 18 },
   titre: { textAlign: 'center', color: c.titre },

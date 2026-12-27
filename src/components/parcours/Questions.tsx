@@ -19,7 +19,7 @@ export function Niveaux({ titre, niveaux, valeur, onChange }: { titre: string; n
   const { calm } = useBerryStyle();
   const espace = useEspace();
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={titre} style={[styles.niveaux, calm && [styles.niveauxCalmes, { marginTop: espace(78) }]]}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={titre} style={[styles.niveaux, calm && [styles.niveauxCalmes, { marginTop: espace(138) }]]}>
       {niveaux.map((label, i) => {
         const choisi = valeur === i;
         return (
@@ -72,8 +72,8 @@ export function Sachets({ options, choisis, onToucher }: { options: (Choix & { i
   const grandes = useGrandesLettres();
   const { height } = useWindowDimensions();
   // Les sachets prennent la hauteur de la nappe.
-  const haut = Math.max(134, Math.min(200, (height - 312) / Math.ceil(options.length / 2) - 14));
-  if (calm) return <ListeFil options={options} choisis={choisis} onToucher={onToucher} pas={options.length > 4 ? 78 : 94} />;
+  const haut = Math.max(134, Math.min(200, (height - 345) / Math.ceil(options.length / 2) - 14));
+  if (calm) return <ListeFil options={options} choisis={choisis} onToucher={onToucher} pas={options.length > 4 ? 74 : 90} />;
   if (grandes) return <View style={styles.papier}><ListeFil options={options} choisis={choisis} onToucher={onToucher} /></View>;
   return (
     <View style={styles.sacs}>
