@@ -3,17 +3,19 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { ReponseSecondaire, LienDiscret } from '../components/boutons';
 import { Accord } from '../components/parcours/Accord';
 import { Ajuste } from '../components/parcours/Ajuste';
-import { ChampTexte, ChoixLecture, ChoixLibre, ListeFil, OuiNon, rangSticker, SoleilNuage, Sticker, useGrandesLettres } from '../components/parcours/Champs';
+import { ChampTexte, ChoixLecture, ChoixLibre, ListeFil, OuiNon, rangSticker, SoleilNuage, useGrandesLettres } from '../components/parcours/Champs';
 import { DateChoisie, ecrireDate, Gateau, Roues } from '../components/parcours/Naissance';
 import { PageParcours } from '../components/parcours/PageParcours';
-import { Pieces, Valise } from '../components/parcours/Valise';
+import { Rangement } from '../components/parcours/casesValise';
+import { Carnet, PLACES, SceneStickers } from '../components/parcours/SceneStickers';
+import { SceneValise } from '../components/parcours/SceneValise';
+import { Valise } from '../components/parcours/Valise';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { INSCRIPTION } from '../i18n/inscription';
 import { useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
 const CADRE = require('../../assets/pages/cadre.webp');
-const CARNET = require('../../assets/pages/carnet.webp');
 
 const GENRES = ['femme', 'homme', 'nb', 'fluide', 'autre'] as const;
 const PRONOMS = ['iel', 'elle', 'il', 'mixte', 'autre'] as const;
@@ -50,6 +52,8 @@ export function InformationDebutScreen() {
   const [genre, setGenre] = useState('');
   const [pronoms, setPronoms] = useState('');
   const [parle, setParle] = useState<string[]>([]);
+  const [places, setPlaces] = useState(PLACES);
+  const [rangee, setRangee] = useState<Rangement>({});
   const [regles, setRegles] = useState('');
   const [parcours, setParcours] = useState('');
 
@@ -117,21 +121,22 @@ export function InformationDebutScreen() {
 
   const jourDit = date.jour && date.mois ? `${date.jour} ${t.lesMois[date.mois - 1]}` : '';
   const nomDe = (l: { id: string; label: string }[], v: string) => l.find(o => o.id === v)?.label ?? v;
+  const colles = [
+    ...(genre ? [{ cle: 'genre', rang: rangSticker(genres, genre), label: nomDe(genres, genre), place: places.genre }] : []),
+    ...(pronoms ? [{ cle: 'pronoms', rang: rangSticker(lesPronoms, pronoms), label: nomDe(lesPronoms, pronoms), place: places.pronoms }] : []),
+  ];
+  const pageCarnet = (sauf?: string) => ({ nom: prenom || t.moi, jour: jourDit, stickers: colles.filter(s => s.cle !== sauf) });
   const carnet = (
-    <Ajuste forme={1182 / 1242}>
-      {(l, h) => (
-        <>
-          <Image source={CARNET} accessible={false} resizeMode="stretch" style={{ width: l, height: h }} />
-          <View style={[styles.surCarnet, { left: l * 0.4, top: h * 0.25, right: l * 0.12 }]}>
-            <Text numberOfLines={1} style={[text(Math.min(24, l * 0.09), berryFonts.titre), { color: c.titre }]}>{prenom || t.moi}</Text>
-            {h > 190 && !!jourDit && <Text numberOfLines={1} style={[text(Math.min(16, l * 0.065), berryFonts.bouton), { color: '#3C7A1E' }]}>{jourDit}</Text>}
-          </View>
-          {!grandes && h > 190 && !!genre && <View style={[styles.surCarnet, { left: l * 0.46, top: h * 0.46 }]}><Sticker rang={rangSticker(genres, genre)} label={nomDe(genres, genre)} taille={l * 0.045} largeur={l * 0.42} /></View>}
-          {!grandes && h > 190 && !!pronoms && <View style={[styles.surCarnet, { left: l * 0.12, top: h * 0.68 }]}><Sticker rang={rangSticker(lesPronoms, pronoms)} label={nomDe(lesPronoms, pronoms)} taille={l * 0.045} largeur={l * 0.42} /></View>}
-        </>
-      )}
+    <Ajuste forme={394 / 414}>
+      {l => <View style={[styles.carnet, { transform: [{ scale: l / 394 }] }]}><Carnet {...pageCarnet()} stickers={grandes ? [] : pageCarnet().stickers} /></View>}
     </Ajuste>
   );
+  const scene = (cle: 'genre' | 'pronoms', titre: string, options: { id: string; label: string }[], valeur: string, poser: (v: string) => void) => (grandes ? undefined : (
+    <SceneStickers
+      key={cle} titre={titre} aide={t.pince} options={options} valeur={valeur} onChange={poser} t={t}
+      place={places[cle]} parDefaut={PLACES[cle]} onPlace={p => setPlaces(avant => ({ ...avant, [cle]: p }))} carnet={pageCarnet(cle)}
+    />
+  ));
   const gateau = !calm && !grandes && hauteur >= 600;
   const libre = { ecrire: t.ecrire, tonMot: t.tonMot, fini: t.fini };
   const secret = (label: string, valeur: string, poser: (v: string) => void, auto: 'new-password') => (
@@ -143,16 +148,16 @@ export function InformationDebutScreen() {
 
   const pages: Record<Etape, Partial<React.ComponentProps<typeof PageParcours>> & { titre: string }> = {
     decor: {
-      titre: t.doucement, aide: calm ? t.vide : t.trop, stable: true, children: <SoleilNuage avecDecor={t.decor} />,
+      titre: t.doucement, aide: calm ? t.vide : t.trop, stable: true, dessinHaut: true, children: <SoleilNuage avecDecor={t.decor} />,
       dessin: <Ajuste forme={1110 / 1152}>{(l, h) => <Image source={CADRE} accessible={false} resizeMode="stretch" style={{ width: l, height: h }} />}</Ajuste>,
     },
     nom: {
-      titre: t.nom, aide: t.nomAide, dessin: carnet,
+      titre: t.nom, aide: t.nomAide, dessin: carnet, dessinHaut: true,
       children: <ChampTexte label={t.nom} value={nom} onChangeText={avecErreur(setNom)} placeholder={t.nomVide} maxLength={16} autoComplete="off" autoCorrect={false} returnKeyType="next" onSubmitEditing={suivant} />,
     },
     naissance: gateau
       ? { titre: t.gateau, aide: t.naissance, ouvert: true, children: <Gateau date={date} onChange={avecErreur(setDate)} t={t} /> }
-      : { titre: t.naissance, aide: t.naissanceAide, dessin: carnet, children: <Roues date={date} onChange={avecErreur(setDate)} t={t} /> },
+      : { titre: t.naissance, aide: t.naissanceAide, dessin: carnet, dessinHaut: true, children: <Roues date={date} onChange={avecErreur(setDate)} t={t} /> },
     restreint: { titre: t.restreint, children: <Phrases lignes={t.restreintTexte} />, suivant: { label: t.daccord, onPress: suivant } },
     email: {
       titre: t.email, aide: t.emailAide, bulle: t.emailBulle,
@@ -164,13 +169,13 @@ export function InformationDebutScreen() {
       titre: t.accord, pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
       ...(calm && { suivant: { label: t.daccord, onPress: suivant } }),
     },
-    genre: { titre: t.genre, aide: calm ? t.etiquette : t.sticker, dessin: carnet, children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
-    pronoms: { titre: t.pronoms, aide: calm ? t.etiquette : t.sticker, dessin: carnet, children: <ChoixLibre {...libre} titre={t.pronoms} options={lesPronoms} valeur={pronoms} onChange={setPronoms} /> },
+    genre: { titre: t.genre, aide: calm ? t.etiquette : t.sticker, dessin: carnet, dessinHaut: !grandes, scene: scene('genre', t.genre, genres, genre, setGenre), children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
+    pronoms: { titre: t.pronoms, aide: calm ? t.etiquette : t.sticker, dessin: carnet, dessinHaut: !grandes, scene: scene('pronoms', t.pronoms, lesPronoms, pronoms, setPronoms), children: <ChoixLibre {...libre} titre={t.pronoms} options={lesPronoms} valeur={pronoms} onChange={setPronoms} /> },
     parle: {
-      titre: t.parle, aide: t.parleAide, sansCherie: true, dessin: <Valise options={fonctionnements} choisis={parle} titre={t.valise} nom={prenom} />,
+      titre: t.parle, aide: t.parleAide, sansCherie: true, dessinHaut: !grandes,
+      scene: grandes ? undefined : <SceneValise titre={t.parle} options={fonctionnements} nom={prenom} choisis={parle} range={rangee} onChange={(l, r) => { setParle(l); setRangee(r); }} t={t} />, dessin: <Valise options={fonctionnements} choisis={parle} titre={t.valise} nom={prenom} />,
       children: calm ? <ListeFil options={fonctionnements} choisis={parle} onToucher={toucherParle} />
-        : grandes ? <View style={styles.cases}>{fonctionnements.map(o => <ReponseSecondaire key={o.id} multiple compact label={o.label} selected={parle.includes(o.id)} onPress={() => toucherParle(o.id)} />)}</View>
-          : <Pieces options={fonctionnements} choisis={parle} onToucher={toucherParle} />,
+        : <View style={styles.cases}>{fonctionnements.map(o => <ReponseSecondaire key={o.id} multiple compact label={o.label} selected={parle.includes(o.id)} onPress={() => toucherParle(o.id)} />)}</View>,
     },
     lecture: { titre: t.lecture, aide: t.lectureAide, children: <ChoixLecture phrase={t.phrase} normale={t.normale} adaptee={t.adaptee} /> },
     regles: { titre: t.regles, aide: t.reglesAide, decor: 'jourNuit', ouvert: true, children: <OuiNon valeur={regles} onChange={setRegles} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
@@ -198,7 +203,7 @@ function Phrases({ lignes }: { lignes: string[] }) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  surCarnet: { position: 'absolute' },
+  carnet: { width: 394, height: 414, transformOrigin: 'top left' },
   cases: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   phrase: { textAlign: 'center', color: c.texte },
 });

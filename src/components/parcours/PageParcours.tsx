@@ -29,6 +29,10 @@ interface Props {
   suivant: Bouton;
   erreur?: string;
   children?: React.ReactNode;
+  /** En Normal : une scène de la maquette, qui prend toute la page au-dessus des boutons. */
+  scene?: React.ReactNode;
+  /** Le dessin monte jusqu'en haut, derrière les deux boutons ronds. */
+  dessinHaut?: boolean;
   // En Normal seulement.
   decor?: 'pique' | 'nappe' | 'jourNuit';
   /** Le dessin au-dessus du papier. Sans dessin, c'est Chérie, avec sa bulle. */
@@ -50,7 +54,7 @@ interface Props {
 }
 
 /** Une page de l'inscription ou du questionnaire : un décor, une question, deux boutons. */
-export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreur, children, decor = 'pique', dessin, bulle, compagnon = 'cherry', humeur = 'normal', pose, ouvert, sansPapier, sansCherie, stable }: Props) {
+export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreur, children, decor = 'pique', dessin, bulle, compagnon = 'cherry', humeur = 'normal', pose, ouvert, sansPapier, sansCherie, stable, scene, dessinHaut }: Props) {
   const { calm, text } = useBerryStyle();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
@@ -82,9 +86,9 @@ export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreu
       {!stable && !calm && page.l > 0 && (decor === 'pique'
         ? <DecorPiqueNique page={page} jour />
         : <Image source={decor === 'nappe' ? NAPPE : JOUR_NUIT} accessible={false} resizeMode="cover" style={styles.fond} />)}
-      <ScrollView
+      {scene && !calm ? <View style={[styles.scene, { marginTop: insets.top }]}>{scene}</View> : <ScrollView
         ref={rouleau} keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[styles.contenu, calm && !stable ? styles.contenuCalme : styles.contenuNormal, { paddingTop: insets.top + (calm && !stable ? 74 : bulleEnHaut ? 10 : 62) }]}
+        contentContainerStyle={[styles.contenu, calm && !stable ? styles.contenuCalme : styles.contenuNormal, { paddingTop: insets.top + (calm && !stable ? 74 : bulleEnHaut || dessinHaut ? 10 : 62) }]}
       >
         {stable ? (
           <>
@@ -110,7 +114,7 @@ export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreu
             {ouvert ? <>{children}{dire && <View style={styles.papierLeger}>{dire}</View>}</> : !sansPapier && <View style={[styles.papier, pose === 'tient' && styles.papierTenu]}>{question}{children}{dire}</View>}
           </>
         )}
-      </ScrollView>
+      </ScrollView>}
       <View style={[styles.boutons, { paddingBottom: insets.bottom + 14 }]}>
         {retour && <BoutonSecondaire {...retour} />}
         <BoutonPrincipal {...suivant} style={styles.suivant} />
@@ -161,6 +165,7 @@ const styles = StyleSheet.create({
   erreur: { textAlign: 'center', color: c.titre },
   bulle: { alignSelf: 'center', width: '100%', maxWidth: 400 },
   couche: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  scene: { flex: 1 },
   place: { flexGrow: 1, flexBasis: 0, minHeight: 10 },
   papier: { gap: 8, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 16, borderRadius: 28, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
   // Les mains dépassent en haut de la feuille.
