@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export interface JournalEntry {
   date: string; // 'YYYY-MM-DD'
   note: string;
-  mood: number; // 1-5
+  mood: number; // 1-5, 0 si rien n'est choisi
   emotions: string[]; // mots de la roue
   questsDone: number;
 }
@@ -81,6 +81,9 @@ export interface BerryState {
   reduceAnimations: boolean;
   hapticFeedback: boolean;
   tracksPeriods: boolean;
+  // Pages de suivi rangées dans le Journal — cachées seulement par un « Non » choisi.
+  pageCycle: boolean;
+  pageGenre: boolean;
   separateGaugesEnabled: boolean;
 
   // Jauges séparées physique / douleur — check-in du jour, échelle 0-10.
@@ -196,7 +199,7 @@ export interface BerryState {
   toggleOverstimulated: () => void;
   toggleDyslexia: () => void;
   setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
-  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive' | 'isPremium') => void;
+  toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'pageCycle' | 'pageGenre' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive' | 'isPremium') => void;
   setReglesDayNum: (n: number) => void;
   setMoodFluctuationScore: (score: number) => void;
   setAccalmieOverride: (v: 'auto' | 'on' | 'off') => void;
@@ -303,6 +306,8 @@ const INITIAL_STATE = {
   reduceAnimations: false,
   hapticFeedback: true,
   tracksPeriods: false,
+  pageCycle: true,
+  pageGenre: true,
   separateGaugesEnabled: false,
   energyPhysical: 6,
   energyPain: 0,

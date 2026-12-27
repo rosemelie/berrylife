@@ -69,7 +69,7 @@ function MainTabs() {
 }
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();

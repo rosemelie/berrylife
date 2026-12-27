@@ -81,6 +81,7 @@ export const ETOILES: ImageSourcePropType[] = [
 
 export const DECORS = {
   matin: require('../../../assets/entree/fond-matin.webp'),
+  jour: require('../../../assets/entree/fond-jour.webp'),
   nuit: require('../../../assets/matin/fond-nuit.webp'),
   nappe: require('../../../assets/matin/bento.webp'),
   plateau: require('../../../assets/matin/plat.webp'),

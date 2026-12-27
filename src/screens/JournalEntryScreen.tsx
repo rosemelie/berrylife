@@ -1,217 +1,153 @@
 import React, { useState } from 'react';
-import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useStore } from '../store/useStore';
-import { useTheme } from '../hooks/useTheme';
-import { spacing } from '../theme';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import { BoutonPrincipal, BoutonSecondaire, Etiquette, Fleche, LienDiscret } from '../components/boutons';
+import { ReglagesPage } from '../components/entree';
+import { Fenetre } from '../components/entree/Fenetre';
+import { aujourdhui, direLeJour, estEcrit } from '../components/journal/jours';
+import { EMOS } from '../data/emotions';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { JournalEntry, useStore } from '../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
-const MOODS = ['😩','😔','😐','🙂','😊'];
-const MOOD_LABELS = ['Très difficile','Difficile','Neutre','Bien','Très bien'];
+const NAPPE = require('../../assets/dessins/pn-nappe.webp');
+const HUMEURS = [
+  { mot: 'Très dure', dessin: require('../../assets/journal/hu0.webp') },
+  { mot: 'Dure', dessin: require('../../assets/journal/hu1.webp') },
+  { mot: 'Moyenne', dessin: require('../../assets/journal/hu2.webp') },
+  { mot: 'Bien', dessin: require('../../assets/journal/hu3.webp') },
+  { mot: 'Très bien', dessin: require('../../assets/journal/hu4.webp') },
+];
+// Enregistrées telles quelles depuis le début : le petit dessin fait partie du nom.
+const EMOTIONS = ['😊 Joie', '😢 Tristesse', '😰 Peur', '😤 Colère', '😴 Fatigue', '😶 Vide', '🥰 Amour', '😬 Stress'];
+const direEmotion = (id: string) => EMOS.find(e => e.id === id)?.label ?? id.replace(/^\P{L}+/u, '');
+const VIDE: Omit<JournalEntry, 'date'> = { note: '', mood: 0, emotions: [], questsDone: 0 };
 
-const EMOTION_TAGS = ['😊 Joie','😢 Tristesse','😰 Peur','😤 Colère','😴 Fatigue','😶 Vide','🥰 Amour','😬 Stress'];
-
-const MONTHS_SHORT = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
-
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-}
-
+/** Une page du carnet. Aujourd'hui s'écrit et se garde tout seul ; les autres jours se relisent. */
 export function JournalEntryScreen() {
   const nav = useNavigation() as any;
-  const { journalEntries, updateTodayNote, addJournalEntry } = useStore();
-  const th = useTheme();
+  const demande = (useRoute().params as { date?: string } | undefined)?.date;
+  const insets = useSafeAreaInsets();
+  const { calm, text } = useBerryStyle();
+  const { journalEntries, addJournalEntry } = useStore();
+  const [jourLu, setJourLu] = useState(demande);
+  const [emotions, setEmotions] = useState(false);
+  const [zone, setZone] = useState(0);
+  const [hauteur, setHauteur] = useState(0);
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayEntry = journalEntries.find(e => e.date === todayStr);
-
-  const [note, setNote] = useState(todayEntry?.note ?? '');
-  const [mood, setMood] = useState(todayEntry?.mood ?? 3);
-  const [emotions, setEmotions] = useState<string[]>(todayEntry?.emotions ?? []);
-  const [saved, setSaved] = useState(false);
-
-  const toggleEmotion = (tag: string) => {
-    setEmotions(e => e.includes(tag) ? e.filter(x => x !== tag) : [...e, tag]);
+  const auj = aujourdhui();
+  const jour = jourLu ?? auj;
+  const ecriture = jour === auj;
+  const entree = journalEntries.find(e => e.date === jour) ?? VIDE;
+  const jours = [...journalEntries.filter(e => e.date < auj && estEcrit(e)).map(e => e.date), auj].sort();
+  const rang = jours.indexOf(jour);
+  const garder = (suite: Partial<JournalEntry>) => {
+    const { note, mood, emotions: mots, questsDone } = entree;
+    addJournalEntry({ note, mood, emotions: mots, questsDone, ...suite });
   };
+  const tourner = (pas: number) => { setHauteur(0); setJourLu(jours[rang + pas]); };
 
-  const saveEntry = () => {
-    addJournalEntry({ note, mood, emotions, questsDone: todayEntry?.questsDone ?? 0 });
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2000);
-  };
-
-  const pastEntries = journalEntries.filter(e => e.date !== todayStr);
-  const last7 = [...journalEntries].slice(0, 7).reverse();
+  const police = text(17, berryFonts.bouton);
+  const ligne = Math.round((police.lineHeight ?? 24) * 1.45);
+  const place = Math.max(ligne * 4, zone, hauteur);
 
   return (
-    <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 80 }}>
-        {/* Header */}
-        <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7}>
-            <Ionicons name="arrow-back" size={20} color={th.textMain} />
-          </TouchableOpacity>
-          <Text style={[s.title, { color: th.textMain, fontFamily: th.heading }]}>📓 Mon Journal</Text>
+    <KeyboardAvoidingView style={[styles.page, calm && styles.calme]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {!calm && <Image source={NAPPE} accessible={false} resizeMode="cover" style={styles.nappe} />}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.contenu, { paddingTop: insets.top + (calm ? 66 : 74), paddingBottom: 14 }]}>
+        <View style={[styles.papier, calm ? styles.papierCalme : styles.papierNormal]}>
+          {!calm && <View style={styles.anneaux}>{Array.from({ length: 9 }, (_, i) => <View key={i} style={styles.anneau} />)}</View>}
+          <View style={styles.tete}>
+            <Fleche sens="gauche" label="La page d’avant" onPress={() => tourner(-1)} disabled={rang <= 0} />
+            <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[text(20, berryFonts.titre), styles.date]}>{direLeJour(jour)}</Text>
+            <Fleche sens="droite" label="La page d’après" onPress={() => tourner(1)} disabled={rang >= jours.length - 1} />
+          </View>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Ma journée était" style={styles.humeurs}>
+            {HUMEURS.map(({ mot, dessin }, i) => {
+              const choisie = entree.mood === i + 1;
+              return (
+                <Pressable
+                  key={mot} accessibilityRole="radio" accessibilityLabel={mot} accessibilityState={{ checked: choisie, disabled: !ecriture }} aria-checked={choisie}
+                  disabled={!ecriture} onPress={() => garder({ mood: choisie ? 0 : i + 1 })}
+                  style={[styles.humeur, choisie && styles.choisie, entree.mood > 0 && !choisie && styles.pale]}
+                >
+                  <Image source={dessin} accessible={false} resizeMode="contain" style={styles.visage} />
+                </Pressable>
+              );
+            })}
+          </View>
+          {(ecriture || entree.emotions.length > 0) && (
+            <View style={styles.mots}>
+              {entree.emotions.length > 0 && <Text style={[text(15.5, berryFonts.bouton), styles.mot]}>{entree.emotions.map(direEmotion).join(', ')}</Text>}
+              {ecriture && <LienDiscret label={entree.emotions.length ? 'Changer' : 'Mettre un mot dessus'} onPress={() => setEmotions(true)} />}
+            </View>
+          )}
+          <View style={styles.zone} onLayout={({ nativeEvent: { layout } }) => { if (!zone) setZone(Math.floor(layout.height / ligne) * ligne); }}>
+            <View style={styles.lignes}>{Array.from({ length: Math.floor(place / ligne) }, (_, i) => <View key={i} style={[styles.ligne, { height: ligne }]} />)}</View>
+            {ecriture ? (
+              <TextInput
+                multiline maxLength={4000} value={entree.note} onChangeText={note => garder({ note })}
+                accessibilityLabel="Ma journée" placeholder="Ce que tu veux garder d’aujourd’hui…" placeholderTextColor="#7A4352"
+                onContentSizeChange={e => setHauteur(e.nativeEvent.contentSize.height)}
+                style={[police, styles.saisie, { lineHeight: ligne, minHeight: place }]}
+              />
+            ) : (
+              <Text style={[police, styles.saisie, { lineHeight: ligne }]}>{entree.note || 'Rien d’écrit ce jour-là.'}</Text>
+            )}
+          </View>
+          {!ecriture && entree.questsDone > 0 && (
+            <Text style={[text(15.5, berryFonts.bouton), styles.mot]}>{entree.questsDone} quête{entree.questsDone > 1 ? 's' : ''} ce jour-là</Text>
+          )}
         </View>
-
-        {/* Frise des 7 derniers jours */}
-        {last7.length > 0 && (
-          <View style={[s.trendRow, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            {last7.map(e => (
-              <View key={e.date} style={s.trendDay}>
-                <Text style={{ fontSize: 18 }}>{MOODS[(e.mood ?? 3) - 1]}</Text>
-                <Text style={[s.trendDayLbl, { color: th.textSub }]}>{new Date(e.date).getDate()}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        {/* Entrée du jour */}
-        <View style={[s.card, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading }]}>
-            ✨ Aujourd'hui — {formatDate(todayStr)}
-          </Text>
-
-          {/* Humeur */}
-          <Text style={[s.label, { color: th.textSub }]}>Comment tu te sens ?</Text>
-          <View style={s.moodRow}>
-            {MOODS.map((em, i) => (
-              <TouchableOpacity
-                key={i}
-                style={[s.moodBtn, mood === i + 1 && { borderColor: '#DE7CCB', backgroundColor: '#FDE1F9' }]}
-                onPress={() => setMood(i + 1)}
-              >
-                <Text style={{ fontSize: 24 }}>{em}</Text>
-                <Text style={[s.moodLbl, { color: th.textSub, fontSize: th.fs(9) }]}>{MOOD_LABELS[i]}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Émotions */}
-          <Text style={[s.label, { color: th.textSub, marginTop: 12 }]}>Quelles émotions, plus précisément ?</Text>
-          <View style={s.emoTagRow}>
-            {EMOTION_TAGS.map(tag => (
-              <TouchableOpacity
-                key={tag}
-                style={[s.emoTagChip, emotions.includes(tag) && s.emoTagChipActive]}
-                onPress={() => toggleEmotion(tag)}
-              >
-                <Text style={[s.emoTagTxt, emotions.includes(tag) && s.emoTagTxtActive]}>{tag}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-
-          {/* Note */}
-          <Text style={[s.label, { color: th.textSub, marginTop: 12 }]}>Ta note du jour</Text>
-          <TextInput
-            style={[s.input, { backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body, fontSize: th.fs(13) }]}
-            multiline
-            numberOfLines={5}
-            placeholder="Ce que tu ressens, ce qui s'est passé, une pensée..."
-            placeholderTextColor={th.textSub}
-            value={note}
-            onChangeText={setNote}
-          />
-
-          <TouchableOpacity
-            style={[s.saveBtn, saved && { backgroundColor: '#77C23D' }]}
-            onPress={saveEntry}
-          >
-            <Text style={s.saveBtnTxt}>{saved ? '✓ Sauvegardé !' : 'Sauvegarder'}</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* Entrées passées */}
-        {pastEntries.length > 0 && (
-          <View style={{ marginHorizontal: spacing.md }}>
-            <Text style={[s.sectionTitle, { color: th.textMain, fontFamily: th.heading }]}>📅 Historique</Text>
-            {pastEntries.slice(0, 14).map(entry => (
-              <View key={entry.date} style={[s.histItem, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-                <View style={s.histHeader}>
-                  <Text style={{ fontSize: 20 }}>{MOODS[(entry.mood ?? 3) - 1]}</Text>
-                  <Text style={[s.histDate, { color: th.textMain, fontFamily: th.heading }]}>{formatDate(entry.date)}</Text>
-                  {entry.questsDone > 0 && (
-                    <View style={s.questBadge}>
-                      <Text style={s.questBadgeTxt}>✅ {entry.questsDone} quête{entry.questsDone > 1 ? 's' : ''}</Text>
-                    </View>
-                  )}
-                </View>
-                {entry.emotions.length > 0 && (
-                  <View style={s.emoRow}>
-                    {entry.emotions.map((em, i) => (
-                      <View key={i} style={s.emoBadge}>
-                        <Text style={[s.emoBadgeTxt, { color: th.textSub }]}>{em}</Text>
-                      </View>
-                    ))}
-                  </View>
-                )}
-                {entry.note ? (
-                  <Text style={[s.histNote, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(12) }]} numberOfLines={3}>
-                    {entry.note}
-                  </Text>
-                ) : (
-                  <Text style={[s.histNote, { color: th.textSub, opacity: 0.5, fontStyle: 'italic', fontSize: th.fs(11) }]}>
-                    Aucune note ce jour-là.
-                  </Text>
-                )}
-              </View>
-            ))}
-          </View>
-        )}
-
-        {pastEntries.length === 0 && (
-          <View style={{ alignItems: 'center', padding: 32, opacity: 0.5 }}>
-            <Text style={{ fontSize: 40 }}>📭</Text>
-            <Text style={[{ color: th.textSub, marginTop: 8, textAlign: 'center', fontSize: th.fs(13) }]}>
-              Ton journal est vide pour l'instant.{'\n'}Commence à écrire aujourd'hui !
-            </Text>
-          </View>
-        )}
       </ScrollView>
-    </SafeAreaView>
+      <View style={[styles.boutons, { paddingBottom: insets.bottom + 14 }]}>
+        {ecriture ? (
+          <>
+            <BoutonSecondaire label="Plus tard" onPress={() => nav.goBack()} />
+            <BoutonPrincipal label="C’est écrit" onPress={() => nav.goBack()} style={styles.fini} />
+          </>
+        ) : <BoutonPrincipal label="Fermer le carnet" onPress={() => nav.goBack()} style={styles.fini} />}
+      </View>
+      <ReglagesPage />
+
+      <Fenetre titre="Je ressens…" visible={emotions} onFermer={() => setEmotions(false)}>
+        <View style={styles.etiquettes}>
+          {EMOTIONS.map(mot => {
+            const mis = entree.emotions.includes(mot);
+            return <Etiquette key={mot} label={direEmotion(mot)} selected={mis} onPress={() => garder({ emotions: mis ? entree.emotions.filter(e => e !== mot) : [...entree.emotions, mot] })} />;
+          })}
+        </View>
+        <BoutonPrincipal label="C’est bon" onPress={() => setEmotions(false)} />
+      </Fenetre>
+    </KeyboardAvoidingView>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backBtn: { padding: 2 },
-  title: { fontSize: 22 },
-
-  trendRow: { flexDirection: 'row', justifyContent: 'space-between', marginHorizontal: spacing.md, marginBottom: 10, borderRadius: 14, borderWidth: 1.5, padding: 10 },
-  trendDay: { alignItems: 'center', gap: 2 },
-  trendDayLbl: { fontSize: 9 },
-
-  emoTagRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  emoTagChip: { backgroundColor: 'rgba(192,96,192,0.08)', borderWidth: 1.5, borderColor: '#FCDAF8', borderRadius: 20, paddingVertical: 5, paddingHorizontal: 10 },
-  emoTagChipActive: { backgroundColor: '#FCDAF8', borderColor: '#DE7CCB' },
-  emoTagTxt: { fontSize: 11, color: '#A72A8E' },
-  emoTagTxtActive: { color: '#A72A8E', fontWeight: '700' },
-
-  card: { margin: spacing.md, borderRadius: 18, padding: 16, borderWidth: 1.5 },
-  cardTitle: { fontSize: 16, marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '600', marginBottom: 8 },
-
-  moodRow: { flexDirection: 'row', gap: 6 },
-  moodBtn: { flex: 1, alignItems: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: '#FCDAF8', padding: 8, gap: 3 },
-  moodLbl: { textAlign: 'center' },
-
-  input: { borderWidth: 1.5, borderRadius: 14, padding: 12, minHeight: 110, textAlignVertical: 'top' },
-  saveBtn: { backgroundColor: '#DE7CCB', borderRadius: 12, padding: 12, alignItems: 'center', marginTop: 12 },
-  saveBtnTxt: { color: '#FEEEFC', fontWeight: '700', fontSize: 14 },
-
-  sectionTitle: { fontSize: 16, marginBottom: 10, marginTop: 6 },
-  histItem: { borderRadius: 14, padding: 12, borderWidth: 1.5, marginBottom: 8 },
-  histHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6 },
-  histDate: { fontSize: 13, flex: 1 },
-  questBadge: { backgroundColor: '#F1F9EC', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 7 },
-  questBadgeTxt: { fontSize: 10, color: '#77C23D', fontWeight: '700' },
-  emoRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, marginBottom: 6 },
-  emoBadge: { backgroundColor: '#FDE1F9', borderRadius: 10, paddingVertical: 2, paddingHorizontal: 8 },
-  emoBadgeTxt: { fontSize: 10, fontWeight: '600' },
-  histNote: { lineHeight: 18 },
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#F79A9E' },
+  calme: { backgroundColor: '#FFF6F1' },
+  nappe: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  contenu: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 14 },
+  papier: { flexGrow: 1, width: '100%', maxWidth: 620, paddingHorizontal: 18, paddingBottom: 14, backgroundColor: c.papier },
+  papierNormal: { borderWidth: 9, borderColor: '#E583B8', borderRadius: 26, paddingTop: 22, boxShadow: '0px 7px 0px rgba(150,40,80,0.28)' },
+  papierCalme: { borderRadius: 26, paddingTop: 12, backgroundColor: c.blanc },
+  anneaux: { position: 'absolute', left: 24, right: 24, top: -26, flexDirection: 'row', justifyContent: 'space-between', pointerEvents: 'none' },
+  anneau: { width: 9, height: 34, borderRadius: 5, backgroundColor: '#C98A52', boxShadow: '0px 0px 0px 2px #F6CFE1' },
+  tete: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  date: { flex: 1, textAlign: 'center', color: c.titre },
+  humeurs: { flexDirection: 'row', justifyContent: 'space-between', alignSelf: 'center', width: '100%', maxWidth: 420, marginTop: 6 },
+  humeur: { width: 54, height: 54, borderRadius: 27, alignItems: 'center', justifyContent: 'center' },
+  choisie: { backgroundColor: '#FFE3EC', boxShadow: `0px 0px 0px 3px ${c.titre}` },
+  pale: { opacity: 0.55 },
+  visage: { width: 44, height: 42 },
+  mots: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 10, marginTop: 4 },
+  mot: { textAlign: 'center', color: c.secondaire, flexShrink: 1 },
+  zone: { flexGrow: 1, marginTop: 6 },
+  lignes: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
+  ligne: { borderBottomWidth: 2, borderColor: '#F4BFD6' },
+  saisie: { padding: 0, color: c.texte, textAlignVertical: 'top', outlineWidth: 0, backgroundColor: 'transparent' },
+  boutons: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 4 },
+  fini: { flexGrow: 1, maxWidth: 260 },
+  etiquettes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });
