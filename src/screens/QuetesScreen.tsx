@@ -1,23 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, Image, Modal,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore, Priority } from '../store/useStore';
-import { useTheme } from '../hooks/useTheme';
-import { colors, spacing } from '../theme';
-import { Cauldron } from '../components';
+import { colors } from '../theme';
+import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { PageQuetes } from '../components/quetes/PageQuetes';
 import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
 import { Quete, SaisieQuete } from '../components/quetes/types';
-import { BONBON_WORDS } from '../data/bonbonStades';
 import {
-  REGULAR_CHIPS, SPECIAL_CHIPS, CATEGORY_LABEL, ChipCategory,
-  sumRegularEffects, computeDailyBocal, findSpecialChip, findRegularChip,
+  sumRegularEffects, computeDailyBocal, findSpecialChip,
   SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
 } from '../data/chips';
 import {
@@ -158,65 +149,19 @@ function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: 
   return basket.map(withPriority);
 }
 
-// ── Mélange de couleur du liquide du chaudron (brief "Chaudron" v2, §5 — hexMix) ───
-function hexToRgb(hex: string): [number, number, number] {
-  const m = hex.replace('#', '').match(/.{1,2}/g) || ['00', '00', '00'];
-  return [parseInt(m[0], 16), parseInt(m[1], 16), parseInt(m[2], 16)];
-}
-function rgbToHex(r: number, g: number, b: number): string {
-  const clamp = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
-  return '#' + [r, g, b].map(v => clamp(v).toString(16).padStart(2, '0')).join('');
-}
-function mixHex(hexA: string, hexB: string, t: number): string {
-  const [ar, ag, ab] = hexToRgb(hexA);
-  const [br, bg, bb] = hexToRgb(hexB);
-  return rgbToHex(ar + (br - ar) * t, ag + (bg - ag) * t, ab + (bb - ab) * t);
-}
-
-// Tag court affiché sur chaque chip du bandeau "Signaux prioritaires" (brief §3).
-const PRIORITY_TAG: Record<string, string> = {
-  cout_multiplicateur: 'coût ×',
-  suggestion_avant_panier: 'aide',
-  force_minimum: 'plancher',
-  redirect_crise: 'crise',
-  rappel_pause: 'pause',
-  force_maximum_defi: 'défi',
-};
-
-// Vignette-icône de chaque chip (étagères + zone prioritaire) — emoji système, léger, zéro
-// asset (brief §5 : migration vers une iconographie dédiée à valider avec Rose avant industrialisation).
-const CHIP_ICON: Record<string, string> = {
-  fatiguee: '😴', reposee: '😌', malade: '🤒', active: '🏃', bloquee_au_lit: '🛏️',
-  vigoureuse: '💪', revigoree: '⚡', plein_denergie: '🌟', tendue: '😬', endolorie: '🤕', affamee: '🍽️',
-  brouillard_mentale: '🌫️', procrastination: '⏳', motivee: '🎯', confiante: '🦁', fiere: '🏅',
-  inspiree: '💡', distraite: '🦋', indecise: '🤔',
-  en_colere: '😠', apaisee: '🕊️', triste: '😢', meurtrie: '💔', euphorique: '🌈', heureuse: '😊',
-  legere: '🎈', anxieuse: '🌀', degoutee: '🤢', sous_le_choc: '😳',
-  examen_deadline: '⏰', conflit_relationnel: '💢', deuil_recent: '🖤', surcharge_sensorielle: '🔊',
-  stress_financier: '💸', proche_affecte: '😟', reussite: '🏆', bonne_routine: '🔁',
-  environnement_calme: '🍃', soutien_recu: '🤝', vacance_reposante: '🏖️',
-  menstruation: '🩸', souffrante: '🩹', depersonnalisee: '🫥', crise_panique: '😱',
-  extenuee: '🥵', idee_noire: '🖤', hyperfocalisee: '🎯', shutdown: '🔌', rayonnante: '☀️',
-};
-
-type Phase = 'sleep' | 'chips' | 'basket';
+type Phase = 'sleep' | 'bocal' | 'basket';
 
 export function QuetesScreen() {
   const nav = useNavigation() as any;
   const {
-    bonbonsCurrent, bonbonsMax, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
-    addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, tracksPeriods, zeroEnergieMode, defiModeActive,
-    reduceAnimations,
+    bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
+    addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, zeroEnergieMode, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket,
     setTodayBasket, markTodayQuestDone, unmarkTodayQuestDone,
     addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
-    bonbonVocabulary,
   } = useStore();
-  const th = useTheme();
-  const words = BONBON_WORDS[bonbonVocabulary];
-  // "Masquer si trop bas" (Paramètres) — évite la culpabilité les jours difficiles
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
   const [sleepAnswer, setSleepAnswer] = useState<SleepAnswer | null>(null);
@@ -237,9 +182,6 @@ export function QuetesScreen() {
   const [defiSuggestedIds, setDefiSuggestedIds] = useState<number[]>([]);
   const [defiDoneIds, setDefiDoneIds] = useState<number[]>([]);
   const defiAutoTriggered = useRef(false);
-  // Onglet catégorie actif de l'étagère du chaudron (brief "Chaudron" v2) — s'ouvre sur Corps,
-  // sauf si un chip déjà actif (malade) indique où regarder en premier.
-  const [activeCauldronCat, setActiveCauldronCat] = useState<ChipCategory>(sickModeActive ? 'corps' : 'corps');
   // Modale de suggestion (grounding/respiration/Safe Place) — bloque "Générer mon panier" tant
   // qu'un chip suggestion_avant_panier est coché et que la modale n'a pas été traitée une fois.
   const [suggestionModalOpen, setSuggestionModalOpen] = useState(false);
@@ -382,7 +324,7 @@ export function QuetesScreen() {
     // plus exigeant). Avec la référence fixe, le score reflète la quantité récupérée dans l'absolu.
     const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbonsDebut / bonbonsReference) * 15))) : 7;
     setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase), score);
-    setPhase('basket');
+    setPhase('bocal');
   };
 
   // Sommeil + chips passés : moyenne des 7 derniers jours renseignés (repli "journée équilibrée"
@@ -446,305 +388,33 @@ export function QuetesScreen() {
     if (importance) updateQuestPriority(q.id, importance);
   };
 
-  // ── ÉTAPE 1 : QUALITÉ DE SOMMEIL (récupération nocturne) ────────────────────
-  if (phase === 'sleep') {
-    return (
-      <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-        {!th.dark && <LinearGradient colors={['#FDE1F9', '#FCE8BA', '#F1F9EC']} style={StyleSheet.absoluteFill} />}
-        <Image source={require('../../assets/fond fruit.png')} style={s.quizFruitBg} resizeMode="repeat" />
-
-        <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>Quêtes</Text>
-        </View>
-
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 4, paddingBottom: 30 }}>
-          <LinearGradient colors={['#A8D883', colors.melonBlanc]} style={s.introBanner}>
-            <Text style={s.introBannerTxt}>
-              As-tu eu un sommeil réparateur cette nuit ?{'\n'}Ça détermine combien de {words.plural} tu récupères ce matin.
-            </Text>
-          </LinearGradient>
-          <TouchableOpacity onPress={skipToBasket} activeOpacity={0.7} style={{ alignSelf: 'flex-end', marginTop: 8, marginBottom: 16 }}>
-            <Text style={[s.skipLink, { color: th.textMain }]}>{'>'} une prochaine fois</Text>
-          </TouchableOpacity>
-
-          <View style={{ gap: 10 }}>
-            {SLEEP_OPTIONS.map(opt => {
-              const selected = sleepAnswer === opt.key;
-              return (
-                <TouchableOpacity
-                  key={opt.key}
-                  onPress={() => setSleepAnswer(opt.key)}
-                  activeOpacity={0.85}
-                  style={[s.sleepOption, { backgroundColor: th.cardBg, borderColor: th.cardBorder }, selected && s.sleepOptionActive]}
-                >
-                  <Text style={[s.sleepOptionTxt, { color: th.textMain }, selected && s.sleepOptionTxtActive]}>{opt.label}</Text>
-                  {selected && <Ionicons name="checkmark-circle" size={18} color="#FEEEFC" />}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          <TouchableOpacity style={[s.mixerPayBtn, { marginTop: 24 }]} onPress={() => setPhase('chips')} activeOpacity={0.85}>
-            <Text style={[s.mixerPayBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>Continuer</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </SafeAreaView>
-    );
-  }
-
-  // ── ÉTAPE 2 : LE CHAUDRON (4 catégories en onglets + zone signaux prioritaires) ─────────
-  // Reskin visuel du brief "Panier du jour v2 — Chaudron" : la formule/les magnitudes ne
-  // changent pas (data/chips.ts, carnet p.34), seul l'habillage de la sélection change.
-  if (phase === 'chips') {
-    const CATEGORY_ORDER: ChipCategory[] = ['corps', 'mental', 'emotionnel', 'contexte'];
-    // Contraste WCAG vérifié pour chaque paire texte/fond (voir audit) — corps utilise une nuance
-    // plus foncée de raspberry (palette.magenta[2], déjà utilisée ailleurs dans l'app comme
-    // "subColor") plutôt que la nuance principale, trop claire pour du texte blanc à cette taille.
-    const CATEGORY_COLOR: Record<ChipCategory, string> = {
-      corps: '#A72A8E',
-      mental: colors.blueberry,
-      emotionnel: colors.strawberryMilkshake,
-      contexte: colors.bananaSplit,
-    };
-    const CATEGORY_ICON: Record<ChipCategory, string> = { corps: '🔥', mental: '🧠', emotionnel: '💗', contexte: '🌙' };
-
-    // ── Aperçu visuel du chaudron — calcul silencieux (jamais affiché en chiffres à
-    // l'utilisateur·rice), rejoue exactement la même formule que generateFromChipsAndSleep()
-    // sans jamais écrire dans le store — juste pour piloter le niveau/la couleur du liquide.
-    const regularSum = sumRegularEffects(selectedRegular);
-    const specialBocalSum = selectedSpecial.reduce((sum, id) => sum + (findSpecialChip(id)?.effects.bocal ?? 0), 0);
-    const effectsBocalPreview = regularSum.bocal + specialBocalSum;
-    const previewOverride: 'force_minimum' | 'force_maximum' | undefined =
-      hasSpecial('extenuee') ? 'force_minimum' : hasSpecial('rayonnante') ? 'force_maximum' : undefined;
-    const { tailleBocal: previewTailleBocal } = computeDailyBocal(
-      bonbonsReference, bonbonsCurrent, effectsBocalPreview, SLEEP_DEFAULT_MULTIPLIER, previewOverride
-    );
-    const selectedCount = selectedRegular.length + selectedSpecial.length;
-    // tailleBocal est plafonné 30-180% de la référence (carnet p.34) — on ramène ça à un
-    // ratio de remplissage visuel 0..1 pour le chaudron.
-    const bocalPreviewRatio = bonbonsReference > 0 ? previewTailleBocal / (bonbonsReference * 1.8) : 0.56;
-    const cauldronLocked = !!previewOverride;
-    const cauldronFillRatio = selectedCount === 0 ? 0.04 : Math.max(0.14, Math.min(1, bocalPreviewRatio));
-    const cauldronGlow = !cauldronLocked && effectsBocalPreview > 3;
-
-    // Couleur du liquide — moyenne pondérée des catégories des chips normaux cochés, puis
-    // tirée vers le clair (positif) ou le sombre (négatif) — même logique que le prototype
-    // (hexMix), traduite en JS pur sans dépendance web (brief §5).
-    const catWeights: Partial<Record<ChipCategory, number>> = {};
-    selectedRegular.forEach(id => {
-      const chip = findRegularChip(id);
-      if (!chip) return;
-      catWeights[chip.category] = (catWeights[chip.category] || 0) + (Math.abs(chip.effects.bocal ?? 0) || 0.6);
-    });
-    const catEntries = Object.entries(catWeights) as [ChipCategory, number][];
-    let liquidColor = th.dark ? '#402A7E' : '#EADFF0';
-    if (catEntries.length > 0) {
-      let r = 0, g = 0, b = 0, wSum = 0;
-      catEntries.forEach(([cat, w]) => {
-        const [cr, cg, cb] = hexToRgb(CATEGORY_COLOR[cat]);
-        r += cr * w; g += cg * w; b += cb * w; wSum += w;
-      });
-      const mixedHex = rgbToHex(r / wSum, g / wSum, b / wSum);
-      const t = Math.max(-1, Math.min(1, effectsBocalPreview / 8));
-      const brightTarget = th.dark ? '#F8CB62' : '#FBDE9C';
-      const darkTarget = th.dark ? '#050208' : '#2c0c11';
-      liquidColor = t >= 0 ? mixHex(mixedHex, brightTarget, t * 0.45) : mixHex(mixedHex, darkTarget, Math.abs(t) * 0.5);
-    }
-
-    const multChip = selectedSpecial.map(id => findSpecialChip(id)).find(c => c?.actions.some(a => a.type === 'cout_multiplicateur'));
-    const multAction = multChip?.actions.find((a): a is { type: 'cout_multiplicateur'; value: number; bandeau?: boolean } => a.type === 'cout_multiplicateur');
-
-    const renderShelfChip = (chip: (typeof REGULAR_CHIPS)[number]) => {
-      const selected = selectedRegular.includes(chip.id);
-      const catColor = CATEGORY_COLOR[chip.category];
-      return (
-        <TouchableOpacity
-          key={chip.id}
-          onPress={() => toggleRegular(chip.id)}
-          activeOpacity={0.85}
-          style={[s.shelfChip, { borderColor: th.cardBorder, backgroundColor: th.cardBg }, selected && { borderColor: catColor }]}
-        >
-          <View style={[s.shelfCheck, { backgroundColor: catColor, opacity: selected ? 1 : 0 }]}>
-            <Ionicons name="checkmark" size={11} color="#FEEEFC" />
-          </View>
-          <View style={[s.shelfChipIco, { backgroundColor: catColor + '26', borderColor: catColor + '55' }, selected && { backgroundColor: catColor, borderColor: catColor }]}>
-            <Text style={{ fontSize: 22 }}>{CHIP_ICON[chip.id] || CATEGORY_ICON[chip.category]}</Text>
-          </View>
-          <Text numberOfLines={2} style={[s.shelfChipLbl, { color: th.textMain, fontFamily: th.bodyBold }]}>{chip.label}</Text>
-        </TouchableOpacity>
-      );
-    };
-
-    const renderPriorityChip = (chip: (typeof SPECIAL_CHIPS)[number]) => {
-      if (chip.id === 'menstruation' && !tracksPeriods) return null;
-      const primaryAction = chip.actions[0];
-      // redirect_crise ("idée noire") — ne rentre jamais dans le chaudron : redirection
-      // immédiate vers l'onglet Crise de la Safe Place, dès le tap (brief §3).
-      if (primaryAction.type === 'redirect_crise') {
-        return (
-          <TouchableOpacity
-            key={chip.id}
-            onPress={() => nav.navigate('Safe Place' as never, { initialTab: 'crise' } as never)}
-            activeOpacity={0.85}
-            style={[s.priorityChipBtn, { borderColor: th.cardBorder, backgroundColor: th.cardBg }]}
-          >
-            <Text style={s.priorityTag}>{PRIORITY_TAG[primaryAction.type]}</Text>
-            <Text style={{ fontSize: 17 }}>{CHIP_ICON[chip.id]}</Text>
-            <Text numberOfLines={1} style={[s.priorityChipLbl, { color: th.textMain }]}>{chip.label}</Text>
-          </TouchableOpacity>
-        );
-      }
-      const selected = hasSpecial(chip.id);
-      return (
-        <TouchableOpacity
-          key={chip.id}
-          onPress={() => toggleSpecial(chip.id)}
-          activeOpacity={0.85}
-          style={[s.priorityChipBtn, { borderColor: th.cardBorder, backgroundColor: th.cardBg }, selected && s.priorityChipBtnSelected]}
-        >
-          <Text style={[s.priorityTag, selected && s.priorityTagSelected]}>{PRIORITY_TAG[primaryAction.type]}</Text>
-          <Text style={{ fontSize: 17 }}>{CHIP_ICON[chip.id]}</Text>
-          <Text numberOfLines={1} style={[s.priorityChipLbl, { color: selected ? '#FEEEFC' : th.textMain }]}>{chip.label}</Text>
-        </TouchableOpacity>
-      );
-    };
-
-    // suggestion_avant_panier (dépersonnalisé·e / crise de panique / shutdown) — bloque la
-    // validation tant que la modale n'a pas été traitée une première fois (brief §3).
-    const handleGeneratePress = () => {
-      if (pendingSuggestions.length > 0) { setSuggestionModalOpen(true); return; }
+  // ── LE POINT DU MATIN : la nuit, les ressentis, puis le bocal ───────────────
+  if (phase !== 'basket') {
+    // Rien n'a été répondu : on passe, comme avant. Certains ressentis proposent d'abord un moment calme.
+    const valider = () => {
+      if (!sleepAnswer && !selectedRegular.length && !selectedSpecial.length) return skipToBasket();
+      if (pendingSuggestions.length > 0) return setSuggestionModalOpen(true);
       generateFromChipsAndSleep();
     };
-
     return (
-      <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-        {!th.dark && <LinearGradient colors={['#FDE1F9', '#FCE8BA', '#F1F9EC']} style={StyleSheet.absoluteFill} />}
-        {/* Décor : illustration fruits fournie par la graphiste */}
-        <Image source={require('../../assets/fond fruit.png')} style={s.quizFruitBg} resizeMode="repeat" />
-
-        <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>Quêtes</Text>
-        </View>
-
-        <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingTop: 4, paddingBottom: 30 }}>
-          <LinearGradient colors={['#A8D883', colors.melonBlanc]} style={s.introBanner}>
-            <Text style={s.introBannerTxt}>
-              Choisis tes ingrédients pour préparer ta potion — ça compose ta {words.jar.toLowerCase()} du jour.
-            </Text>
-          </LinearGradient>
-
-          {gentleMode && (
-            <View style={s.gentleHint}>
-              <Text style={s.gentleHintTxt}>
-                {sickModeActive && reglesModeActive
-                  ? 'Maladie + Menstruation actifs — quêtes douces, récompenses ×2, coût en bonbon plus énergivore (×1,5)'
-                  : sickModeActive
-                  ? 'Maladie active — quêtes douces uniquement, récompenses ×2'
-                  : "Menstruation active — les quêtes proposées sont plus douces et reposantes, mais le coût en bonbon est plus énergivore (×1,5)"}
-              </Text>
-            </View>
-          )}
-
-          {/* Signaux prioritaires — chips à action_prioritaire, hors étagères classées (brief §3) */}
-          <View style={[s.priorityZone, { borderColor: th.dark ? 'rgba(255,46,53,0.35)' : 'rgba(167,42,142,0.32)', backgroundColor: th.dark ? 'rgba(255,46,53,0.08)' : 'rgba(167,42,142,0.06)' }]}>
-            <Text style={[s.priorityZoneLabel, { color: th.dark ? '#FF6B70' : '#A72A8E' }]}>⚠️ Signaux prioritaires</Text>
-            <View style={s.priorityGrid}>{SPECIAL_CHIPS.map(renderPriorityChip)}</View>
-          </View>
-
-          {multAction && (
-            <View style={s.multBadgeRow}>
-              <View style={s.multBadge}>
-                <Text style={s.multBadgeTxt}>×{String(multAction.value).replace('.', ',')} coût des quêtes aujourd'hui</Text>
-              </View>
-            </View>
-          )}
-
-          {/* Chaudron — traduit le résultat visuellement, aucun chiffre affiché */}
-          <Cauldron
-            fillRatio={cauldronFillRatio}
-            liquidColor={liquidColor}
-            glow={cauldronGlow}
-            locked={cauldronLocked}
-            dark={th.dark}
-            reduceAnimations={reduceAnimations}
-          />
-          <Text style={[s.cauldronCaption, { color: th.textSub }]}>
-            {cauldronLocked
-              ? 'un ingrédient impose son niveau au chaudron'
-              : selectedCount === 0
-              ? 'le chaudron attend ses premiers ingrédients…'
-              : ' '}
-          </Text>
-
-          {/* Onglets catégories */}
-          <View style={s.catTabs}>
-            {CATEGORY_ORDER.map(cat => {
-              const active = activeCauldronCat === cat;
-              const catColor = CATEGORY_COLOR[cat];
-              return (
-                <TouchableOpacity
-                  key={cat}
-                  onPress={() => setActiveCauldronCat(cat)}
-                  activeOpacity={0.85}
-                  style={[s.catTab, { borderColor: catColor }, active && { backgroundColor: catColor }]}
-                >
-                  <Text style={{ fontSize: 13 }}>{CATEGORY_ICON[cat]}</Text>
-                  <Text style={[s.catTabTxt, { color: active ? '#FEEEFC' : catColor }]}>{CATEGORY_LABEL[cat]}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-
-          {/* Étagère de la catégorie active — grille 2 colonnes, vignette icône + label */}
-          <View style={s.shelf}>
-            {REGULAR_CHIPS.filter(c => c.category === activeCauldronCat).map(renderShelfChip)}
-          </View>
-
-          <TouchableOpacity
-            style={[s.mixerPayBtn, { marginTop: 24 }, selectedCount === 0 && s.mixerPayBtnDisabled]}
-            onPress={handleGeneratePress}
-            activeOpacity={0.85}
-            disabled={selectedCount === 0}
-          >
-            <Text style={[s.mixerPayBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>Préparer la potion</Text>
-          </TouchableOpacity>
-        </ScrollView>
-
-        {/* Modale de suggestion — brief §3, action suggestion_avant_panier */}
-        <Modal visible={suggestionModalOpen} transparent animationType="slide" onRequestClose={() => setSuggestionModalOpen(false)}>
-          <View style={s.suggestionOverlay}>
-            <View style={[s.suggestionModal, { backgroundColor: th.cardBg }]}>
-              <Text style={[s.suggestionTitle, { color: th.textMain, fontFamily: th.heading }]}>Avant de continuer</Text>
-              <Text style={[s.suggestionBody, { color: th.textSub }]}>
-                Ce que tu ressens en ce moment peut être intense. Voici deux options rapides si tu en as besoin — ou continue directement si ça va.
-              </Text>
-              <TouchableOpacity
-                style={s.suggestionBtnPrimary}
-                onPress={() => { setSuggestionModalOpen(false); nav.navigate('Safe Place' as never, { initialTab: 'respiration' } as never); }}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="leaf" size={16} color="#FEEEFC" />
-                <Text style={s.suggestionBtnPrimaryTxt}>Respiration guidée</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[s.suggestionBtnGhost, { borderColor: th.cardBorder }]}
-                onPress={() => { setSuggestionModalOpen(false); nav.navigate('Safe Place' as never); }}
-                activeOpacity={0.85}
-              >
-                <Ionicons name="shield-checkmark" size={16} color={th.textMain} />
-                <Text style={[s.suggestionBtnGhostTxt, { color: th.textMain }]}>Aller à la Safe Place</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={s.suggestionBtnText}
-                onPress={() => { setSuggestionModalOpen(false); generateFromChipsAndSleep(); }}
-                activeOpacity={0.7}
-              >
-                <Text style={[s.suggestionBtnTextTxt, { color: th.textSub }]}>Continuer sans aide →</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </Modal>
-      </SafeAreaView>
+      <PointDuMatin
+        nuit={sleepAnswer}
+        setNuit={setSleepAnswer}
+        choisis={[...selectedRegular, ...selectedSpecial]}
+        basculer={id => (findSpecialChip(id) ? toggleSpecial(id) : toggleRegular(id))}
+        valider={valider}
+        bocal={phase === 'bocal'}
+        voirQuetes={() => setPhase('basket')}
+        proposer={suggestionModalOpen}
+        fermerProposition={suite => {
+          setSuggestionModalOpen(false);
+          if (suite === 'continuer') generateFromChipsAndSleep();
+          else if (suite === 'respirer') nav.navigate('Safe Place', { initialTab: 'respiration' });
+          else if (suite === 'calme') nav.navigate('Safe Place');
+        }}
+        aider={() => nav.navigate('Safe Place', { initialTab: 'crise' })}
+        aller={page => nav.navigate(page)}
+      />
     );
   }
 
@@ -771,90 +441,3 @@ export function QuetesScreen() {
     />
   );
 }
-
-const s = StyleSheet.create({
-  root: { flex: 1 },
-
-  header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg + 6, alignItems: 'center' },
-  headerTitle: { fontSize: 22, lineHeight: 26 },
-
-  gentleHint: { backgroundColor: 'rgba(215,0,7,0.08)', borderRadius: 12, padding: 10, marginBottom: 14 },
-  // '#750004' (palette.rouge[1], plus foncé) plutôt que colors.cerise : 3.60:1 sur ce fond
-  // rosé très clair — sous le seuil AA 4.5:1 pour du texte de cette taille.
-  gentleHintTxt: { fontSize: 11, color: '#750004', fontWeight: '600', textAlign: 'center' },
-
-  // '#A72A8E' (palette.magenta[2]) plutôt que colors.raspberry : le texte blanc n'atteint que
-  // 4.02:1 sur la nuance principale, sous le seuil AA 4.5:1 (voir audit contraste Panier du jour).
-  mixerPayBtn: { backgroundColor: '#A72A8E', borderRadius: 26, paddingVertical: 14, alignItems: 'center', shadowColor: colors.raspberry, shadowOpacity: 0.3, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  mixerPayBtnDisabled: { opacity: 0.4, shadowOpacity: 0 },
-  mixerPayBtnTxt: { color: '#FEEEFC', fontFamily: 'Quicksand_700Bold', fontSize: 14 },
-
-  quizFruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.4 },
-  introBanner: { borderRadius: 20, padding: 16 },
-  introBannerTxt: { color: colors.chocolateKisses, fontSize: 13, lineHeight: 19, fontWeight: '600' },
-  skipLink: { fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-
-  // ── Chaudron — zone signaux prioritaires, onglets catégories, étagère (brief "Chaudron" v2) ──
-  priorityZone: { borderWidth: 2, borderStyle: 'dashed', borderRadius: 20, padding: 12, marginBottom: 14 },
-  priorityZoneLabel: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.4, marginBottom: 8 },
-  priorityGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  priorityChipBtn: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 2,
-    paddingVertical: 8, paddingHorizontal: 10, minWidth: '47%',
-  },
-  priorityChipBtnSelected: { backgroundColor: '#A72A8E', borderColor: '#A72A8E' },
-  priorityTag: {
-    fontSize: 8, fontWeight: '800', textTransform: 'uppercase', color: '#A72A8E',
-    backgroundColor: 'rgba(167,42,142,0.12)', borderRadius: 6, paddingHorizontal: 5, paddingVertical: 2,
-  },
-  priorityTagSelected: { color: '#FEEEFC', backgroundColor: 'rgba(255,255,255,0.22)' },
-  priorityChipLbl: { fontSize: 11, fontWeight: '700', flexShrink: 1 },
-
-  multBadgeRow: { flexDirection: 'row', justifyContent: 'flex-end', marginBottom: 10, marginTop: -4 },
-  multBadge: { backgroundColor: colors.cerise, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 12 },
-  multBadgeTxt: { color: '#FEEEFC', fontSize: 11, fontWeight: '800' },
-
-  cauldronCaption: { textAlign: 'center', fontSize: 11.5, marginTop: 8, marginBottom: 4, minHeight: 16 },
-
-  catTabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8, marginBottom: 4 },
-  catTab: {
-    flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5,
-    paddingVertical: 8, paddingHorizontal: 13,
-  },
-  catTabTxt: { fontSize: 12, fontWeight: '700' },
-
-  shelf: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 8 },
-  shelfChip: {
-    width: '47%', borderRadius: 16, borderWidth: 2, paddingVertical: 12, paddingHorizontal: 8,
-    alignItems: 'center', gap: 6,
-  },
-  shelfChipIco: {
-    width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', borderWidth: 2,
-  },
-  shelfChipLbl: { fontSize: 11.5, textAlign: 'center', lineHeight: 14 },
-  shelfCheck: {
-    position: 'absolute', top: 8, right: 8, width: 18, height: 18, borderRadius: 9,
-    alignItems: 'center', justifyContent: 'center',
-  },
-
-  suggestionOverlay: { flex: 1, backgroundColor: 'rgba(10,6,19,0.5)', justifyContent: 'flex-end' },
-  suggestionModal: { borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, paddingBottom: 30, gap: 10 },
-  suggestionTitle: { fontSize: 17, marginBottom: 2 },
-  suggestionBody: { fontSize: 13, lineHeight: 19, marginBottom: 6 },
-  suggestionBtnPrimary: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: '#A72A8E', borderRadius: 14, paddingVertical: 13, paddingHorizontal: 16 },
-  suggestionBtnPrimaryTxt: { color: '#FEEEFC', fontFamily: 'Quicksand_700Bold', fontSize: 13.5 },
-  suggestionBtnGhost: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1.5, paddingVertical: 13, paddingHorizontal: 16 },
-  suggestionBtnGhostTxt: { fontFamily: 'Quicksand_700Bold', fontSize: 13.5 },
-  suggestionBtnText: { alignItems: 'center', paddingVertical: 8 },
-  suggestionBtnTextTxt: { fontSize: 12.5, fontWeight: '700' },
-
-  // backgroundColor/borderColor par défaut fournis par th.cardBg/th.cardBorder à l'usage.
-  sleepOption: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, borderWidth: 2, paddingVertical: 14, paddingHorizontal: 16 },
-  // '#A72A8E' plutôt que colors.raspberry — même raison que mixerPayBtn (voir plus bas).
-  sleepOptionActive: { backgroundColor: '#A72A8E', borderColor: colors.chocolateKisses },
-  sleepOptionTxt: { fontSize: 14, fontWeight: '700' },
-  sleepOptionTxtActive: { color: '#FEEEFC' },
-
-  // Panier
-
-});

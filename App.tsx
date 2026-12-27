@@ -55,7 +55,7 @@ const couleursMenu = (dark: boolean) => ({
 });
 
 function MainTabs() {
-  const { overstimulatedMode, darkMode, dyslexiaFont } = useStore();
+  const { overstimulatedMode, darkMode, dyslexiaFont, todayBasket } = useStore();
   const dark = darkMode || overstimulatedMode;
   const tabFont = (dyslexiaFont || overstimulatedMode) ? 'Lexend_400Regular' : 'Quicksand_700Bold';
   return (
@@ -96,6 +96,8 @@ function MainTabs() {
         name="Quête"
         component={QuetesScreen}
         options={({ route }) => ({
+          // Le point du matin prend tout l'écran : l'Accueil et la Safe Place sont dans ses réglages.
+          ...((route.params as { carnet?: boolean } | undefined)?.carnet ?? todayBasket.length > 0 ? {} : { tabBarStyle: { display: 'none' } }),
           tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} />,
           // La page claire en Overstimulated garde le menu clair habituel.
           ...(overstimulatedMode && (route.params as { carnet?: boolean } | undefined)?.carnet ? couleursMenu(false) : {}),
@@ -129,11 +131,8 @@ function MainTabs() {
   );
 }
 
-// Les nouvelles pages ont leurs propres boutons en haut. Sur « Quête », seulement une fois le test passé.
-const boutonsDansLaPage = () => {
-  const route = navRef.getCurrentRoute() as { name: string; params?: { carnet?: boolean } } | undefined;
-  return route?.name === 'Compagnon' || (route?.name === 'Quête' && !!route.params?.carnet);
-};
+// Les nouvelles pages ont leurs propres boutons en haut.
+const boutonsDansLaPage = () => ['Compagnon', 'Quête'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
