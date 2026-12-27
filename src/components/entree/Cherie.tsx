@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, StyleSheet, View } from 'react-native';
-import Svg, { Ellipse, G, Path } from 'react-native-svg';
+import Svg, { ClipPath, Defs, Ellipse, G, LinearGradient, Path, RadialGradient, Stop } from 'react-native-svg';
 
 export type Humeur = 'normal' | 'faim' | 'mange' | 'content' | 'pat';
 
@@ -42,13 +42,13 @@ interface Props {
   sansAnimation: boolean;
   largeur: number;
   hauteur: number;
-  /** Les mains sur les yeux, ou posées sur la feuille. Chérie est alors derrière le papier, coupée à `POSE_BAS`. */
+  /** Les mains sur les yeux, baissées pour regarder, ou posées sur la feuille. Chérie est alors derrière le papier, coupée à `POSE_BAS`. */
   pose?: Pose;
 }
 
-export type Pose = 'yeux' | 'tient';
+export type Pose = 'yeux' | 'regarde' | 'tient';
 /** Où le papier la coupe, pour un dessin de 254 de large. */
-export const POSE_BAS = { yeux: 290, tient: 267 };
+export const POSE_BAS = { yeux: 290, regarde: 290, tient: 267 };
 
 /** Va-et-vient doux entre -1 et 1, en partant du repos. */
 function useBalancement(periode: number, immobile: boolean) {
@@ -95,27 +95,63 @@ export function useRebond(caresses: number, actif: boolean) {
   return appui;
 }
 
-const BRAS = {
-  yeux: 'M72 336Q24 280 78 180M182 336Q230 280 176 180',
-  tient: 'M92 250Q74 254 58 266M162 250Q180 254 196 266',
-};
-const MAINS = { yeux: { x: 43, y: 166.4, rx: 33, ry: 35 }, tient: { x: 74, y: 267, rx: 24.5, ry: 25 } };
+const CONTOUR = '#BC6E46';
 
-/** Les bras de la maquette. Les mains qui tiennent la feuille dépassent sur elle. */
-function Bras({ pose, k }: { pose: Pose; k: number }) {
-  const { x, ...main } = MAINS[pose];
-  const h = pose === 'yeux' ? POSE_BAS.yeux : POSE_BAS.tient + 28;
+/** La feuille tenue : les bras passent derrière la collerette, seules les mains sont devant, posées sur le bord. */
+function BrasTient({ k, devant }: { k: number; devant?: boolean }) {
+  const h = POSE_BAS.tient + 28;
   return (
     <View style={[styles.bras, { width: 254 * k, height: h * k }]}>
       <Svg width={254 * k} height={h * k} viewBox={`0 0 254 ${h}`}>
-        <Path d={BRAS[pose]} fill="none" stroke="#D58A5C" strokeWidth={pose === 'yeux' ? 37 : 27} strokeLinecap="round" />
-        <Path d={BRAS[pose]} fill="none" stroke="#FFCE9F" strokeWidth={pose === 'yeux' ? 31 : 22} strokeLinecap="round" />
-        <G fill="#FFCE9F" stroke="#D58A5C" strokeWidth={pose === 'yeux' ? 3 : 2.5}>
-          <Ellipse cx={127 - x} cy={main.y} rx={main.rx} ry={main.ry} />
-          <Ellipse cx={127 + x} cy={main.y} rx={main.rx} ry={main.ry} />
-        </G>
+        <Defs>
+          <RadialGradient id="paume" cx="45%" cy="40%" r="68%">
+            <Stop offset="0" stopColor="#FFDCB6" /><Stop offset="0.65" stopColor="#FED8AF" /><Stop offset="1" stopColor="#E9C197" />
+          </RadialGradient>
+        </Defs>
+        {['', 'matrix(-1 0 0 1 254 0)'].map(cote => (
+          <G key={cote} transform={cote || undefined}>
+            {devant ? <Ellipse cx={53} cy={267} rx={24.5} ry={24.5} fill="url(#paume)" stroke={CONTOUR} strokeWidth={1.8} /> : (
+              <>
+                <Path d="M56 268L92 246" fill="none" stroke={CONTOUR} strokeWidth={30} strokeLinecap="round" />
+                <Path d="M56 268L92 246" fill="none" stroke="#F8CA9C" strokeWidth={26.6} strokeLinecap="round" />
+              </>
+            )}
+          </G>
+        ))}
       </Svg>
     </View>
+  );
+}
+
+// Relevé sur la maquette : de la main, le bras descend, plie au coude et rentre sous la collerette.
+const BRAS_PLIE = 'M86 172C70 200 49 211 49.5 233C50 254 70 255 98 248';
+/** Un des deux plans des bras pliés : derrière le corps, puis l'avant-bras et la main devant la tête. */
+function BrasPlies({ k, devant, leve }: { k: number; devant?: boolean; leve: Animated.Value }) {
+  const h = POSE_BAS.yeux;
+  const n = devant ? 'devant' : 'derriere';
+  const bras = (
+    <G clipPath={devant ? `url(#coude-${n})` : undefined}>
+      <Path d={BRAS_PLIE} fill="none" stroke={CONTOUR} strokeWidth={28} strokeLinecap="round" />
+      <Path d={BRAS_PLIE} fill="none" stroke={`url(#peau-${n})`} strokeWidth={24.6} strokeLinecap="round" />
+    </G>
+  );
+  const main = devant && <Ellipse cx={87.5} cy={167} rx={28} ry={28.5} fill={`url(#main-${n})`} stroke={CONTOUR} strokeWidth={1.8} />;
+  return (
+    <Animated.View style={[styles.bras, { width: 254 * k, height: h * k, opacity: leve.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: leve.interpolate({ inputRange: [0, 1], outputRange: [90 * k, 0] }) }] }]}>
+      <Svg width={254 * k} height={h * k} viewBox={`0 0 254 ${h}`}>
+        <Defs>
+          <ClipPath id={`coude-${n}`}><Path d="M0 0H127V224H62.5V290H0Z" /></ClipPath>
+          <LinearGradient id={`peau-${n}`} gradientUnits="userSpaceOnUse" x1={44} y1={196} x2={74} y2={256}>
+            <Stop offset="0" stopColor="#FFCFA2" /><Stop offset="0.5" stopColor="#F6C899" /><Stop offset="1" stopColor="#E0B78D" />
+          </LinearGradient>
+          <RadialGradient id={`main-${n}`} gradientUnits="userSpaceOnUse" cx={84} cy={160} r={38}>
+            <Stop offset="0" stopColor="#FFD9B0" /><Stop offset="0.65" stopColor="#FED6AB" /><Stop offset="1" stopColor="#E9C197" />
+          </RadialGradient>
+        </Defs>
+        {bras}{main}
+        <G transform="matrix(-1 0 0 1 254 0)">{bras}{main}</G>
+      </Svg>
+    </Animated.View>
   );
 }
 
@@ -133,6 +169,15 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur, pose
     const m = setInterval(() => { setClin(true); fin = setTimeout(() => setClin(false), CLIN); }, ENTRE_CLINS);
     return () => { clearInterval(m); clearTimeout(fin); setClin(false); };
   }, [humeur, sansAnimation]);
+
+  // Les mains montent sur les yeux, ou redescendent.
+  const cachee = pose === 'yeux';
+  const mains = useRef(new Animated.Value(cachee ? 1 : 0)).current;
+  useEffect(() => {
+    const a = Animated.timing(mains, { toValue: cachee ? 1 : 0, duration: sansAnimation ? 0 : 260, easing: Easing.out(Easing.quad), useNativeDriver: false });
+    a.start();
+    return () => a.stop();
+  }, [cachee, sansAnimation, mains]);
 
   const appui = useRebond(caresses, !sansAnimation);
   const saute = humeur === 'content';
@@ -155,7 +200,7 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur, pose
         }]}
       >
         <View style={[styles.coupe, { top: hauteur * HAUT_CORPS, bottom: 0 }]}>
-          <Image source={pose ? SANS_BRAS : VISAGES.normal} accessible={false} resizeMode="stretch" style={[image, { top: -hauteur * HAUT_CORPS }]} />
+          <Image source={pose && pose !== 'regarde' ? SANS_BRAS : VISAGES.normal} accessible={false} resizeMode="stretch" style={[image, { top: -hauteur * HAUT_CORPS }]} />
         </View>
         <Animated.View
           style={[styles.coupe, styles.tete, {
@@ -175,14 +220,14 @@ export function Cherie({ humeur, caresses, sansAnimation, largeur, hauteur, pose
   );
   return (
     <>
-      {pose ? <View style={[styles.derriere, { left: -30, top: -30, width: largeur + 60, height: POSE_BAS[pose] * k + 30 }]}><View style={styles.decale}>{corps}</View></View> : corps}
+      {pose ? <View style={[styles.derriere, { left: -30, top: -30, width: largeur + 60, height: POSE_BAS[pose] * k + 30 }]}><View style={styles.decale}>{pose === 'tient' ? <BrasTient k={k} /> : <BrasPlies k={k} leve={mains} />}{corps}{pose !== 'tient' && <BrasPlies k={k} leve={mains} devant />}</View></View> : corps}
       {SAUT.map((source, i) => (
         <Image
           key={i} source={source} accessible={false} resizeMode="stretch"
           style={[styles.saut, { left: -33.3 * k, top: -60 * k, width: 320 * k, height: 422 * k, opacity: saute && i === poseSaut ? 1 : 0 }]}
         />
       ))}
-      {pose && <Bras pose={pose} k={k} />}
+      {pose === 'tient' && <BrasTient k={k} devant />}
     </>
   );
 }

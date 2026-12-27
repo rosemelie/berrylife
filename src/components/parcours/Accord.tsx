@@ -49,13 +49,15 @@ export function Accord({ signe, onSigne, t }: { signe: boolean; onSigne: (v: boo
       <LienDiscret label={t.cgu} onPress={() => setLire(true)} />
       {calm ? <Text style={[text(16, berryFonts.bouton), styles.petit]}>{t.veutDire}</Text> : (
         <>
-          <View {...doigt.panHandlers} accessible={false} onLayout={e => { largeur.current = e.nativeEvent.layout.width; }} style={[styles.zone, GLISSER_WEB]}>
+          <View onLayout={e => { largeur.current = e.nativeEvent.layout.width; }} style={styles.zone}>
             {!traits.length && !signe && <Text style={[text(19, berryFonts.bouton), styles.ici]}>{t.signe}</Text>}
             <Svg width="100%" height={H} style={styles.encre}>
               {(traits.length || !signe ? traits : [coeur(largeur.current)]).map((l, i) => (
                 <Path key={i} d={l.map((p, j) => `${j ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('') + (l.length < 2 ? 'l.1 0' : '')} stroke={c.titre} strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" fill="none" />
               ))}
             </Svg>
+            {/* Seule cette vitre reçoit le doigt : le trait part toujours de là où on touche. */}
+            <View {...doigt.panHandlers} accessible={false} style={[StyleSheet.absoluteFill, GLISSER_WEB]} />
           </View>
           <View style={styles.bas}>
           <Text style={[text(15, berryFonts.bouton), styles.petit]}>{t.enSignant}</Text>

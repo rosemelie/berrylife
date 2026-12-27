@@ -138,6 +138,7 @@ export function InformationDebutScreen() {
     />
   ));
   const gateau = !calm && !grandes && hauteur >= 600;
+  const memeMdp = !!mdp2 && mdp2 === mdp;
   const libre = { ecrire: t.ecrire, tonMot: t.tonMot, fini: t.fini };
   const secret = (label: string, valeur: string, poser: (v: string) => void, auto: 'new-password') => (
     <>
@@ -163,8 +164,8 @@ export function InformationDebutScreen() {
       titre: t.email, aide: t.emailAide, bulle: t.emailBulle,
       children: <ChampTexte label={t.email} value={email} onChangeText={avecErreur(setEmail)} placeholder="toi@exemple.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" onSubmitEditing={suivant} />,
     },
-    mdp: { titre: t.mdp, aide: t.mdpAide, bulle: t.mdpBulle, pose: 'yeux', children: secret(t.mdp, mdp, setMdp, 'new-password') },
-    mdp2: { titre: t.mdp2, aide: t.mdp2Aide, bulle: t.mdp2Bulle, pose: mdp2 && mdp2 === mdp ? undefined : 'yeux', humeur: 'pat', children: secret(t.mdp2, mdp2, setMdp2, 'new-password') },
+    mdp: { titre: t.mdp, aide: t.mdpAide, bulle: voir ? t.mdpVu : t.mdpBulle, pose: voir ? 'regarde' : 'yeux', humeur: voir ? 'normal' : 'pat', children: secret(t.mdp, mdp, setMdp, 'new-password') },
+    mdp2: { titre: t.mdp2, aide: t.mdp2Aide, bulle: memeMdp ? t.mdp2Bon : voir ? t.mdpVu : t.mdp2Bulle, pose: voir || memeMdp ? 'regarde' : 'yeux', humeur: voir || memeMdp ? 'normal' : 'pat', children: secret(t.mdp2, mdp2, setMdp2, 'new-password') },
     accord: {
       titre: t.accord, pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
       ...(calm && { suivant: { label: t.daccord, onPress: suivant } }),
