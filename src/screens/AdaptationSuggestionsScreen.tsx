@@ -1,137 +1,46 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Image } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useGrandesLettres } from '../components/parcours/Champs';
+import { BandesConfort, CadreConfort } from '../components/parcours/Confort';
+import { PageParcours } from '../components/parcours/PageParcours';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { useConforts } from '../hooks/useConforts';
+import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { useStore } from '../store/useStore';
-import { ADAPTATION_SUGGESTIONS, SUGGESTION_TOGGLE_KEY } from '../data/adaptationSuggestions';
-import { fonts } from '../theme';
+import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
-// Suggestions groupées (carnet — "Suggestion d'adaptation") : dérivées des
-// particularités cochées à la création de compte (CreationCompte) et du
-// compagnon obtenu au Questionnaire de connaissance. Chaque réglage reste
-// opt-in, activé en un tap — jamais appliqué automatiquement.
+/** Les conforts réglés d'après les réponses : on touche pour changer. */
 export function AdaptationSuggestionsScreen() {
+  const { calm, text } = useBerryStyle();
   const store = useStore();
-  const suggested = ADAPTATION_SUGGESTIONS.filter(s =>
-    s.neurodivIds.some(id => store.userNeurodivergences.includes(id))
-  );
+  const conforts = useConforts();
+  const grandes = useGrandesLettres();
+  const { height } = useWindowDimensions();
+  const [securite, setSecurite] = useState(false);
+  const t = QUESTIONNAIRE[store.appLanguage] ?? QUESTIONNAIRE.fr;
 
-  const isActive = (id: string): boolean => {
-    if (id === 'dyslexieFont') return store.dyslexiaFont && store.textSize !== 'S';
-    const key = SUGGESTION_TOGGLE_KEY[id];
-    return key ? Boolean((store as any)[key]) : false;
-  };
+  // À lire avant le premier message à un compagnon, pas seulement dans les CGU. Texte à faire relire avant la mise en ligne publique.
+  if (securite) {
+    return (
+      <PageParcours cle="securite" titre={t.securite} retour={{ label: t.retour, onPress: () => setSecurite(false) }} suivant={{ label: t.compris, onPress: () => store.setHasSeenAdaptationSuggestions(true) }}>
+        {t.securiteTexte.map(l => <Text key={l} style={[text(17, berryFonts.bouton), styles.centre]}>{l}</Text>)}
+      </PageParcours>
+    );
+  }
 
-  const applySuggestion = (id: string) => {
-    if (id === 'dyslexieFont') {
-      if (!store.dyslexiaFont) store.toggleDyslexia();
-      if (store.textSize === 'S' || store.textSize === 'M') store.setTextSize('L');
-      return;
-    }
-    const key = SUGGESTION_TOGGLE_KEY[id];
-    if (!key) return;
-    if (key === 'overstimulatedMode') { if (!store.overstimulatedMode) store.toggleOverstimulated(); return; }
-    store.toggle(key as any);
-  };
-
-  const finish = () => store.setHasSeenAdaptationSuggestions(true);
-
+  const cadre = !calm && !grandes && height >= 720;
+  const note = <Text style={[text(15, berryFonts.bouton), styles.centre, styles.note]}>{t.changer}</Text>;
   return (
-    <SafeAreaView style={s.root} edges={['top', 'bottom']}>
-      <Image source={require('../../assets/fond fruit.png')} style={s.fruitBg} resizeMode="repeat" />
-
-      <View style={s.header}>
-        <Text style={s.headTitle}>Options de confort</Text>
-        <Text style={s.headSub}>
-          {suggested.length > 0
-            ? 'Voici des réglages qui pourraient t\'aider, selon ce que tu nous as partagé. Active ceux que tu veux.'
-            : 'Aucun réglage particulier suggéré pour l\'instant — tu peux tout retrouver dans Paramètres plus tard.'}
-        </Text>
-      </View>
-
-      <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
-        {/* Divulgation détection de sécurité (brief dédié §4) — avant le premier message
-            échangé avec un compagnon, pas seulement dans les CGU. Message honnête, pas
-            anxiogène : explique ce qui se passe sans jamais prétendre alerter quelqu'un
-            à la place de l'utilisateur·rice. */}
-        <View style={s.safetyCard}>
-          <Text style={s.safetyIcon}>💜</Text>
-          <Text style={s.safetyTxt}>
-            Une précision avant de discuter avec ta compagnonne : si un signal de danger actuel
-            apparaît dans ce que tu écris, l'app t'affichera des ressources d'aide capables
-            d'agir tout de suite. Elle ne prévient jamais quelqu'un à ta place — c'est toujours
-            toi qui décides d'appeler ou non.
-          </Text>
-        </View>
-
-        {suggested.map(sg => {
-          const active = isActive(sg.id);
-          return (
-            <View key={sg.id} style={[s.card, active && s.cardActive]}>
-              <Text style={s.icon}>{sg.icon}</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={s.cardLabel}>{sg.label}</Text>
-                <Text style={s.cardDesc}>{sg.desc}</Text>
-              </View>
-              <TouchableOpacity
-                style={[s.activateBtn, active && s.activateBtnOn]}
-                onPress={() => applySuggestion(sg.id)}
-                activeOpacity={0.85}
-              >
-                <Text style={[s.activateTxt, active && s.activateTxtOn]}>{active ? '✓' : 'Activer'}</Text>
-              </TouchableOpacity>
-            </View>
-          );
-        })}
-      </ScrollView>
-
-      <View style={s.footer}>
-        <TouchableOpacity style={s.btnNext} onPress={finish} activeOpacity={0.85}>
-          <Text style={s.btnNextTxt}>Continuer</Text>
-        </TouchableOpacity>
-      </View>
-    </SafeAreaView>
+    <PageParcours cle="confort" titre={t.confort} aide={t.confortAide} ouvert={cadre} sansCherie dessin={cadre ? undefined : <View style={styles.vide} />} suivant={{ label: t.continuer, onPress: () => setSecurite(true) }}>
+      {cadre ? <><View style={styles.cadre}><CadreConfort textes={t.conforts} {...conforts} /></View><View style={styles.papier}>{note}</View></> : <><BandesConfort textes={t.conforts} {...conforts} />{note}</>}
+    </PageParcours>
   );
 }
 
-// ── Styles ─────────────────────────────────────────────────────────────────────
-
-const BD = '#470002';
-const BORDER = '#FCDAF8';
-
-const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FDE1F9' },
-  fruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.4 },
-
-  header: { paddingHorizontal: 20, paddingTop: 20, paddingBottom: 10 },
-  headTitle: { fontFamily: fonts.heading, fontSize: 22, color: BD, marginBottom: 6, textAlign: 'center' },
-  headSub: { fontFamily: fonts.body, fontSize: 13, color: '#5E1750', textAlign: 'center', lineHeight: 19 },
-
-  content: { paddingHorizontal: 20, paddingBottom: 20, gap: 12 },
-
-  safetyCard: {
-    flexDirection: 'row', gap: 10, alignItems: 'flex-start',
-    backgroundColor: 'rgba(70,21,28,0.06)', borderRadius: 16,
-    borderWidth: 1.5, borderColor: BORDER, padding: 14,
-  },
-  safetyIcon: { fontSize: 18 },
-  safetyTxt: { flex: 1, fontFamily: fonts.body, fontSize: 11.5, color: '#5E1750', lineHeight: 17 },
-
-  card: {
-    flexDirection: 'row', alignItems: 'center', gap: 12,
-    backgroundColor: 'rgba(255,255,255,0.8)', borderRadius: 18,
-    borderWidth: 1.5, borderColor: BORDER, padding: 14,
-  },
-  cardActive: { borderColor: '#77C23D', backgroundColor: 'rgba(119,194,61,0.08)' },
-  icon: { fontSize: 26 },
-  cardLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: BD, marginBottom: 2 },
-  cardDesc: { fontFamily: fonts.body, fontSize: 11.5, color: '#5E1750', lineHeight: 16 },
-
-  activateBtn: { paddingVertical: 8, paddingHorizontal: 14, borderRadius: 14, borderWidth: 1.5, borderColor: '#DE7CCB' },
-  activateBtnOn: { backgroundColor: '#77C23D', borderColor: '#77C23D' },
-  activateTxt: { fontFamily: fonts.bodyBold, fontSize: 12, color: '#DE7CCB' },
-  activateTxtOn: { color: '#FEEEFC' },
-
-  footer: { padding: 20, paddingTop: 4 },
-  btnNext: { paddingVertical: 15, backgroundColor: BD, borderRadius: 16, alignItems: 'center' },
-  btnNextTxt: { fontFamily: fonts.heading, fontSize: 16, color: '#FEEEFC' },
+const styles = StyleSheet.create({
+  centre: { textAlign: 'center', color: c.texte },
+  note: { color: c.secondaire },
+  vide: { height: 6 },
+  cadre: { flexGrow: 1, marginVertical: 8 },
+  papier: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: c.papier },
 });

@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
+import type { CompanionKey } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire, BulleCompagnon } from '../boutons';
 import { ReglagesPage } from '../entree';
@@ -31,15 +33,19 @@ interface Props {
   /** Le dessin au-dessus du papier. Sans dessin, c'est Chérie, avec sa bulle. */
   dessin?: React.ReactNode;
   bulle?: string;
+  /** Qui parle dans la bulle. */
+  compagnon?: CompanionKey;
   humeur?: Humeur;
   /** Le titre est écrit sur le décor, sans papier autour. */
   ouvert?: boolean;
+  /** La bulle et le dessin disent tout. */
+  sansPapier?: boolean;
   /** En Overstimulated : pas de Chérie en bas. */
   sansCherie?: boolean;
 }
 
 /** Une page de l'inscription ou du questionnaire : un décor, une question, deux boutons. */
-export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreur, children, decor = 'pique', dessin, bulle, humeur = 'normal', ouvert, sansCherie }: Props) {
+export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreur, children, decor = 'pique', dessin, bulle, compagnon = 'cherry', humeur = 'normal', ouvert, sansPapier, sansCherie }: Props) {
   const { calm, text } = useBerryStyle();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
@@ -78,9 +84,9 @@ export function PageParcours({ cle, titre, aide, progres, retour, suivant, erreu
           </>
         ) : (
           <>
-            {!!bulle && <View style={styles.bulle}><BulleCompagnon key={bulle} entier compacte compagnon="cherry" texte={bulle} /></View>}
+            {!!bulle && <View style={styles.bulle}><BulleCompagnon key={bulle} entier compacte compagnon={DESSINS_COMPAGNONS[compagnon].bulle} nom={DESSINS_COMPAGNONS[compagnon].nom} texte={bulle} /></View>}
             {ouvert ? <View style={styles.papierLeger}>{question}</View> : dessin ?? <CherieDebout humeur={humeur} />}
-            {ouvert ? <>{children}{dire && <View style={styles.papierLeger}>{dire}</View>}</> : <View style={styles.papier}>{question}{children}{dire}</View>}
+            {ouvert ? <>{children}{dire && <View style={styles.papierLeger}>{dire}</View>}</> : !sansPapier && <View style={styles.papier}>{question}{children}{dire}</View>}
           </>
         )}
       </ScrollView>

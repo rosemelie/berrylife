@@ -13,11 +13,11 @@ export function useGrandesLettres() {
   return useStore(s => s.dyslexiaFont || s.textSize === 'L' || s.textSize === 'XL');
 }
 
-export function Coche({ taille = 28, style }: { taille?: number; style?: object }) {
+export function Coche({ taille = 28, couleur = '#D70007', style }: { taille?: number; couleur?: string; style?: object }) {
   return (
     <View style={[styles.coche, style]}>
       <Svg width={taille} height={taille} viewBox="0 0 34 34">
-        <Circle cx={17} cy={17} r={17} fill="#D70007" />
+        <Circle cx={17} cy={17} r={17} fill={couleur} />
         <Path d="M9 18l5 6l11 -13" fill="none" stroke="#fff" strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </View>

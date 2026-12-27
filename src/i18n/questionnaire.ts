@@ -1,0 +1,130 @@
+import { AppLanguage } from '../store/useStore';
+
+const fr = {
+  question: (n: number, total: number) => `Question ${n} sur ${total}`, retour: 'Retour', suivant: 'Suivant',
+  niveaux: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Toujours'], nsp: 'Je ne sais pas', plusieurs: 'Tu peux en choisir plusieurs.',
+  phrases: [
+    'Tu manques d’énergie au quotidien.',
+    'Tu remets à plus tard des choses que tu as pourtant envie de faire.',
+    'Même motivé·e, tu n’arrives pas à commencer une tâche.',
+    'Quand on te demande « ça va ? », tu ne sais pas vraiment quoi répondre.',
+    'Face à un souci, tu préfères en parler tout de suite plutôt que d’y réfléchir seul·e.',
+    'Faire toujours la même routine t’ennuie.',
+    'Sans liste ou rappel écrit, tu oublies des choses à faire.',
+    'Les interfaces trop chargées ou lumineuses te fatiguent.',
+    'Il t’est arrivé de revenir dans une appli juste pour voir ce que tu allais débloquer.',
+    'Ton énergie et ton humeur changent de façon marquée, parfois en peu de temps.',
+    'Penser à ce que tu manges ou à ton poids prend de la place dans ta tête.',
+  ],
+  choix: [
+    { titre: 'Quand ça ne va pas, tu as besoin de…', options: ['quelqu’un qui écoute sans juger', 'quelqu’un qui te remotive vraiment', 'un peu d’humour pour dédramatiser', 'un espace calme pour souffler', 'découvrir quelque chose de nouveau', 'des solutions concrètes et directes'] },
+    { titre: 'Un cadre ou des règles, pour toi c’est plutôt…', options: ['rassurant, j’en ai besoin pour avancer', 'utile, mais je veux pouvoir m’en écarter', 'oppressant si c’est trop rigide', 'ça dépend complètement du jour'] },
+    { titre: 'Passer du temps seul·e, pour toi c’est…', options: ['ressourçant, j’en ai besoin régulièrement', 'neutre, ni bien ni mal', 'pesant si ça dure trop longtemps', 'ça dépend complètement du moment'] },
+    { titre: 'Ton énergie physique et ton énergie mentale, pour toi…', options: ['vont souvent ensemble, pas besoin de les séparer', 'sont parfois très différentes l’une de l’autre', 'je n’y ai jamais vraiment prêté attention'] },
+    { titre: 'Rencontrer de nouvelles personnes ou situations sociales, pour toi c’est…', options: ['stimulant, j’aime ça', 'fatigant, mais je le fais quand même', 'source d’anxiété, je préfère éviter', 'ça dépend beaucoup du contexte'] },
+  ],
+  merci: 'Merci, @ !', derniere: 'C’était la dernière question.', tout: 'J’ai tout ce qu’il me faut pour trouver ton compagnon.', monCompagnon: 'Mon compagnon',
+  voici: 'Voici', ton: 'Ton compagnon.', bonjour: (nom: string) => `Bonjour ${nom} !`, olive: 'Son dessin arrive bientôt.',
+  rencontre: {
+    cherry: 'Surprise, c’est moi ! On va bien s’entendre, @.',
+    berry: 'Bonjour @. Moi, c’est Berry. Je ne te mentirai jamais.',
+    memelou: 'Coucou @ !! C’est Meme-lou !! On va bien s’amuser !!',
+    malika: 'bonjour @. moi, c’est malika. on ira à ton rythme.',
+    mure: 'Salut @ ! Moi, c’est Mure. Ordre du jour : zéro stress !',
+    olive: 'bonjour @. moi, c’est olive. ici, pas de pression.',
+  },
+  confort: 'Ton confort est prêt', confortAide: 'Réglé d’après tes réponses. Touche pour changer.', changer: 'Tu pourras changer dans les Paramètres.', continuer: 'Continuer', actif: 'activé', inactif: 'pas activé',
+  conforts: {
+    cloche: ['Un rappel le matin', 'pour préparer ta journée'], lune: ['Un écran tout calme', 'moins de décor'],
+    escargot: ['Moins de mouvement', 'les images bougent moins'], coeurs: ['Tête et corps séparés', 'deux jauges d’énergie'],
+    tel: ['Petites vibrations', 'quand tu touches l’écran'], livre: ['Lecture plus facile', 'des lettres plus lisibles'],
+  },
+  securite: 'Avant de discuter', securiteTexte: ['Si tu écris que tu es en danger, l’application te montre des numéros d’aide.', 'Elle ne prévient jamais quelqu’un à ta place. C’est toujours toi qui décides d’appeler.'], compris: 'J’ai compris',
+};
+export type TexteQuestionnaire = typeof fr;
+
+const en: TexteQuestionnaire = {
+  question: (n, total) => `Question ${n} of ${total}`, retour: 'Back', suivant: 'Next',
+  niveaux: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'], nsp: 'I don’t know', plusieurs: 'You can pick several.',
+  phrases: [
+    'You lack energy in daily life.',
+    'You put off things you actually want to do.',
+    'Even when motivated, you can’t get started on a task.',
+    'When someone asks “how are you?”, you don’t really know what to say.',
+    'When there’s a problem, you’d rather talk about it right away than think it over alone.',
+    'Always doing the same routine bores you.',
+    'Without a list or written reminder, you forget things to do.',
+    'Busy or bright screens tire you out.',
+    'You’ve gone back to an app just to see what you would unlock.',
+    'Your energy and mood change a lot, sometimes in a short time.',
+    'Thinking about what you eat or your weight takes up room in your head.',
+  ],
+  choix: [
+    { titre: 'When things aren’t going well, you need…', options: ['someone who listens without judging', 'someone who really motivates you', 'a bit of humour to lighten things', 'a calm place to breathe', 'to discover something new', 'clear and direct solutions'] },
+    { titre: 'Structure or rules, for you it’s more…', options: ['reassuring, I need it to move forward', 'useful, but I want to be able to step away', 'stifling if it’s too rigid', 'it depends entirely on the day'] },
+    { titre: 'Spending time alone, for you it’s…', options: ['refreshing, I need it regularly', 'neutral, neither good nor bad', 'heavy if it lasts too long', 'it depends entirely on the moment'] },
+    { titre: 'Your physical energy and your mental energy…', options: ['often go together, no need to separate them', 'are sometimes very different from each other', 'I’ve never really paid attention'] },
+    { titre: 'New people or social situations, for you it’s…', options: ['exciting, I like it', 'tiring, but I do it anyway', 'a source of anxiety, I’d rather avoid it', 'it depends a lot on the context'] },
+  ],
+  merci: 'Thank you, @!', derniere: 'That was the last question.', tout: 'I have everything I need to find your companion.', monCompagnon: 'My companion',
+  voici: 'Meet', ton: 'Your companion.', bonjour: nom => `Hello ${nom}!`, olive: 'Their drawing is coming soon.',
+  rencontre: {
+    cherry: 'Surprise, it’s me! We’ll get along well, @.',
+    berry: 'Hello @. I’m Berry. I will never lie to you.',
+    memelou: 'Hi @!! It’s Meme-lou!! We’re going to have fun!!',
+    malika: 'hello @. i’m malika. we’ll go at your pace.',
+    mure: 'Hey @! I’m Mure. On the agenda: zero stress!',
+    olive: 'hello @. i’m olive. no pressure here.',
+  },
+  confort: 'Your comfort is ready', confortAide: 'Set from your answers. Tap to change.', changer: 'You can change this in Settings.', continuer: 'Continue', actif: 'on', inactif: 'off',
+  conforts: {
+    cloche: ['A morning reminder', 'to prepare your day'], lune: ['A very calm screen', 'less scenery'],
+    escargot: ['Less movement', 'pictures move less'], coeurs: ['Mind and body apart', 'two energy gauges'],
+    tel: ['Little vibrations', 'when you touch the screen'], livre: ['Easier reading', 'clearer letters'],
+  },
+  securite: 'Before you chat', securiteTexte: ['If you write that you are in danger, the app shows you helpline numbers.', 'It never contacts anyone for you. You always decide whether to call.'], compris: 'I understand',
+};
+
+const es: TexteQuestionnaire = {
+  question: (n, total) => `Pregunta ${n} de ${total}`, retour: 'Atrás', suivant: 'Siguiente',
+  niveaux: ['Nunca', 'Pocas veces', 'A veces', 'A menudo', 'Siempre'], nsp: 'No lo sé', plusieurs: 'Puedes elegir varias.',
+  phrases: [
+    'Te falta energía en el día a día.',
+    'Dejas para más tarde cosas que en realidad quieres hacer.',
+    'Incluso con motivación, no consigues empezar una tarea.',
+    'Cuando te preguntan «¿qué tal?», no sabes muy bien qué responder.',
+    'Ante un problema, prefieres hablarlo enseguida en vez de pensarlo a solas.',
+    'Hacer siempre la misma rutina te aburre.',
+    'Sin una lista o un recordatorio escrito, olvidas cosas.',
+    'Las pantallas muy cargadas o luminosas te cansan.',
+    'Alguna vez has vuelto a una app solo para ver qué ibas a desbloquear.',
+    'Tu energía y tu ánimo cambian mucho, a veces en poco tiempo.',
+    'Pensar en lo que comes o en tu peso ocupa sitio en tu cabeza.',
+  ],
+  choix: [
+    { titre: 'Cuando algo va mal, necesitas…', options: ['alguien que escuche sin juzgar', 'alguien que te motive de verdad', 'un poco de humor para quitar peso', 'un lugar tranquilo para respirar', 'descubrir algo nuevo', 'soluciones claras y directas'] },
+    { titre: 'Un marco o unas reglas, para ti es más bien…', options: ['tranquilizador, lo necesito para avanzar', 'útil, pero quiero poder salirme', 'agobiante si es demasiado rígido', 'depende totalmente del día'] },
+    { titre: 'Pasar tiempo a solas, para ti es…', options: ['reparador, lo necesito a menudo', 'neutro, ni bien ni mal', 'pesado si dura demasiado', 'depende totalmente del momento'] },
+    { titre: 'Tu energía física y tu energía mental…', options: ['suelen ir juntas, no hace falta separarlas', 'a veces son muy distintas', 'nunca me he fijado mucho'] },
+    { titre: 'Conocer gente o situaciones nuevas, para ti es…', options: ['estimulante, me gusta', 'cansado, pero lo hago igual', 'causa de ansiedad, prefiero evitarlo', 'depende mucho del contexto'] },
+  ],
+  merci: '¡Gracias, @!', derniere: 'Era la última pregunta.', tout: 'Tengo todo lo que necesito para encontrar a tu acompañante.', monCompagnon: 'Mi acompañante',
+  voici: 'Te presento a', ton: 'Tu acompañante.', bonjour: nom => `¡Hola, ${nom}!`, olive: 'Su dibujo llegará pronto.',
+  rencontre: {
+    cherry: '¡Sorpresa, soy yo! Nos llevaremos bien, @.',
+    berry: 'Hola, @. Soy Berry. Nunca te mentiré.',
+    memelou: '¡¡Hola, @!! ¡¡Soy Meme-lou!! ¡¡Lo vamos a pasar genial!!',
+    malika: 'hola, @. soy malika. iremos a tu ritmo.',
+    mure: '¡Hola, @! Soy Mure. Orden del día: ¡cero estrés!',
+    olive: 'hola, @. soy olive. aquí, sin presión.',
+  },
+  confort: 'Tu comodidad está lista', confortAide: 'Ajustada según tus respuestas. Toca para cambiar.', changer: 'Podrás cambiarlo en los Ajustes.', continuer: 'Continuar', actif: 'activado', inactif: 'no activado',
+  conforts: {
+    cloche: ['Un aviso por la mañana', 'para preparar tu día'], lune: ['Una pantalla tranquila', 'menos decorado'],
+    escargot: ['Menos movimiento', 'las imágenes se mueven menos'], coeurs: ['Mente y cuerpo aparte', 'dos medidores de energía'],
+    tel: ['Pequeñas vibraciones', 'cuando tocas la pantalla'], livre: ['Lectura más fácil', 'letras más legibles'],
+  },
+  securite: 'Antes de charlar', securiteTexte: ['Si escribes que estás en peligro, la aplicación te muestra números de ayuda.', 'Nunca avisa a nadie por ti. Siempre decides tú si llamar.'], compris: 'Entendido',
+};
+
+export const QUESTIONNAIRE: Record<AppLanguage, TexteQuestionnaire> = { fr, en, es };
