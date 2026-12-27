@@ -5,6 +5,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { BoutonPrincipal, BoutonSecondaire, Etiquette, Fleche, LienDiscret } from '../components/boutons';
 import { ReglagesPage } from '../components/entree';
 import { Fenetre } from '../components/entree/Fenetre';
+import { SANS_CONTOUR } from '../components/parcours/Champs';
 import { aujourdhui, direLeJour, estEcrit } from '../components/journal/jours';
 import { EMOS } from '../data/emotions';
 import { useBerryStyle } from '../hooks/useBerryStyle';
@@ -146,7 +147,7 @@ const styles = StyleSheet.create({
   zone: { flexGrow: 1, marginTop: 6 },
   lignes: { position: 'absolute', left: 0, right: 0, top: 0, pointerEvents: 'none' },
   ligne: { borderBottomWidth: 2, borderColor: '#F4BFD6' },
-  saisie: { padding: 0, color: c.texte, textAlignVertical: 'top', outlineWidth: 0, backgroundColor: 'transparent' },
+  saisie: { padding: 0, color: c.texte, textAlignVertical: 'top', ...SANS_CONTOUR, backgroundColor: 'transparent' },
   boutons: { flexDirection: 'row', justifyContent: 'center', gap: 10, paddingHorizontal: 14, paddingTop: 4 },
   fini: { flexGrow: 1, maxWidth: 260 },
   etiquettes: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },

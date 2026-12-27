@@ -6,3 +6,5 @@ export type { ContenuBol } from './FenetreReglages';
 export { ScenePiqueNique } from './ScenePiqueNique';
 export { NIVEAU_MAX } from './useSoins';
 export { ReglagesPage } from './ReglagesPage';
+export { FenetreAide } from './FenetreAide';
+export { Pause } from './Pause';
