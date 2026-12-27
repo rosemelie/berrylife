@@ -101,7 +101,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
 
       <View
         accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, corps ? { left: milieu - 4 * k, bottom: 440 * k } : { alignSelf: 'center', bottom: 300 * k }]}
+        style={[styles.bulle, corps ? { left: milieu - 4 * k, bottom: Math.max(440 * k, Math.min(476 * k, page.h - 150)) } : { alignSelf: 'center', bottom: 300 * k }]}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
         <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>

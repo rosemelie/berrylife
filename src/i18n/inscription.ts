@@ -1,6 +1,13 @@
 import { AppLanguage } from '../store/useStore';
 
 const fr = {
+  // Overstimulated : c'est la personne qui parle, en peu de mots.
+  calme: {
+    nom: 'Je m’appelle', nomAide: 'ou un pseudo, comme tu veux', defile: 'Fais défiler, c’est tout.', genre: 'Je suis…', genres: { femme: 'une femme', homme: 'un homme', nb: 'non-binaire', fluide: 'fluide', autre: 'je préfère ne pas dire' },
+    pronoms: 'Mes pronoms', lesPronoms: { iel: 'iel', elle: 'elle', il: 'il', mixte: 'un mélange', autre: 'demande-moi' }, parle: 'Ce qui te parle', parleAide: 'Coche ce que tu veux, ou passe.', lecture: 'Ta lecture', bienvenue: 'Bienvenue, @', refusRetour: 'Retour à l’accueil',
+  },
+  accordMoi: ['Ce n’est pas un soin médical.', 'Mon compagnon est une IA.', 'Je pars quand je veux.'],
+  court: (n: number, total: number) => `${n} sur ${total}`, lettres: (n: number) => `${n} sur 6 lettres`, verre: 'Un verre d’eau, et on y va !', rappelBulle: 'Un petit rappel avant de finir !', pretBulle: 'Bienvenue, @ ! Ton cocon est prêt.',
   retour: 'Retour', suivant: 'Suivant', passer: 'Passer', question: (n: number, total: number) => `Question ${n} sur ${total}`,
   doucement: 'On commence doucement ?', trop: 'Trop chargé ? Glisse le soleil à droite.', vide: 'Glisse le nuage à gauche pour le décor.', decor: 'Avec décor',
   nom: 'Comment doit-on t’appeler ?', nomAide: 'Ton vrai prénom ou un pseudo.', nomVide: 'Ton prénom…', errNom: 'Écris un prénom ou un pseudo.',
@@ -10,7 +17,7 @@ const fr = {
   email: 'Mon e-mail', emailBulle: 'On garde le contact ? Je t’écris où ?', emailAide: 'Pour retrouver ton compte partout.', errEmail: 'Cet e-mail n’a pas l’air complet.',
   mdp: 'Mon mot de passe', mdpBulle: 'Chut… invente un mot secret. Je ne regarde pas !', mdpVu: 'Oh, je peux regarder !', mdpAide: '6 caractères ou plus.', errMdp: 'Il faut 6 caractères ou plus.', voir: 'Voir', cacher: 'Cacher',
   mdp2: 'Encore une fois', mdp2Bulle: 'Encore une fois ! Promis, je ne regarde pas.', mdp2Bon: 'C’est le bon ! Je peux regarder ?', mdp2Aide: 'Le même mot de passe.', errMdp2: 'Ce n’est pas le même.',
-  accord: 'Notre accord', accordBulle: 'Lis, puis signe en bas !', accordMerci: 'Merci, @ !', accordListe: ['Berry Life n’est pas un soin médical.', 'Ton compagnon est une IA, il peut se tromper.', 'Tu pars quand tu veux.'],
+  accord: 'Notre accord', accordBulle: 'Lis, puis signe en bas !', accordMerci: 'Merci, @ !', accordListe: ['Je ne suis pas un soin médical.', 'Je suis une IA, je peux me tromper.', 'Tu pars quand tu veux.'],
   cgu: 'Lire les CGU en entier', signe: 'signe ici', enSignant: 'En signant, j’accepte les CGU.', coeur: 'Signer d’un cœur', effacer: 'Effacer', errAccord: 'Signe la feuille pour continuer.', daccord: 'D’accord', veutDire: '« D’accord » veut dire que j’accepte les CGU.',
   genre: 'Ton genre ?', genres: { femme: 'Femme', homme: 'Homme', nb: 'Non-binaire', fluide: 'Fluide', autre: 'Ne pas le dire' }, sticker: 'Choisis un sticker, ou passe.', pince: 'Attrape un sticker avec la pince.', colleOu: 'Pose-le où tu veux sur le carnet.', colleFait: 'Bien collé ! Tu peux encore changer.', etiquette: 'Choisis une étiquette, ou passe.',
   ecrire: 'à toi d’écrire', tonMot: 'ton mot à toi',
@@ -23,12 +30,18 @@ const fr = {
   parcours: 'Tu veux une page pour ton parcours de genre ?', parcoursAide: 'Dans ton Journal, pour les personnes trans et non-binaires.',
   rappel: 'Un petit rappel avant de finir', rappelTexte: ['Ton cycle et ton plan de crise restent toujours sur ton appareil.', 'On ne les envoie jamais ailleurs.'], creer: 'Créer mon cocon',
   bienvenue: 'Bienvenue, @ !', pret: 'Ton cocon est prêt.', ensuite: 'Encore un petit questionnaire pour trouver ton compagnon.', parti: 'C’est parti !',
-  refus: 'Berry Life n’est pas encore pour toi', refusTexte: ['Cette application est réservée aux personnes de 13 ans et plus.', 'Reviens nous voir bientôt, on t’attend !'], refusRetour: 'Retour à l’accueil',
+  refus: 'Berry Life n’est pas encore pour toi', refusTexte: ['Cette application est réservée aux personnes de 13 ans et plus.', 'Reviens nous voir bientôt, on t’attend !'], refusRetour: 'Retour au pique-nique',
   restreint: 'Merci ! J’active le mode restreint.', restreintTexte: ['Avant 15 ans, tout reste sur ton appareil.', 'Pas de compte, pas de discussion libre avec ton compagnon et pas de Premium.'],
 };
 export type TexteInscription = typeof fr;
 
 const en: TexteInscription = {
+  calme: {
+    nom: 'My name is', nomAide: 'or a nickname, as you like', defile: 'Just scroll, that’s all.', genre: 'I am…', genres: { femme: 'a woman', homme: 'a man', nb: 'non-binary', fluide: 'fluid', autre: 'I’d rather not say' },
+    pronoms: 'My pronouns', lesPronoms: { iel: 'they', elle: 'she', il: 'he', mixte: 'a mix', autre: 'ask me' }, parle: 'What feels like you', parleAide: 'Tick what you like, or skip.', lecture: 'Your reading', bienvenue: 'Welcome, @', refusRetour: 'Back to the start',
+  },
+  accordMoi: ['This is not medical care.', 'My companion is an AI.', 'I leave whenever I want.'],
+  court: (n, total) => `${n} of ${total}`, lettres: n => `${n} of 6 letters`, verre: 'A glass of water, and off we go!', rappelBulle: 'A little reminder before we finish!', pretBulle: 'Welcome, @! Your cocoon is ready.',
   retour: 'Back', suivant: 'Next', passer: 'Skip', question: (n, total) => `Question ${n} of ${total}`,
   doucement: 'Shall we start gently?', trop: 'Too busy? Slide the sun to the right.', vide: 'Slide the cloud to the left for scenery.', decor: 'With scenery',
   nom: 'What should we call you?', nomAide: 'Your real name or a nickname.', nomVide: 'Your name…', errNom: 'Write a name or a nickname.',
@@ -38,7 +51,7 @@ const en: TexteInscription = {
   email: 'My email', emailBulle: 'Shall we keep in touch? Where do I write to you?', emailAide: 'To find your account anywhere.', errEmail: 'This email looks incomplete.',
   mdp: 'My password', mdpBulle: 'Shh… make up a secret word. I’m not looking!', mdpVu: 'Oh, I can look!', mdpAide: '6 characters or more.', errMdp: 'It needs 6 characters or more.', voir: 'Show', cacher: 'Hide',
   mdp2: 'One more time', mdp2Bulle: 'One more time! I promise I’m not looking.', mdp2Bon: 'That’s the one! Can I look?', mdp2Aide: 'The same password.', errMdp2: 'It’s not the same one.',
-  accord: 'Our agreement', accordBulle: 'Read, then sign below!', accordMerci: 'Thank you, @!', accordListe: ['Berry Life is not medical care.', 'Your companion is an AI, it can be wrong.', 'You can leave whenever you want.'],
+  accord: 'Our agreement', accordBulle: 'Read, then sign below!', accordMerci: 'Thank you, @!', accordListe: ['I am not medical care.', 'I am an AI, I can be wrong.', 'You can leave whenever you want.'],
   cgu: 'Read the full terms (French)', signe: 'sign here', enSignant: 'By signing, I accept the terms.', coeur: 'Sign with a heart', effacer: 'Erase', errAccord: 'Sign the sheet to continue.', daccord: 'I agree', veutDire: '“I agree” means that I accept the terms.',
   genre: 'Your gender?', genres: { femme: 'Woman', homme: 'Man', nb: 'Non-binary', fluide: 'Fluid', autre: 'Rather not say' }, sticker: 'Pick a sticker, or skip.', pince: 'Grab a sticker with the tweezers.', colleOu: 'Put it anywhere on the notebook.', colleFait: 'All stuck! You can still change it.', etiquette: 'Pick a label, or skip.',
   ecrire: 'write your own', tonMot: 'your own word',
@@ -51,11 +64,17 @@ const en: TexteInscription = {
   parcours: 'Would you like a page for your gender journey?', parcoursAide: 'In your Journal, for trans and non-binary people.',
   rappel: 'A little reminder before we finish', rappelTexte: ['Your cycle and your crisis plan always stay on your device.', 'We never send them anywhere.'], creer: 'Create my cocoon',
   bienvenue: 'Welcome, @!', pret: 'Your cocoon is ready.', ensuite: 'One more little quiz to find your companion.', parti: 'Let’s go!',
-  refus: 'Berry Life isn’t for you yet', refusTexte: ['This app is for people aged 13 and over.', 'Come back and see us soon, we’ll be waiting!'], refusRetour: 'Back to the start',
+  refus: 'Berry Life isn’t for you yet', refusTexte: ['This app is for people aged 13 and over.', 'Come back and see us soon, we’ll be waiting!'], refusRetour: 'Back to the picnic',
   restreint: 'Thank you! I’m turning on restricted mode.', restreintTexte: ['Before 15, everything stays on your device.', 'No account, no free chat with your companion and no Premium.'],
 };
 
 const es: TexteInscription = {
+  calme: {
+    nom: 'Me llamo', nomAide: 'o un apodo, como quieras', defile: 'Solo desliza, nada más.', genre: 'Soy…', genres: { femme: 'una mujer', homme: 'un hombre', nb: 'no binarie', fluide: 'fluide', autre: 'prefiero no decir' },
+    pronoms: 'Mis pronombres', lesPronoms: { iel: 'elle', elle: 'ella', il: 'él', mixte: 'una mezcla', autre: 'pregúntame' }, parle: 'Lo que va contigo', parleAide: 'Marca lo que quieras, u omite.', lecture: 'Tu lectura', bienvenue: 'Te damos la bienvenida, @', refusRetour: 'Volver al inicio',
+  },
+  accordMoi: ['Esto no es atención médica.', 'Mi acompañante es una IA.', 'Me voy cuando quiero.'],
+  court: (n, total) => `${n} de ${total}`, lettres: n => `${n} de 6 letras`, verre: 'Un vaso de agua, ¡y vamos!', rappelBulle: '¡Un pequeño recordatorio antes de terminar!', pretBulle: 'Te damos la bienvenida, @. Tu refugio está listo.',
   retour: 'Atrás', suivant: 'Siguiente', passer: 'Omitir', question: (n, total) => `Pregunta ${n} de ${total}`,
   doucement: '¿Empezamos con calma?', trop: '¿Demasiado cargado? Desliza el sol a la derecha.', vide: 'Desliza la nube a la izquierda para el decorado.', decor: 'Con decorado',
   nom: '¿Cómo te llamamos?', nomAide: 'Tu nombre real o un apodo.', nomVide: 'Tu nombre…', errNom: 'Escribe un nombre o un apodo.',
@@ -65,7 +84,7 @@ const es: TexteInscription = {
   email: 'Mi correo', emailBulle: '¿Seguimos en contacto? ¿Dónde te escribo?', emailAide: 'Para encontrar tu cuenta en todas partes.', errEmail: 'Este correo parece incompleto.',
   mdp: 'Mi contraseña', mdpBulle: 'Shh… inventa una palabra secreta. ¡No miro!', mdpVu: '¡Oh, puedo mirar!', mdpAide: '6 caracteres o más.', errMdp: 'Hacen falta 6 caracteres o más.', voir: 'Ver', cacher: 'Ocultar',
   mdp2: 'Una vez más', mdp2Bulle: '¡Una vez más! Prometo no mirar.', mdp2Bon: '¡Es la buena! ¿Puedo mirar?', mdp2Aide: 'La misma contraseña.', errMdp2: 'No es la misma.',
-  accord: 'Nuestro acuerdo', accordBulle: '¡Lee y firma abajo!', accordMerci: '¡Gracias, @!', accordListe: ['Berry Life no es atención médica.', 'Tu acompañante es una IA, puede equivocarse.', 'Te vas cuando quieras.'],
+  accord: 'Nuestro acuerdo', accordBulle: '¡Lee y firma abajo!', accordMerci: '¡Gracias, @!', accordListe: ['No soy atención médica.', 'Soy una IA, puedo equivocarme.', 'Te vas cuando quieras.'],
   cgu: 'Leer las condiciones completas (francés)', signe: 'firma aquí', enSignant: 'Al firmar, acepto las condiciones.', coeur: 'Firmar con un corazón', effacer: 'Borrar', errAccord: 'Firma la hoja para continuar.', daccord: 'De acuerdo', veutDire: '«De acuerdo» quiere decir que acepto las condiciones.',
   genre: '¿Tu género?', genres: { femme: 'Mujer', homme: 'Hombre', nb: 'No binario', fluide: 'Fluido', autre: 'Prefiero no decir' }, sticker: 'Elige una pegatina, u omite.', pince: 'Toma una pegatina con las pinzas.', colleOu: 'Ponla donde quieras en el cuaderno.', colleFait: '¡Bien pegada! Aún puedes cambiar.', etiquette: 'Elige una etiqueta, u omite.',
   ecrire: 'escribe tú', tonMot: 'tu propia palabra',
@@ -78,7 +97,7 @@ const es: TexteInscription = {
   parcours: '¿Quieres una página para tu camino de género?', parcoursAide: 'En tu Diario, para personas trans y no binarias.',
   rappel: 'Un pequeño recordatorio antes de terminar', rappelTexte: ['Tu ciclo y tu plan de crisis se quedan siempre en tu dispositivo.', 'Nunca los enviamos a ningún sitio.'], creer: 'Crear mi refugio',
   bienvenue: '¡Te damos la bienvenida, @!', pret: 'Tu refugio está listo.', ensuite: 'Un pequeño cuestionario más para encontrar a tu acompañante.', parti: '¡Vamos!',
-  refus: 'Berry Life todavía no es para ti', refusTexte: ['Esta aplicación es para personas de 13 años o más.', '¡Vuelve pronto, te esperamos!'], refusRetour: 'Volver al inicio',
+  refus: 'Berry Life todavía no es para ti', refusTexte: ['Esta aplicación es para personas de 13 años o más.', '¡Vuelve pronto, te esperamos!'], refusRetour: 'Volver al pícnic',
   restreint: '¡Gracias! Activo el modo restringido.', restreintTexte: ['Antes de los 15 años, todo se queda en tu dispositivo.', 'Sin cuenta, sin charla libre con tu acompañante y sin Premium.'],
 };
 

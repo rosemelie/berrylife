@@ -26,6 +26,6 @@ export function Ajuste({ forme, max = 520, enBas, devant, children }: Props) {
 
 const styles = StyleSheet.create({
   place: { flexGrow: 1, flexBasis: 0, minHeight: 10, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'center' },
-  devant: { zIndex: 1 },
+  devant: { zIndex: 1, pointerEvents: 'box-none' },
   enBas: { justifyContent: 'flex-end' },
 });

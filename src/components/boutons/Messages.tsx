@@ -19,9 +19,9 @@ interface MessageCompagnonProps {
   style?: StyleProp<ViewStyle>;
 }
 
-/** 13. Message d'un compagnon : le nom dans sa couleur, puis une bulle crème. */
+/** 13. Message d'un compagnon : le nom dans sa couleur, puis une bulle crème (sans bulle en Overstimulated). */
 export function MessageCompagnon({ compagnon, tete, emoji, nom, couleurTexte, children, style }: MessageCompagnonProps) {
-  const { text } = useBerryStyle();
+  const { calm, text } = useBerryStyle();
   const [taille, setTaille] = useState<Taille>();
   // D'abord la bonne largeur : une petite image agrandie aurait des bords grossiers.
   const papiers = VISUELS.messageCompagnon.filter(v => (v.l > 240) === (!!taille && taille.l > 240));
@@ -36,11 +36,11 @@ export function MessageCompagnon({ compagnon, tete, emoji, nom, couleurTexte, ch
       <View style={styles.texte}>
         <Text style={[text(15.5, berryFonts.titre), { color: couleurTexte ?? visuel.couleur }]}>{nom ?? visuel.nom}</Text>
         <View
-          style={styles.bulle}
+          style={calm ? styles.sansBulle : styles.bulle}
           onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
         >
-          <FondImage visuels={papiers} taille={taille} />
-          <Text style={[text(16.5, berryFonts.bouton), { color: c.texte }]}>{espacesInsecables(children)}</Text>
+          {!calm && <FondImage visuels={papiers} taille={taille} />}
+          <Text style={[text(16.5, berryFonts.bouton), { color: calm && couleurTexte ? couleurTexte : c.texte }]}>{espacesInsecables(children)}</Text>
         </View>
       </View>
     </View>
@@ -70,5 +70,6 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 32, lineHeight: 42, textAlign: 'center' },
   texte: { flex: 1 },
   bulle: { alignSelf: 'flex-start', minHeight: 54, minWidth: 60, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 9, paddingBottom: 14 },
+  sansBulle: { paddingTop: 2, paddingBottom: 6 },
   moi: { alignSelf: 'flex-end', maxWidth: '86%', minHeight: 54, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 9, paddingBottom: 14 },
 });

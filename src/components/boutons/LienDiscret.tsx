@@ -12,11 +12,12 @@ interface Props {
   /** Une autre vague et sa couleur de texte. */
   vague?: Visuel[];
   couleur?: string;
+  taille?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 /** 15. Lien discret, souligné d'une vague. */
-export function LienDiscret({ label, onPress, disabled, vague = VISUELS.vague, couleur = c.titre, style }: Props) {
+export function LienDiscret({ label, onPress, disabled, vague = VISUELS.vague, couleur = c.titre, taille = 17.5, style }: Props) {
   const { text } = useBerryStyle();
   return (
     <Pressable
@@ -27,7 +28,7 @@ export function LienDiscret({ label, onPress, disabled, vague = VISUELS.vague, c
       onPress={onPress}
       style={({ pressed }) => [styles.lien, (pressed || disabled) && styles.attenue, style]}
     >
-      <Text style={[text(17.5, berryFonts.bouton), styles.texte, { color: couleur }]}>{label}</Text>
+      <Text style={[text(taille, berryFonts.bouton), styles.texte, { color: couleur }]}>{label}</Text>
       <Image source={imageNette(vague[0].source)} style={styles.vague} resizeMode="stretch" accessible={false} />
     </Pressable>
   );

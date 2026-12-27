@@ -78,6 +78,11 @@ export function PointDuMatin(p: Props) {
           />
         ))}
 
+      {calme && !p.bocal && (
+        <View accessible accessibilityLabel={`Étape ${etape ? 2 : 1} sur 2`} style={[styles.etapes, { top: haut + 28 }]}>
+          {[0, 1].map(i => <View key={i} style={[styles.etape, i > etape && styles.apres]} />)}
+        </View>
+      )}
       <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={() => setReglages(true)} style={[styles.reglages, { top: haut + 8 }]} />
 
       <FenetreReglages visible={reglages} onFermer={() => setReglages(false)}>
@@ -101,6 +106,9 @@ export function PointDuMatin(p: Props) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#FFF6F1' },
   reglages: { position: 'absolute', right: 12, zIndex: 8 },
+  etapes: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, pointerEvents: 'none' },
+  etape: { width: 28, height: 9, borderRadius: 5, backgroundColor: '#CF424E' },
+  apres: { backgroundColor: '#F2D5D3' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   option: { flexGrow: 1, flexBasis: 130 },
 });

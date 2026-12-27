@@ -53,7 +53,7 @@ export const berryFonts = {
   main: 'Mali_600SemiBold',
   dyslexia: 'OpenDyslexic',
   bouton: 'Quicksand_700Bold',
-  titre: 'Fredoka_400Regular',
+  titre: 'Fredoka_600SemiBold',
 } as const;
 
 // Couleurs des nouveaux boutons, identiques dans les deux modes.
@@ -61,6 +61,7 @@ export const couleursBoutons = {
   texte: '#46151C',
   titre: '#A8000C',
   secondaire: '#6B1730',
+  aide: '#7A4352',
   bloque: '#80485C',
   bulle: '#5A3A34',
   ajouter: '#8E1740',

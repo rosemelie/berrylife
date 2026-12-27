@@ -32,7 +32,7 @@ export function Commode({ k, largeur, haut, bas, refaire }: { k: number; largeur
   const l = 390 * k;
 
   return (
-    <View style={[styles.bas, { paddingTop: haut + Math.max(58, 40 * k + 8), paddingBottom: bas + 40, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
+    <View style={[styles.bas, { paddingTop: haut + Math.max(74, Math.min(96, 58 * k + 32)), paddingBottom: bas + 40, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
       {!calm && (
         <>
           <View style={styles.rayures}>{RAYURES.map(i => <View key={i} style={[styles.rayure, { left: (14 + i * 40) * k, width: 20 * k }]} />)}</View>
@@ -52,9 +52,9 @@ export function Commode({ k, largeur, haut, bas, refaire }: { k: number; largeur
           </View>
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
-              <Text style={[text(17, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
+              <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
               <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${reste} sur ${bonbonsMax}`}</Text>
-              <LienDiscret label={todayBasket.length ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
+              <LienDiscret taille={15.5} label={todayBasket.length ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
             </View>
             {!calm && !etroit && (
               <View style={[styles.objets, { gap: 4 * k }]}>

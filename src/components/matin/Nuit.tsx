@@ -37,7 +37,7 @@ function fleches(i: number, choisir: Props['choisir']) {
   };
 }
 
-const LANTERNE = [{ x: 7, y: 31 }, { x: 81, y: 52 }, { x: 157, y: 62 }, { x: 233, y: 52 }, { x: 308, y: 31 }];
+const LANTERNE = [{ x: 7, y: 22 }, { x: 81, y: 46 }, { x: 157, y: 56 }, { x: 233, y: 46 }, { x: 308, y: 22 }];
 
 /** « Ta nuit » en Normal : cinq lanternes, de la lune fine à la pleine lune. */
 export function NuitNormale({ page, haut, bas, nuit, choisir, suite, passer }: Props) {
@@ -47,19 +47,19 @@ export function NuitNormale({ page, haut, bas, nuit, choisir, suite, passer }: P
       <DecorPiqueNique page={page} nuit />
       <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + Math.min(78, page.h * 0.075), paddingBottom: bas + 18 }]}>
         <Bulle titre="Ta nuit" texte={nom(nuit) ?? 'Touche une lanterne'} />
-        <View style={styles.espace} />
-        <View style={{ width: page.l, height: 146 * k }}>
+        <View style={[styles.espace, { maxHeight: page.h * 0.14 }]} />
+        <View style={{ width: page.l, height: 166 * k }}>
           <Svg width={page.l} height={80 * k} viewBox="0 0 390 80" preserveAspectRatio="none" style={styles.fil}>
             <Path d="M-5 18Q195 88 395 18" stroke="#E0A35E" strokeWidth={4} fill="none" />
           </Svg>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Ta nuit" style={{ width: 390 * k, height: 146 * k, alignSelf: 'center' }}>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Ta nuit" style={{ width: 390 * k, height: 166 * k, alignSelf: 'center' }}>
             {NUITS.map(({ id, mot }, i) => (
               <Pressable
                 key={id} accessibilityRole="radio" accessibilityLabel={mot} accessibilityState={{ checked: nuit === id }} aria-checked={nuit === id}
                 onPress={() => choisir(id)} {...fleches(i, choisir)}
                 style={({ pressed }) => [
                   styles.lanterne,
-                  { left: LANTERNE[i].x * k, top: LANTERNE[i].y * k, width: 76 * k, height: 102 * k, borderRadius: 30 * k },
+                  { left: LANTERNE[i].x * k, boxShadow: `0px 0px ${26 * k}px ${4 * k}px rgba(255,226,140,0.3)`, top: LANTERNE[i].y * k, width: 76 * k, height: 102 * k, borderRadius: 30 * k },
                   nuit === id && styles.allumee, pressed && styles.appui,
                 ]}
               >
@@ -80,9 +80,9 @@ export function NuitNormale({ page, haut, bas, nuit, choisir, suite, passer }: P
 /** La même question en Overstimulated : une grande lune, cinq petites. */
 export function NuitCalme({ page, haut, bas, nuit, choisir, suite, passer }: Props) {
   const { text } = useBerryStyle();
-  const grande = Math.max(90, Math.min(200, page.h * 0.24));
+  const grande = Math.max(90, Math.min(200, page.h * 0.235));
   return (
-    <ScrollView style={styles.plein} contentContainerStyle={[styles.contenu, styles.colonne, { paddingTop: haut + 66, paddingBottom: bas + 18 }]}>
+    <ScrollView style={styles.plein} contentContainerStyle={[styles.contenu, styles.colonne, { paddingTop: haut + 62, paddingBottom: bas + 18 }]}>
       <Image source={LUNES[nuit ?? 'correct']} style={[styles.lune, { width: grande, height: grande }]} accessible={false} />
       <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>Ta nuit était…</Text>
       <Text accessibilityLiveRegion="polite" style={[text(22, berryFonts.bouton), styles.reponse]}>{nom(nuit) ?? 'Touche une lune.'}</Text>
@@ -110,7 +110,7 @@ function Extremes({ couleur }: { couleur: string }) {
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.extremes}>
       <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>pas du tout reposante</Text>
-      <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>très reposante</Text>
+      <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>{'très\nreposante'}</Text>
     </View>
   );
 }
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
   plein: { flex: 1 },
   contenu: { flexGrow: 1 },
   colonne: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 18 },
-  espace: { flexGrow: 1, minHeight: 12, maxHeight: 70 },
+  espace: { flexGrow: 1, minHeight: 12, },
   espace2: { flexGrow: 1, minHeight: 20 },
   fil: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
   lanterne: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },

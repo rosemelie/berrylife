@@ -7,6 +7,7 @@ import type { TexteInscription } from '../../i18n/inscription';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, LienDiscret } from '../boutons';
 import { Fenetre } from '../entree/Fenetre';
+import { LAINE, Prise, useEspace } from './Fil';
 import { GLISSER_WEB } from '../entree/ObjetAGlisser';
 
 type Trait = { x: number; y: number }[];
@@ -20,6 +21,7 @@ const longueur = (traits: Trait[]) => traits.reduce((s, t) => s + t.reduce((d, p
 /** L'accord : trois phrases, les CGU, et la signature au doigt. Un cœur suffit. */
 export function Accord({ signe, onSigne, t }: { signe: boolean; onSigne: (v: boolean) => void; t: TexteInscription }) {
   const { calm, text } = useBerryStyle();
+  const espace = useEspace();
   const [lire, setLire] = useState(false);
   const [traits, setTraits] = useState<Trait[]>([]);
   const dessin = useRef<Trait[]>([]);
@@ -43,11 +45,16 @@ export function Accord({ signe, onSigne, t }: { signe: boolean; onSigne: (v: boo
 
   return (
     <>
-      <View style={styles.liste}>
-        {t.accordListe.map(l => <Text key={l} style={[text(calm ? 18 : 16.5, berryFonts.bouton), styles.phrase]}>{l}</Text>)}
+      <View style={calm ? { gap: espace(38), marginTop: espace(74), marginBottom: espace(30) } : styles.liste}>
+        {(calm ? t.accordMoi : t.accordListe).map((l, i) => (calm ? (
+          <View key={l} style={styles.ligne}>
+            <Prise cle={`point${i}`} style={styles.perle} />
+            <Text style={[text(19, berryFonts.bouton), styles.phrase, styles.reste]}>{l}</Text>
+          </View>
+        ) : <Text key={l} style={[text(15.5, berryFonts.bouton), styles.phrase]}>{l}</Text>))}
       </View>
-      <LienDiscret label={t.cgu} onPress={() => setLire(true)} />
-      {calm ? <Text style={[text(16, berryFonts.bouton), styles.petit]}>{t.veutDire}</Text> : (
+      <LienDiscret taille={calm ? 17.5 : 15.5} label={t.cgu} onPress={() => setLire(true)} />
+      {calm ? <Text style={[text(16, berryFonts.bouton), styles.petit, { marginTop: espace(14) }]}>{t.veutDire}</Text> : (
         <>
           <View onLayout={e => { largeur.current = e.nativeEvent.layout.width; }} style={styles.zone}>
             {!traits.length && !signe && <Text style={[text(19, berryFonts.bouton), styles.ici]}>{t.signe}</Text>}
@@ -60,10 +67,10 @@ export function Accord({ signe, onSigne, t }: { signe: boolean; onSigne: (v: boo
             <View {...doigt.panHandlers} accessible={false} style={[StyleSheet.absoluteFill, GLISSER_WEB]} />
           </View>
           <View style={styles.bas}>
-          <Text style={[text(15, berryFonts.bouton), styles.petit]}>{t.enSignant}</Text>
+          <Text style={[text(14, berryFonts.bouton), styles.petit]}>{t.enSignant}</Text>
           {signe || traits.length
-            ? <LienDiscret label={t.effacer} onPress={() => { poser([]); onSigne(false); }} />
-            : <LienDiscret label={t.coeur} onPress={() => { poser([coeur(largeur.current)]); onSigne(true); }} />}
+            ? <LienDiscret taille={15.5} label={t.effacer} onPress={() => { poser([]); onSigne(false); }} />
+            : <LienDiscret taille={15.5} label={t.coeur} onPress={() => { poser([coeur(largeur.current)]); onSigne(true); }} />}
           </View>
         </>
       )}
@@ -91,12 +98,15 @@ export function FenetreCgu({ visible, onFermer }: { visible: boolean; onFermer: 
 }
 
 const styles = StyleSheet.create({
-  liste: { gap: 2 },
-  bas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 16 },
+  liste: { marginHorizontal: -8 },
+  ligne: { flexDirection: 'row', alignItems: 'center', gap: 12, marginLeft: -8 },
+  perle: { width: 18, height: 18, borderRadius: 9, borderWidth: 5, borderColor: LAINE, backgroundColor: c.blanc },
+  reste: { flex: 1 },
+  bas: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: 12 },
   phrase: { textAlign: 'center', color: c.texte },
-  petit: { textAlign: 'center', color: c.secondaire },
+  petit: { textAlign: 'center', color: c.aide },
   zone: { height: H, borderBottomWidth: 3, borderStyle: 'dotted', borderColor: c.ombre, alignItems: 'center', justifyContent: 'center' },
-  ici: { color: c.bloque, pointerEvents: 'none' },
+  ici: { color: '#9A6478', pointerEvents: 'none' },
   encre: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
   para: { color: c.texte },
   partie: { color: c.titre, marginTop: 6 },

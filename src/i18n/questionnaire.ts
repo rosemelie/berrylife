@@ -2,7 +2,7 @@ import { AppLanguage } from '../store/useStore';
 
 const fr = {
   question: (n: number, total: number) => `Question ${n} sur ${total}`, retour: 'Retour', suivant: 'Suivant',
-  niveaux: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Toujours'], nsp: 'Je ne sais pas', plusieurs: 'Tu peux en choisir plusieurs.',
+  niveaux: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Toujours'], nsp: 'Je ne sais pas', plusieurs: 'Tu peux en choisir plusieurs.', plusieursCourt: 'plusieurs choix possibles',
   phrases: [
     'Tu manques d’énergie au quotidien.',
     'Tu remets à plus tard des choses que tu as pourtant envie de faire.',
@@ -23,7 +23,7 @@ const fr = {
     { titre: 'Ton énergie physique et ton énergie mentale, pour toi…', options: ['vont souvent ensemble, pas besoin de les séparer', 'sont parfois très différentes l’une de l’autre', 'je n’y ai jamais vraiment prêté attention'] },
     { titre: 'Rencontrer de nouvelles personnes ou situations sociales, pour toi c’est…', options: ['stimulant, j’aime ça', 'fatigant, mais je le fais quand même', 'source d’anxiété, je préfère éviter', 'ça dépend beaucoup du contexte'] },
   ],
-  merci: 'Merci, @ !', derniere: 'C’était la dernière question.', tout: 'J’ai tout ce qu’il me faut pour trouver ton compagnon.', monCompagnon: 'Mon compagnon',
+  merci: 'Merci, @ !', derniere: 'C’était la dernière.', tout: 'J’ai tout ce qu’il me faut pour trouver ton compagnon.', monCompagnon: 'Mon compagnon',
   voici: 'Voici', ton: 'Ton compagnon.', bonjour: (nom: string) => `Bonjour ${nom} !`, olive: 'Son dessin arrive bientôt.',
   rencontre: {
     cherry: 'Surprise, c’est moi ! On va bien s’entendre, @.',
@@ -33,7 +33,7 @@ const fr = {
     mure: 'Salut @ ! Moi, c’est Mure. Ordre du jour : zéro stress !',
     olive: 'bonjour @. moi, c’est olive. ici, pas de pression.',
   },
-  confort: 'Ton confort est prêt', confortAide: 'Réglé d’après tes réponses. Touche pour changer.', changer: 'Tu pourras changer dans les Paramètres.', continuer: 'Continuer', actif: 'activé', inactif: 'pas activé',
+  confort: 'Ton confort est prêt', confortAide: 'réglé d’après tes réponses', groupes: { actifs: 'Activé pour toi', inactifs: 'Pas activé' }, changer: 'Tu pourras changer dans les Paramètres.', continuer: 'Continuer', actif: 'activé', inactif: 'pas activé',
   conforts: {
     cloche: ['Un rappel le matin', 'pour préparer ta journée'], lune: ['Un écran tout calme', 'moins de décor'],
     escargot: ['Moins de mouvement', 'les images bougent moins'], coeurs: ['Tête et corps séparés', 'deux jauges d’énergie'],
@@ -45,7 +45,7 @@ export type TexteQuestionnaire = typeof fr;
 
 const en: TexteQuestionnaire = {
   question: (n, total) => `Question ${n} of ${total}`, retour: 'Back', suivant: 'Next',
-  niveaux: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'], nsp: 'I don’t know', plusieurs: 'You can pick several.',
+  niveaux: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'], nsp: 'I don’t know', plusieurs: 'You can pick several.', plusieursCourt: 'several choices possible',
   phrases: [
     'You lack energy in daily life.',
     'You put off things you actually want to do.',
@@ -66,7 +66,7 @@ const en: TexteQuestionnaire = {
     { titre: 'Your physical energy and your mental energy…', options: ['often go together, no need to separate them', 'are sometimes very different from each other', 'I’ve never really paid attention'] },
     { titre: 'New people or social situations, for you it’s…', options: ['exciting, I like it', 'tiring, but I do it anyway', 'a source of anxiety, I’d rather avoid it', 'it depends a lot on the context'] },
   ],
-  merci: 'Thank you, @!', derniere: 'That was the last question.', tout: 'I have everything I need to find your companion.', monCompagnon: 'My companion',
+  merci: 'Thank you, @!', derniere: 'That was the last one.', tout: 'I have everything I need to find your companion.', monCompagnon: 'My companion',
   voici: 'Meet', ton: 'Your companion.', bonjour: nom => `Hello ${nom}!`, olive: 'Their drawing is coming soon.',
   rencontre: {
     cherry: 'Surprise, it’s me! We’ll get along well, @.',
@@ -76,7 +76,7 @@ const en: TexteQuestionnaire = {
     mure: 'Hey @! I’m Mure. On the agenda: zero stress!',
     olive: 'hello @. i’m olive. no pressure here.',
   },
-  confort: 'Your comfort is ready', confortAide: 'Set from your answers. Tap to change.', changer: 'You can change this in Settings.', continuer: 'Continue', actif: 'on', inactif: 'off',
+  confort: 'Your comfort is ready', confortAide: 'set from your answers', groupes: { actifs: 'On for you', inactifs: 'Off' }, changer: 'You can change this in Settings.', continuer: 'Continue', actif: 'on', inactif: 'off',
   conforts: {
     cloche: ['A morning reminder', 'to prepare your day'], lune: ['A very calm screen', 'less scenery'],
     escargot: ['Less movement', 'pictures move less'], coeurs: ['Mind and body apart', 'two energy gauges'],
@@ -87,7 +87,7 @@ const en: TexteQuestionnaire = {
 
 const es: TexteQuestionnaire = {
   question: (n, total) => `Pregunta ${n} de ${total}`, retour: 'Atrás', suivant: 'Siguiente',
-  niveaux: ['Nunca', 'Pocas veces', 'A veces', 'A menudo', 'Siempre'], nsp: 'No lo sé', plusieurs: 'Puedes elegir varias.',
+  niveaux: ['Nunca', 'Pocas veces', 'A veces', 'A menudo', 'Siempre'], nsp: 'No lo sé', plusieurs: 'Puedes elegir varias.', plusieursCourt: 'varias opciones posibles',
   phrases: [
     'Te falta energía en el día a día.',
     'Dejas para más tarde cosas que en realidad quieres hacer.',
@@ -108,7 +108,7 @@ const es: TexteQuestionnaire = {
     { titre: 'Tu energía física y tu energía mental…', options: ['suelen ir juntas, no hace falta separarlas', 'a veces son muy distintas', 'nunca me he fijado mucho'] },
     { titre: 'Conocer gente o situaciones nuevas, para ti es…', options: ['estimulante, me gusta', 'cansado, pero lo hago igual', 'causa de ansiedad, prefiero evitarlo', 'depende mucho del contexto'] },
   ],
-  merci: '¡Gracias, @!', derniere: 'Era la última pregunta.', tout: 'Tengo todo lo que necesito para encontrar a tu acompañante.', monCompagnon: 'Mi acompañante',
+  merci: '¡Gracias, @!', derniere: 'Era la última.', tout: 'Tengo todo lo que necesito para encontrar a tu acompañante.', monCompagnon: 'Mi acompañante',
   voici: 'Te presento a', ton: 'Tu acompañante.', bonjour: nom => `¡Hola, ${nom}!`, olive: 'Su dibujo llegará pronto.',
   rencontre: {
     cherry: '¡Sorpresa, soy yo! Nos llevaremos bien, @.',
@@ -118,7 +118,7 @@ const es: TexteQuestionnaire = {
     mure: '¡Hola, @! Soy Mure. Orden del día: ¡cero estrés!',
     olive: 'hola, @. soy olive. aquí, sin presión.',
   },
-  confort: 'Tu comodidad está lista', confortAide: 'Ajustada según tus respuestas. Toca para cambiar.', changer: 'Podrás cambiarlo en los Ajustes.', continuer: 'Continuar', actif: 'activado', inactif: 'no activado',
+  confort: 'Tu comodidad está lista', confortAide: 'ajustada según tus respuestas', groupes: { actifs: 'Activado para ti', inactifs: 'No activado' }, changer: 'Podrás cambiarlo en los Ajustes.', continuer: 'Continuar', actif: 'activado', inactif: 'no activado',
   conforts: {
     cloche: ['Un aviso por la mañana', 'para preparar tu día'], lune: ['Una pantalla tranquila', 'menos decorado'],
     escargot: ['Menos movimiento', 'las imágenes se mueven menos'], coeurs: ['Mente y cuerpo aparte', 'dos medidores de energía'],

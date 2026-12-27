@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { LienDiscret } from '../components/boutons';
 import { Ajuste } from '../components/parcours/Ajuste';
+import { PasserFil } from '../components/parcours/Champs';
+import { useEspace } from '../components/parcours/Fil';
 import { CherieDebout, PageParcours } from '../components/parcours/PageParcours';
 import { MotsNiveaux, Niveaux, Sachets } from '../components/parcours/Questions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
@@ -15,6 +17,7 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 /** Les seize questions, puis la rencontre avec le compagnon. Les réponses ne sont pas gardées. */
 export function OnboardingScreen() {
   const { calm, text } = useBerryStyle();
+  const espace = useEspace();
   const store = useStore();
   const { actif, changer } = useConforts();
   const t = QUESTIONNAIRE[store.appLanguage] ?? QUESTIONNAIRE.fr;
@@ -32,10 +35,10 @@ export function OnboardingScreen() {
     const nsp = <LienDiscret label={t.nsp} onPress={() => { noter(undefined); setN(n + 1); }} />;
     const titre = t.phrases[n];
     return (
-      <PageParcours cle={`q${n}`} titre={titre} ouvert progres={progres} retour={retour} suivant={suivant}>
-        {!calm && <CherieDebout humeur="normal" />}
+      <PageParcours cle={`q${n}`} titre={titre} papier="carte" trajet="ronds" depart="bas" progres={progres} retour={retour} suivant={suivant}>
+        {!calm && <CherieDebout humeur="normal" max={340} />}
         <Niveaux titre={titre} niveaux={t.niveaux} valeur={valeur} onChange={noter} />
-        {calm ? <><MotsNiveaux niveaux={t.niveaux} valeur={valeur} />{nsp}</> : <View style={styles.papier}><MotsNiveaux niveaux={t.niveaux} valeur={valeur} />{nsp}</View>}
+        {calm ? <><MotsNiveaux niveaux={t.niveaux} valeur={valeur} /><View style={{ marginTop: espace(28) }}>{nsp}</View></> : <View style={styles.papier}><MotsNiveaux niveaux={t.niveaux} valeur={valeur} />{nsp}</View>}
       </PageParcours>
     );
   }
@@ -46,17 +49,21 @@ export function OnboardingScreen() {
     const noter = (l: number[]) => { const choix = [...rep.choix]; choix[q] = l; setRep({ ...rep, choix }); };
     const nsp = <LienDiscret label={t.nsp} onPress={() => { noter([]); setN(n + 1); }} />;
     return (
-      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={t.plusieurs} ouvert decor="nappe" sansCherie progres={progres} retour={retour} suivant={suivant}>
+      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={calm ? t.plusieurs : undefined} papier="carte" trajet="perles" depart="haut" decor="nappe" progres={calm ? progres : { ...progres, texte: `${progres.texte} · ${t.plusieursCourt}` }} retour={retour} suivant={suivant}>
         <Sachets
           options={t.choix[q].options.map((label, i) => ({ id: String(i), label, icone: CHOIX[q][i].icone }))} choisis={pris.map(String)}
           onToucher={id => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : [...pris, i]); }}
         />
-        {calm ? nsp : <View style={styles.pastille}>{nsp}</View>}
+        {calm ? <PasserFil label={t.nsp} onPress={() => { noter([]); setN(n + 1); }} /> : <View style={styles.pastille}>{nsp}</View>}
       </PageParcours>
     );
   }
 
-  if (n === NB_QUESTIONS) return <PageParcours cle="fin" titre={avecNom(t.merci)} aide={t.tout} bulle={t.derniere} humeur="content" retour={retour} suivant={{ label: t.monCompagnon, onPress: () => setN(n + 1) }} />;
+  if (n === NB_QUESTIONS) return (
+    <PageParcours cle="fin" titre={avecNom(t.merci)} papier="suite" bulle={`${avecNom(t.merci)} ${t.derniere}`} humeur="content" retour={retour} suivant={{ label: t.monCompagnon, onPress: () => setN(n + 1) }}>
+      <Text style={[text(calm ? 19 : 17, berryFonts.bouton), calm ? [styles.douce, { marginTop: espace(50) }] : styles.phrase]}>{t.tout}</Text>
+    </PageParcours>
+  );
 
   const cle = trouverCompagnon(rep);
   const { nom, corps } = DESSINS_COMPAGNONS[cle];
@@ -72,10 +79,10 @@ export function OnboardingScreen() {
       : <View style={styles.sansDessin}><Text style={[text(17, berryFonts.bouton), styles.bientot]}>{t.olive}</Text></View>;
   return (
     <PageParcours
-      cle="rencontre" titre={`${t.voici} ${nom}`} aide={calm ? t.ton : undefined} sansPapier sansCherie
+      cle="rencontre" titre={`${t.voici} ${nom}`} aide={calm ? t.ton : undefined} papier="rien" trajet="compagnon"
       compagnon={cle} bulle={avecNom(t.rencontre[cle])} dessin={calm ? undefined : dessin} suivant={{ label: t.bonjour(nom), onPress: commencer }}
     >
-      {calm && <><Text style={[text(18, berryFonts.bouton), styles.phrase]}>{avecNom(t.rencontre[cle])}</Text>{dessin}</>}
+      {calm && <><Text style={[text(17.5, berryFonts.bouton), styles.phrase]}>{avecNom(t.rencontre[cle])}</Text><View style={{ height: 150 + espace(280) }}>{dessin}</View></>}
     </PageParcours>
   );
 }
@@ -86,5 +93,6 @@ const styles = StyleSheet.create({
   compagnon: { width: '100%', height: '100%' },
   sansDessin: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   bientot: { textAlign: 'center', color: c.secondaire, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26, backgroundColor: c.papier },
+  douce: { textAlign: 'center', color: c.aide },
   phrase: { textAlign: 'center', color: c.texte },
 });

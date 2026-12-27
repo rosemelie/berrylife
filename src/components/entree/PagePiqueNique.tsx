@@ -14,7 +14,7 @@ const DECORS = {
   jour: { fond: require('../../../assets/entree/fond-jour.webp'), herbe: require('../../../assets/jour/herbe-jour.webp'), nappe: require('../../../assets/jour/nappe-jour.webp') },
 };
 const NUIT = require('../../../assets/fonds/fond-nuit-maximalist.png');
-const LOGO = require('../../../assets/entree/logo.webp');
+const DESSIN_LOGO = require('../../../assets/entree/logo.webp');
 const CHERIE = require('../../../assets/entree/cherie-normal.webp');
 
 const DECOR = { l: 1370, h: 848 };
@@ -28,8 +28,8 @@ const TAILLE_SCENE = 0.894 / 393;
 const TAILLE_MAX = 1.45;
 /** Plus petit que ça (téléphone couché), on ne montre pas Chérie. */
 const TAILLE_MIN = 0.2;
-const LOGO_L = 112;
-const LOGO_H = (LOGO_L * 406) / 514;
+/** Le logo prend le ciel qui reste au-dessus de la capuche. */
+const LOGO = { forme: 514 / 406, min: 88, max: 128 };
 const LOGO_HAUT = 8;
 
 interface Props {
@@ -59,9 +59,12 @@ export function PagePiqueNique({ page, bol, phrase, simple, children }: Props) {
   }, [niveau, sansAnimation, jour]);
 
   const hautLogo = insets.top + LOGO_HAUT;
-  const basLogo = hautLogo + LOGO_H;
   const basBol = page.h - bas - 6;
-  const k = Math.max(0, Math.min(page.l * TAILLE_SCENE, (basBol - basLogo - 4) / (SCENE.bol - SCENE.tete), TAILLE_MAX));
+  const kMax = Math.min(page.l * TAILLE_SCENE, TAILLE_MAX);
+  const ciel = basBol - (SCENE.bol - SCENE.tete) * kMax - 6 - hautLogo;
+  const logo = Math.max(LOGO.min, Math.min(ciel, LOGO.max));
+  const basLogo = hautLogo + logo;
+  const k = Math.max(0, Math.min(kMax, (basBol - basLogo - 4) / (SCENE.bol - SCENE.tete)));
   const haut = basBol - SCENE.bol * k;
   const gauche = (page.l - SCENE.l * k) / 2;
 
@@ -91,7 +94,7 @@ export function PagePiqueNique({ page, bol, phrase, simple, children }: Props) {
         </>
       ))}
       <View style={[styles.logo, { top: hautLogo }]}>
-        <Image source={LOGO} accessibilityLabel="Berry Life" resizeMode="stretch" style={styles.dessinLogo} />
+        <Image source={DESSIN_LOGO} accessibilityLabel="Berry Life" resizeMode="stretch" style={{ width: logo * LOGO.forme, height: logo }} />
       </View>
       <View onLayout={({ nativeEvent: { layout } }) => setBas(layout.height)} style={[styles.bas, { paddingBottom: insets.bottom }]}>
         <BulleCherie texte={phrase ?? dite} phrases={phrase ? undefined : phrasesDeCherie(t, bol)} />
@@ -116,6 +119,5 @@ const styles = StyleSheet.create({
   libre: { position: 'absolute' },
   intouchable: { pointerEvents: 'none' },
   logo: { position: 'absolute', alignSelf: 'center', pointerEvents: 'none' },
-  dessinLogo: { width: LOGO_L, height: LOGO_H },
   bas: { position: 'absolute', bottom: 0, alignSelf: 'center', width: '100%', zIndex: 7, pointerEvents: 'box-none' },
 });

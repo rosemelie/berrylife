@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { ReponseSecondaire, LienDiscret } from '../components/boutons';
 import { Accord } from '../components/parcours/Accord';
 import { Ajuste } from '../components/parcours/Ajuste';
 import { ChampTexte, ChoixLecture, ChoixLibre, ListeFil, OuiNon, rangSticker, SoleilNuage, useGrandesLettres } from '../components/parcours/Champs';
 import { DateChoisie, ecrireDate, Gateau, Roues } from '../components/parcours/Naissance';
+import { Prise, useEspace } from '../components/parcours/Fil';
 import { PageParcours } from '../components/parcours/PageParcours';
 import { Rangement } from '../components/parcours/casesValise';
 import { Carnet, PLACES, SceneStickers } from '../components/parcours/SceneStickers';
@@ -16,6 +17,9 @@ import { useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
 const CADRE = require('../../assets/pages/cadre.webp');
+const CRAYON = require('../../assets/pages/crayon.webp');
+const MAISON = require('../../assets/pages/maison.webp');
+const FRAISETTE = require('../../assets/pages/fraisette.webp');
 
 const GENRES = ['femme', 'homme', 'nb', 'fluide', 'autre'] as const;
 const PRONOMS = ['iel', 'elle', 'il', 'mixte', 'autre'] as const;
@@ -36,6 +40,7 @@ export function InformationDebutScreen() {
   const store = useStore();
   const { calm, text } = useBerryStyle();
   const grandes = useGrandesLettres();
+  const espace = useEspace();
   const t = INSCRIPTION[store.appLanguage] ?? INSCRIPTION.fr;
 
   const [etape, setEtape] = useState<Etape>('decor');
@@ -66,7 +71,7 @@ export function InformationDebutScreen() {
     'accord', 'genre', 'pronoms', 'parle', 'lecture', 'regles', 'parcours', 'rappel', 'fin',
   ];
   const rang = etapes.indexOf(etape);
-  const progres = { n: rang + 1, total: etapes.length, texte: t.question(rang + 1, etapes.length) };
+  const progres = { n: rang + 1, total: etapes.length, texte: t.question(rang + 1, etapes.length), court: t.court(rang + 1, etapes.length) };
   const aller = (pas: number) => { setErreur(''); setEtape(etapes[rang + pas]); };
   const avecErreur = <T,>(poser: (v: T) => void) => (v: T) => { setErreur(''); poser(v); };
   const prenom = nom.trim();
@@ -74,7 +79,7 @@ export function InformationDebutScreen() {
 
   if (refuse) {
     return (
-      <PageParcours cle="refus" titre={t.refus} suivant={{ label: t.refusRetour, onPress: () => store.setHasCompletedAuth(false) }}>
+      <PageParcours cle="refus" papier="suite" bulle={t.refus} titre={t.refus} suivant={{ label: calm ? t.calme.refusRetour : t.refusRetour, onPress: () => store.setHasCompletedAuth(false) }}>
         <Phrases lignes={t.refusTexte} />
       </PageParcours>
     );
@@ -114,8 +119,8 @@ export function InformationDebutScreen() {
   };
 
   const options = (ids: readonly string[], noms: Record<string, string>) => ids.map(id => ({ id, label: noms[id] }));
-  const genres = options(GENRES, t.genres);
-  const lesPronoms = options(PRONOMS, t.lesPronoms);
+  const genres = options(GENRES, calm ? t.calme.genres : t.genres);
+  const lesPronoms = options(PRONOMS, calm ? t.calme.lesPronoms : t.lesPronoms);
   const fonctionnements = [...options(FONCTIONNEMENTS, t.fonctionnements), { id: PASSE, label: t.nePasDire }];
   const toucherParle = (id: string) => setParle(l => (l.includes(id) ? l.filter(x => x !== id) : id === PASSE ? [PASSE] : [...l.filter(x => x !== PASSE), id]));
 
@@ -140,12 +145,25 @@ export function InformationDebutScreen() {
   const gateau = !calm && !grandes && hauteur >= 600;
   const memeMdp = !!mdp2 && mdp2 === mdp;
   const libre = { ecrire: t.ecrire, tonMot: t.tonMot, fini: t.fini };
-  const secret = (label: string, valeur: string, poser: (v: string) => void, auto: 'new-password') => (
+  const secret = (label: string, valeur: string, poser: (v: string) => void, auto: 'new-password', fraises?: boolean) => (
     <>
-      <ChampTexte label={label} value={valeur} onChangeText={avecErreur(poser)} secureTextEntry={!voir} autoCapitalize="none" autoCorrect={false} autoComplete={auto} onSubmitEditing={suivant} />
-      <LienDiscret label={voir ? t.cacher : t.voir} onPress={() => setVoir(v => !v)} />
+      <ChampTexte
+        label={label} value={valeur} onChangeText={avecErreur(poser)} secureTextEntry={!voir} autoCapitalize="none" autoCorrect={false} autoComplete={auto} onSubmitEditing={suivant}
+        droite={(
+          <Pressable accessibilityRole="button" accessibilityLabel={voir ? t.cacher : t.voir} onPress={() => setVoir(v => !v)} style={styles.voir}>
+            <Text style={[text(15.5, berryFonts.bouton), { color: c.titre }]}>{voir ? t.cacher : t.voir}</Text>
+          </Pressable>
+        )}
+      />
+      {!calm && fraises && (
+        <View accessible accessibilityLabel={`${t.mdpAide} ${t.lettres(Math.min(6, valeur.length))}`} style={styles.fraises}>
+          {[0, 1, 2, 3, 4, 5].map(i => <Image key={i} source={FRAISETTE} accessible={false} resizeMode="contain" style={[styles.fraise, i >= valeur.length && styles.vide]} />)}
+        </View>
+      )}
     </>
   );
+  const voirCalme = calm && <LienDiscret label={voir ? t.cacher : t.voir} onPress={() => setVoir(v => !v)} />;
+  const aideCalme = (label: string) => calm && <Text style={[text(17, berryFonts.bouton), styles.aide]}>{label}</Text>;
 
   const pages: Record<Etape, Partial<React.ComponentProps<typeof PageParcours>> & { titre: string }> = {
     decor: {
@@ -153,36 +171,44 @@ export function InformationDebutScreen() {
       dessin: <Ajuste forme={1110 / 1152}>{(l, h) => <Image source={CADRE} accessible={false} resizeMode="stretch" style={{ width: l, height: h }} />}</Ajuste>,
     },
     nom: {
-      titre: t.nom, aide: t.nomAide, dessin: carnet, dessinHaut: true,
-      children: <ChampTexte label={t.nom} value={nom} onChangeText={avecErreur(setNom)} placeholder={t.nomVide} maxLength={16} autoComplete="off" autoCorrect={false} returnKeyType="next" onSubmitEditing={suivant} />,
+      titre: calm ? t.calme.nom : t.nom, aide: calm ? t.calme.nomAide : t.nomAide, aideApres: true, trajet: 'champ', dessin: carnet, dessinHaut: true,
+      children: (
+        <>
+          <ChampTexte label={t.nom} value={nom} onChangeText={avecErreur(setNom)} placeholder={calm ? '…' : t.nomVide} maxLength={16} autoComplete="off" autoCorrect={false} returnKeyType="next" onSubmitEditing={suivant} />
+          {!calm && !grandes && hauteur >= 700 && <Image source={CRAYON} accessible={false} resizeMode="contain" style={styles.crayon} />}
+        </>
+      ),
     },
     naissance: gateau
-      ? { titre: t.gateau, aide: t.naissance, ouvert: true, children: <Gateau date={date} onChange={avecErreur(setDate)} t={t} /> }
-      : { titre: t.naissance, aide: t.naissanceAide, dessin: carnet, dessinHaut: true, children: <Roues date={date} onChange={avecErreur(setDate)} t={t} /> },
-    restreint: { titre: t.restreint, children: <Phrases lignes={t.restreintTexte} />, suivant: { label: t.daccord, onPress: suivant } },
+      ? { titre: t.gateau, aide: t.naissance, papier: 'ciel', children: <Gateau date={date} onChange={avecErreur(setDate)} t={t} /> }
+      : { titre: t.naissance, aide: calm ? t.calme.defile : t.naissanceAide, trajet: 'roues', dessin: carnet, dessinHaut: true, children: <Roues date={date} onChange={avecErreur(setDate)} t={t} /> },
+    restreint: { titre: t.restreint, papier: 'suite', bulle: t.restreint, children: <Phrases lignes={t.restreintTexte} />, suivant: { label: t.daccord, onPress: suivant } },
     email: {
-      titre: t.email, aide: t.emailAide, bulle: t.emailBulle,
+      titre: t.email, aide: t.emailAide, aideApres: true, trajet: 'champ', papier: 'ligne', bulle: t.emailBulle,
       children: <ChampTexte label={t.email} value={email} onChangeText={avecErreur(setEmail)} placeholder="toi@exemple.com" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" onSubmitEditing={suivant} />,
     },
-    mdp: { titre: t.mdp, aide: t.mdpAide, bulle: voir ? t.mdpVu : t.mdpBulle, pose: voir ? 'regarde' : 'yeux', humeur: voir ? 'normal' : 'pat', children: secret(t.mdp, mdp, setMdp, 'new-password') },
-    mdp2: { titre: t.mdp2, aide: t.mdp2Aide, bulle: memeMdp ? t.mdp2Bon : voir ? t.mdpVu : t.mdp2Bulle, pose: voir || memeMdp ? 'regarde' : 'yeux', humeur: voir || memeMdp ? 'normal' : 'pat', children: secret(t.mdp2, mdp2, setMdp2, 'new-password') },
+    mdp: { titre: t.mdp, trajet: 'champ', papier: 'ligne', bulle: voir ? t.mdpVu : t.mdpBulle, pose: voir ? 'regarde' : 'yeux', humeur: voir ? 'normal' : 'pat', children: <>{secret(t.mdp, mdp, setMdp, 'new-password', true)}{aideCalme(t.mdpAide)}{voirCalme}</> },
+    mdp2: { titre: t.mdp2, trajet: 'champ', papier: 'ligne', bulle: memeMdp ? t.mdp2Bon : voir ? t.mdpVu : t.mdp2Bulle, pose: voir || memeMdp ? 'regarde' : 'yeux', humeur: voir || memeMdp ? 'normal' : 'pat', children: <>{secret(t.mdp2, mdp2, setMdp2, 'new-password')}{aideCalme(t.mdp2Aide)}{voirCalme}</> },
     accord: {
-      titre: t.accord, pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
+      titre: t.accord, trajet: 'accord', pose: 'tient', bulle: signe ? avecNom(t.accordMerci) : t.accordBulle, children: <Accord signe={signe} onSigne={avecErreur(setSigne)} t={t} />,
       ...(calm && { suivant: { label: t.daccord, onPress: suivant } }),
     },
-    genre: { titre: t.genre, aide: calm ? t.etiquette : t.sticker, dessin: carnet, dessinHaut: !grandes, scene: scene('genre', t.genre, genres, genre, setGenre), children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
-    pronoms: { titre: t.pronoms, aide: calm ? t.etiquette : t.sticker, dessin: carnet, dessinHaut: !grandes, scene: scene('pronoms', t.pronoms, lesPronoms, pronoms, setPronoms), children: <ChoixLibre {...libre} titre={t.pronoms} options={lesPronoms} valeur={pronoms} onChange={setPronoms} /> },
+    genre: { titre: calm ? t.calme.genre : t.genre, aide: calm ? t.etiquette : t.sticker, trajet: 'corde', dessin: carnet, dessinHaut: !grandes, scene: scene('genre', t.genre, genres, genre, setGenre), children: <ChoixLibre {...libre} titre={t.genre} options={genres} valeur={genre} onChange={setGenre} /> },
+    pronoms: { titre: calm ? t.calme.pronoms : t.pronoms, aide: calm ? t.etiquette : t.sticker, trajet: 'corde', dessin: carnet, dessinHaut: !grandes, scene: scene('pronoms', t.pronoms, lesPronoms, pronoms, setPronoms), children: <ChoixLibre {...libre} titre={t.pronoms} options={lesPronoms} valeur={pronoms} onChange={setPronoms} /> },
     parle: {
-      titre: t.parle, aide: t.parleAide, sansCherie: true, dessinHaut: !grandes,
+      titre: calm ? t.calme.parle : t.parle, aide: calm ? t.calme.parleAide : t.parleAide, trajet: 'perles', depart: 'haut', dessinHaut: !grandes,
       scene: grandes ? undefined : <SceneValise titre={t.parle} options={fonctionnements} nom={prenom} choisis={parle} range={rangee} onChange={(l, r) => { setParle(l); setRangee(r); }} t={t} />, dessin: <Valise options={fonctionnements} choisis={parle} titre={t.valise} nom={prenom} />,
-      children: calm ? <ListeFil options={fonctionnements} choisis={parle} onToucher={toucherParle} />
+      children: calm ? <ListeFil options={fonctionnements.slice(0, -1)} passer={{ id: PASSE, label: t.nePasDire }} choisis={parle} onToucher={toucherParle} />
         : <View style={styles.cases}>{fonctionnements.map(o => <ReponseSecondaire key={o.id} multiple compact label={o.label} selected={parle.includes(o.id)} onPress={() => toucherParle(o.id)} />)}</View>,
     },
-    lecture: { titre: t.lecture, aide: t.lectureAide, children: <ChoixLecture phrase={t.phrase} normale={t.normale} adaptee={t.adaptee} /> },
-    regles: { titre: t.regles, aide: t.reglesAide, decor: 'jourNuit', ouvert: true, children: <OuiNon valeur={regles} onChange={setRegles} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
-    parcours: { titre: t.parcours, aide: t.parcoursAide, decor: 'jourNuit', ouvert: true, children: <OuiNon valeur={parcours} onChange={setParcours} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
-    rappel: { titre: t.rappel, children: <Phrases lignes={t.rappelTexte} />, suivant: { label: t.creer, onPress: suivant } },
-    fin: { titre: avecNom(t.bienvenue), aide: t.pret, humeur: 'content', children: <Phrases lignes={[t.ensuite]} />, suivant: { label: t.parti, onPress: suivant } },
+    lecture: { titre: calm ? t.calme.lecture : t.lecture, aide: t.lectureAide, trajet: 'lecture', papier: 'rien', bulle: t.lecture, children: <ChoixLecture phrase={t.phrase} verre={t.verre} normale={t.normale} adaptee={t.adaptee} /> },
+    regles: { titre: t.regles, aide: t.reglesAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', children: <OuiNon valeur={regles} onChange={setRegles} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
+    parcours: { titre: t.parcours, aide: t.parcoursAide, trajet: 'ouiNon', decor: 'jourNuit', papier: 'bois', children: <OuiNon valeur={parcours} onChange={setParcours} oui={t.oui} non={t.non} passer={t.nePasDire} /> },
+    rappel: { titre: t.rappel, papier: 'suite', bulle: t.rappelBulle, children: <Phrases lignes={t.rappelTexte} />, suivant: { label: t.creer, onPress: suivant } },
+    fin: {
+      titre: avecNom(calm ? t.calme.bienvenue : t.bienvenue), aide: t.pret, trajet: 'maison', papier: 'suite', fete: true, bulle: avecNom(t.pretBulle), humeur: 'content', suivant: { label: t.parti, onPress: suivant },
+      children: calm ? <><Prise cle="point" style={[styles.maison, { width: 90 + espace(195), height: 90 + espace(195) }]}><Image source={MAISON} accessible={false} resizeMode="contain" style={styles.plein} /></Prise><Phrases lignes={[t.ensuite]} /></> : <Phrases lignes={[t.ensuite]} />,
+    },
   };
 
   return (
@@ -198,8 +224,9 @@ export function InformationDebutScreen() {
 }
 
 function Phrases({ lignes }: { lignes: string[] }) {
-  const { text } = useBerryStyle();
-  return <>{lignes.map(l => <Text key={l} style={[text(17.5, berryFonts.bouton), styles.phrase]}>{l}</Text>)}</>;
+  const { calm, text } = useBerryStyle();
+  const espace = useEspace();
+  return <View style={calm ? [styles.phrases, { marginTop: espace(40) }] : styles.phrases}>{lignes.map(l => <Text key={l} style={[text(calm ? 19 : 17, berryFonts.bouton), calm ? styles.aide : styles.phrase]}>{l}</Text>)}</View>;
 }
 
 const styles = StyleSheet.create({
@@ -207,4 +234,13 @@ const styles = StyleSheet.create({
   carnet: { width: 394, height: 414, transformOrigin: 'top left' },
   cases: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
   phrase: { textAlign: 'center', color: c.texte },
+  phrases: { gap: 10, paddingHorizontal: 4 },
+  aide: { textAlign: 'center', color: c.aide },
+  voir: { position: 'absolute', right: 5, top: 5, bottom: 5, minWidth: 78, minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22, backgroundColor: '#FFE3EC' },
+  fraises: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
+  fraise: { width: 30, height: 32 },
+  vide: { opacity: 0.35, filter: 'grayscale(1)' },
+  crayon: { alignSelf: 'center', width: 170, height: 96 },
+  maison: { alignSelf: 'center', marginTop: 24 },
+  plein: { width: '100%', height: '100%' },
 });

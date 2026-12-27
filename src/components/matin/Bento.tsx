@@ -149,7 +149,7 @@ export function Bento(p: Props) {
             />
           ))}
           {!choisis.length && !enMain && (
-            <View style={styles.invite}><Text style={[text(18, berryFonts.bouton), styles.centre]}>Touche ce que tu ressens</Text></View>
+            <View style={[styles.invite, (dyslexie || taille > 16) && { left: -50, right: -50, top: '30%' }]}><Text style={[text(18, berryFonts.bouton), styles.centre, { fontSize: Math.min(18, text(18, berryFonts.bouton).fontSize ?? 18), lineHeight: 25 }]}>Touche ce que tu ressens</Text></View>
           )}
         </View>
       </Pressable>
@@ -317,6 +317,6 @@ const styles = StyleSheet.create({
     position: 'absolute', left: 12, minHeight: 46, zIndex: 4, flexDirection: 'row', alignItems: 'center', paddingRight: 12,
     borderRadius: 23, backgroundColor: c.papier, boxShadow: '0px 4px 0px #F4A3D2',
   },
-  fleche: { width: 40, height: 46, alignItems: 'center', justifyContent: 'center' },
+  fleche: { width: 44, height: 46, alignItems: 'center', justifyContent: 'center' },
   motTitre: { flexShrink: 1, color: c.titre },
 });

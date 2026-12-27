@@ -9,7 +9,7 @@ import { FenetreAide } from '../components/entree/FenetreAide';
 import { Ligne } from '../components/entree/FenetreReglages';
 import { FenetreCgu } from '../components/parcours/Accord';
 import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
-import { Bande, DESSINS_CONFORT } from '../components/parcours/Confort';
+import { Bande, TeteSeule, DESSINS_CONFORT } from '../components/parcours/Confort';
 import { LAINE, LigneDeFil } from '../components/parcours/Fil';
 import { COMPANIONS } from '../data/companions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
@@ -117,7 +117,7 @@ export function SettingsScreen() {
   const ajouterMot = () => { if (mot.trim()) { vibrer(); store.addAvoidWord(mot); setMot(''); } };
   const garderNom = () => { if (nom.trim()) store.setUserName(nom.trim()); else setNom(store.userName); };
 
-  const menu = PAGES.map(p => ({ ...p, aide: p.cle === 'compagnon' ? `${compagnon.nom} est avec toi` : p.aide, dessin: p.cle === 'compagnon' && compagnon.corps ? compagnon.corps : DESSINS_CONFORT[p.dessin] }));
+  const menu = PAGES.map(p => ({ ...p, tete: p.cle === 'compagnon' && !!compagnon.corps, aide: p.cle === 'compagnon' ? `${compagnon.nom} est avec toi` : p.aide, dessin: p.cle === 'compagnon' && compagnon.corps ? compagnon.corps : DESSINS_CONFORT[p.dessin] }));
 
   const contenu: Record<Page, () => React.ReactNode> = {
     affichage: () => (
@@ -270,10 +270,10 @@ export function SettingsScreen() {
           <>
             {calm ? (
               <View>
-                <View style={styles.fil}><LigneDeFil debout /></View>
+                <View style={styles.fil}><LigneDeFil /></View>
                 {menu.map(p => (
                   <Pressable key={p.cle} accessibilityRole="button" accessibilityLabel={`${p.titre}. ${p.aide}`} onPress={() => setPage(p.cle)} style={({ pressed }) => [styles.perle, pressed && styles.appui]}>
-                    <View style={styles.rond}><Image source={p.dessin} accessible={false} resizeMode="contain" style={styles.dessin} /></View>
+                    <View style={styles.rond}>{p.tete ? <TeteSeule source={p.dessin} cote={42} /> : <Image source={p.dessin} accessible={false} resizeMode="contain" style={styles.dessin} />}</View>
                     <View style={styles.textes}>
                       <Text style={[text(18, berryFonts.bouton), styles.encre]}>{p.titre}</Text>
                       <Text style={[text(15, berryFonts.bouton), styles.aide]}>{p.aide}</Text>
@@ -283,7 +283,7 @@ export function SettingsScreen() {
               </View>
             ) : (
               <Carte>
-                {menu.map(p => <Bande key={p.cle} bande={p.bande} dessin={p.dessin} titre={p.titre} aide={p.aide} onPress={() => setPage(p.cle)} />)}
+                {menu.map(p => <Bande key={p.cle} bande={p.bande} dessin={p.dessin} tete={p.tete} titre={p.titre} aide={p.aide} onPress={() => setPage(p.cle)} />)}
               </Carte>
             )}
             <View style={[styles.pastille, calm && styles.pastilleCalme]}><LienDiscret label="Besoin de parler à quelqu’un ?" onPress={() => setFenetre('aide')} /></View>

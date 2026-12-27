@@ -28,14 +28,14 @@ export function JournalScreen() {
   const ecrit = estEcrit(journalEntries.find(e => e.date === jour));
   const avant = journalEntries.filter(e => e.date < jour && estEcrit(e)).map(e => e.date).sort().pop();
   const ouvrir = (date?: string) => nav.navigate('JournalEntry', { date });
-  const h = Math.max(140, Math.min(420, page.h - insets.top - 505));
+  const h = Math.max(140, Math.min(460, page.h - insets.top - (calm ? 340 + page.h * 0.18 : 480)));
 
   return (
     <View style={[styles.page, { backgroundColor: calm ? '#FFF6F1' : '#8DC66A' }]} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
         <>
           {!calm && <DecorPiqueNique page={page} jour />}
-          <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: insets.top + (calm ? 72 : Math.min(84, page.h * 0.095)) }]}>
+          <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: insets.top + (calm ? Math.max(66, page.h * 0.18) : Math.min(84, page.h * 0.095)) }]}>
             {calm
               ? <Text accessibilityRole="header" style={[text(22, berryFonts.titre), styles.date]}>{direLeJour(jour)}</Text>
               : <Bulle titre="Journal" texte={direLeJour(jour)} />}
@@ -44,13 +44,13 @@ export function JournalScreen() {
               <Image source={CARNET} accessible={false} resizeMode="contain" style={styles.plein} />
               {!calm && <Image source={CRAYON} accessible={false} resizeMode="contain" style={[styles.crayon, { width: h * 0.22, height: h * 0.72, right: -h * 0.15 }]} />}
             </Pressable>
-            <View style={styles.espace} />
-            <BoutonPrincipal label={ecrit ? 'Continuer' : 'Écrire'} onPress={() => ouvrir()} style={styles.ecrire} />
-            {avant && <View style={!calm && styles.pastille}><LienDiscret label="Relire" onPress={() => ouvrir(avant)} /></View>}
+            <View style={styles.sous} />
             <View style={styles.pages}>
               {pageCycle && <BoutonDessin petit label="Cycle" dessin={CALENDRIER} onPress={() => nav.navigate('CycleTracking')} style={styles.suivi} />}
               {pageGenre && <BoutonDessin petit label="Parcours" dessin={PAPILLON} onPress={() => nav.navigate('GenderJourney')} style={styles.suivi} />}
             </View>
+            <BoutonPrincipal label={ecrit ? 'Continuer' : 'Écrire'} onPress={() => ouvrir()} style={styles.ecrire} />
+            {avant && <View style={!calm && styles.pastille}><LienDiscret label="Relire" onPress={() => ouvrir(avant)} /></View>}
           </ScrollView>
         </>
       )}
@@ -61,9 +61,10 @@ export function JournalScreen() {
 
 const styles = StyleSheet.create({
   page: { flex: 1, overflow: 'hidden' },
-  contenu: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 12, paddingBottom: 34 },
+  contenu: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 12, paddingBottom: 18 },
   date: { textAlign: 'center', color: c.titre },
-  espace: { flexGrow: 1, minHeight: 10, maxHeight: 60 },
+  espace: { flexGrow: 1, minHeight: 10 },
+  sous: { height: 12 },
   plein: { width: '100%', height: '100%' },
   crayon: { position: 'absolute', bottom: 0, transform: [{ rotate: '24deg' }], pointerEvents: 'none' },
   appui: { opacity: 0.85 },

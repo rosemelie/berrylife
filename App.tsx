@@ -166,6 +166,7 @@ function AppContent() {
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_400Regular: require('./assets/fonts/Fredoka_400Regular.ttf'),
+    Fredoka_600SemiBold: require('./assets/fonts/Fredoka_600SemiBold.ttf'),
     Quicksand_400Regular: require('./assets/fonts/Quicksand_400Regular.ttf'),
     Quicksand_500Medium: require('./assets/fonts/Quicksand_500Medium.ttf'),
     Quicksand_700Bold: require('./assets/fonts/Quicksand_700Bold.ttf'),
