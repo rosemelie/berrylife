@@ -11,7 +11,7 @@ import { BoutonPrincipal, BoutonSecondaire } from '../boutons';
 import { clavierWeb } from '../entree/ObjetAGlisser';
 import { Page } from './DecorPiqueNique';
 import { ALIMENTS, DECORS } from './dessins';
-import { Place, Plateau, proche } from './rangement';
+import { deposer, Place, Plateau } from './rangement';
 import { MOT_AIDE, Question, Ressenti } from './ressentis';
 import { GestesPrise, usePrise } from './usePrise';
 
@@ -55,6 +55,9 @@ export function Bento(p: Props) {
   const [ombre, setOmbre] = useState<Place | null>(null);
   const [montre, setMontre] = useState<string | null>(null);
   const [content, setContent] = useState(false);
+  const [liste, setListe] = useState({ place: 0, mots: 0 });
+  // Si tout tient à l'écran, rien ne défile : on peut prendre un mot tout de suite, sans attendre.
+  const defile = liste.mots > liste.place + 1;
 
   // Le bento prend la place que laissent quatre rangées de mots.
   const largeur = Math.min(page.l, 620);
@@ -102,8 +105,7 @@ export function Bento(p: Props) {
       prise.dehors = x < plaque.x - 6 || x > plaque.x + plaque.l + 6 || y < plaque.y - 10 || y > plaque.y + plaque.h + 14;
       const cx = ((x - plaque.x) / e - CASE.x) / CASE.l;
       const cy = ((y - plaque.y) / e - CASE.y) / CASE.h;
-      const vers = (t: number) => proche(plateau, prise.id, { x: cx - t / 2, y: cy - t / 2, t });
-      prise.cible = prise.dehors ? null : vers(prise.t) ?? (prise.t > 1 ? vers(1) : null);
+      prise.cible = prise.dehors ? null : deposer(plateau, prise.id, { x: cx - prise.t / 2, y: cy - prise.t / 2, t: prise.t })?.[prise.id] ?? null;
       const n = prise.cible;
       setOmbre(o => (o && n && o.x === n.x && o.y === n.y && o.t === n.t ? o : n));
     },
@@ -152,11 +154,15 @@ export function Bento(p: Props) {
         </View>
       </Pressable>
 
-      <ScrollView scrollEnabled={!enMain} showsVerticalScrollIndicator={false} style={styles.liste} contentContainerStyle={[styles.mots, { width: largeur }]}>
+      <ScrollView
+        scrollEnabled={!enMain && defile}
+        onLayout={({ nativeEvent: { layout } }) => setListe(l => ({ ...l, place: layout.height }))}
+        onContentSizeChange={(_, h) => setListe(l => ({ ...l, mots: h }))}
+        showsVerticalScrollIndicator={false} style={styles.liste} contentContainerStyle={[styles.mots, { width: largeur }]}>
         {question.mots.map(mot => (
           <Mot
             key={mot.id} mot={mot} choisi={choisis.includes(mot.id)} toucher={() => { setMontre(null); toucher(mot.id); }} gestes={gestes}
-            largeur={largeur / colonnes} hauteur={rangee} taille={14}
+            largeur={largeur / colonnes} hauteur={rangee} taille={14} defile={defile}
           />
         ))}
       </ScrollView>
@@ -234,13 +240,15 @@ function Aliment({ id, nom, cadre, gestes, onAppui, montre, cache, immobile }: A
   );
 }
 
-interface MotProps { mot: Ressenti; choisi: boolean; toucher: () => void; gestes: GestesPrise; largeur: number; hauteur: number; taille: number }
+interface MotProps { mot: Ressenti; choisi: boolean; toucher: () => void; gestes: GestesPrise; largeur: number; hauteur: number; taille: number; defile: boolean }
 
 /** Un ressenti à choisir : son aliment sur une petite assiette, et le mot dessous. */
-function Mot({ mot: { id, mot }, choisi, toucher, gestes, largeur, hauteur, taille }: MotProps) {
+function Mot({ mot: { id, mot }, choisi, toucher, gestes, largeur, hauteur, taille, defile }: MotProps) {
   const { text } = useBerryStyle();
-  const { panHandlers, vientDeGlisser } = usePrise(id, gestes, toucher, 230, id === MOT_AIDE);
-  const clic = useMemo(() => (Platform.OS === 'web' ? { onClick: () => { if (!vientDeGlisser.current) dernier.current(); } } : {}), [vientDeGlisser]);
+  const { panHandlers, vientDeGlisser } = usePrise(id, gestes, toucher, defile ? 230 : 0, id === MOT_AIDE);
+  // L'aliment lui-même se prend toujours tout de suite. Le mot et les bords laissent défiler la liste.
+  const aliment = usePrise(id, gestes, toucher, 0, id === MOT_AIDE);
+  const clic = useMemo(() => (Platform.OS === 'web' && defile ? { onClick: () => { if (!vientDeGlisser.current) dernier.current(); } } : {}), [vientDeGlisser, defile]);
   const dernier = useRef(toucher);
   dernier.current = toucher;
   // Un mot ne se coupe jamais en deux : le plus long décide de la taille.
@@ -252,10 +260,12 @@ function Mot({ mot: { id, mot }, choisi, toucher, gestes, largeur, hauteur, tail
       {...panHandlers} {...clavierWeb(toucher)} {...clic}
       accessible accessibilityRole="checkbox" accessibilityLabel={mot} accessibilityState={{ checked: choisi }} aria-checked={choisi}
       onAccessibilityTap={toucher}
-      style={[styles.choix, { width: largeur, minHeight: hauteur }, SANS_SELECTION]}
+      style={[styles.choix, { width: largeur, minHeight: hauteur }, defile ? SANS_SELECTION : SANS_DEFILER]}
     >
       <View style={[styles.assiette, { top: hauteur * 0.25 }, choisi && styles.assietteChoisie]} />
-      <Image source={ALIMENTS[id]} style={{ width: hauteur * 0.56, height: hauteur * 0.5 }} resizeMode="contain" accessible={false} />
+      <View {...aliment.panHandlers} {...GARDER_LE_CLIC} style={[styles.prise, { height: hauteur * 0.5 }, SANS_DEFILER]}>
+        <Image source={ALIMENTS[id]} style={{ width: hauteur * 0.56, height: hauteur * 0.5 }} resizeMode="contain" accessible={false} />
+      </View>
       <View style={[styles.nom, choisi && styles.nomChoisi]}>
         <Text style={[police, serre, styles.centre, choisi && { color: c.titre }]}>{mot.replace(/·/g, '\u2060·\u2060')}</Text>
       </View>
@@ -288,6 +298,7 @@ const styles = StyleSheet.create({
   liste: { flex: 1, width: '100%' },
   mots: { alignSelf: 'center', flexDirection: 'row', flexWrap: 'wrap', paddingTop: 2, paddingBottom: 8 },
   choix: { alignItems: 'center', paddingHorizontal: 1, paddingBottom: 8 },
+  prise: { width: 64, alignItems: 'center' },
   assiette: { position: 'absolute', width: 60, height: 31, borderRadius: 30, backgroundColor: c.papier, borderWidth: 3, borderColor: '#FFD3E0' },
   assietteChoisie: { borderColor: '#D93A50' },
   nom: { maxWidth: '100%', minWidth: 60, borderRadius: 13, paddingHorizontal: 3, paddingTop: 1, paddingBottom: 3, backgroundColor: c.papier, borderWidth: 2, borderColor: c.papier, boxShadow: '0px 2px 0px #E9A9BE' },

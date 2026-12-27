@@ -11,7 +11,7 @@ import { Bento } from './Bento';
 import { Bocal } from './Bocal';
 import { MotsCalme } from './MotsCalme';
 import { NuitCalme, NuitNormale } from './Nuit';
-import { accorder, Plateau } from './rangement';
+import { accorder, deposer, Plateau } from './rangement';
 import { MOT_AIDE, QUESTIONS } from './ressentis';
 import { TexteAvant } from './TexteAvant';
 
@@ -73,7 +73,7 @@ export function PointDuMatin(p: Props) {
           <Bento
             page={page} haut={haut} bas={bas} question={questions[etape - 1]} derniere={etape === questions.length} choisis={choisis}
             plateau={plateau} nomDe={nomDe} toucher={toucher} compagnon={corps} compagnonContent={content}
-            placer={(id, place) => { setPlateau(avant => ({ ...avant, [id]: place })); if (!choisis.includes(id)) toucher(id); }}
+            placer={(id, place) => { setPlateau(avant => deposer(avant, id, place) ?? avant); if (!choisis.includes(id)) toucher(id); }}
             retour={retour} suite={() => setEtape(etape + 1)} finir={valider}
           />
         ))}
