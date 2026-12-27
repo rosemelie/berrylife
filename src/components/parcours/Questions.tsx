@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTaillePage } from '../../hooks/useTaillePage';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Choix, Coche, ListeFil, useGrandesLettres } from './Champs';
@@ -30,7 +31,7 @@ export function Niveaux({ titre, niveaux, valeur, onChange }: { titre: string; n
           >
             {calm
               ? <Prise cle={`point${i}`} style={[styles.rond, { width: RONDS[i], height: RONDS[i], borderRadius: RONDS[i] / 2 }, choisi && styles.plein]} />
-              : <Image source={VERRES[i][choisi ? 1 : 0]} accessible={false} resizeMode="contain" style={styles.dessin} />}
+              : <ImageFixe sources={VERRES[i]} montre={choisi ? 1 : 0} style={styles.dessin} />}
           </Pressable>
         );
       })}

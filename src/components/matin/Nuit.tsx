@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { SleepAnswer } from '../../data/chips';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -93,7 +94,7 @@ export function NuitCalme({ page, haut, nuit, choisir, suite, passer }: Props) {
   return (
     <View style={styles.plein}>
       <ScrollView style={styles.plein} contentContainerStyle={[styles.contenu, styles.colonne, { paddingTop: haut + 62, paddingBottom: 8 }]}>
-        <Image source={LUNES[nuit ?? 'correct']} style={[styles.lune, { width: grande, height: grande }]} accessible={false} />
+        <ImageFixe sources={NUITS.map(n => LUNES[n.id])} montre={NUITS.findIndex(n => n.id === (nuit ?? 'correct'))} resizeMode="cover" style={[styles.lune, { width: grande, height: grande }]} />
         <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>Ta nuit était…</Text>
         <Text accessibilityLiveRegion="polite" style={[text(22, berryFonts.bouton), styles.reponse]}>{nom(nuit) ?? 'Touche une lune.'}</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Ta nuit" style={styles.lunes}>

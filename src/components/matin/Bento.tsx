@@ -3,6 +3,7 @@ import {
   Animated, Easing, Image, ImageSourcePropType, Platform, Pressable, ScrollView, StyleSheet, Text, View, ViewStyle,
 } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
@@ -134,8 +135,8 @@ export function Bento(p: Props) {
       <Image source={DECORS.nappe} accessible={false} resizeMode="stretch" style={[styles.nappe, { width: largeurNappe, height: largeurNappe * NAPPE, left: (page.l - largeurNappe) / 2 }]} />
       <Pressable accessible={false} tabIndex={-1} onPress={() => setMontre(null)} style={{ height: haut + SCENE.h * f }}>
         {p.compagnon && (
-          <Image
-            source={content && p.compagnonContent ? p.compagnonContent : p.compagnon} accessible={false} resizeMode="contain"
+          <ImageFixe
+            sources={p.compagnonContent ? [p.compagnon, p.compagnonContent] : [p.compagnon]} montre={content && p.compagnonContent ? 1 : 0}
             style={[styles.compagnon, { width: 170 * f, height: 195 * f, top: haut + 6 * f, left: page.l / 2 - 85 * f }]}
           />
         )}

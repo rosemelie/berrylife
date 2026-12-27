@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Confort } from '../../data/questionnaire';
 import { CONFORTS } from '../../data/questionnaire';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Ajuste } from './Ajuste';
@@ -99,7 +100,7 @@ export function CadreConfort({ textes, actif, changer }: Omit<Props, 'groupes'>)
                   key={cle} accessibilityRole="switch" accessibilityLabel={`${textes[cle][0]}. ${textes[cle][1]}`} accessibilityState={{ checked: mis }} aria-checked={mis}
                   onPress={() => changer(cle)} style={({ pressed }) => [styles.case, pressed && styles.appui]}
                 >
-                  <Image source={CASES[mis ? cle : 'gris']} accessible={false} resizeMode="stretch" style={styles.plein} />
+                  <ImageFixe sources={[CASES.gris, CASES[cle]]} montre={mis ? 1 : 0} resizeMode="stretch" style={styles.plein} />
                   <Image source={DESSINS_CONFORT[cle]} accessible={false} resizeMode="contain" style={[{ width: l * 0.21, height: l * 0.21 }, !mis && styles.eteint]} />
                   <Text style={[styles.motCase, { fontSize: police, lineHeight: police * 1.2 }]}>{textes[cle][0]}</Text>
                   {mis && <Coche taille={30} couleur={VERT} style={styles.coin} />}

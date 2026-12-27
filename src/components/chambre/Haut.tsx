@@ -17,6 +17,9 @@ const ROND = require('../../../assets/chambre/des.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
 const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
 
+/** Le dessin fait 560 sur 1084. On en montre `h` de haut, en laissant `bas` sous l'écran. */
+const MUR_VU = { l: 560, h: 745, bas: 40 };
+
 interface Props {
   page: Taille;
   /** Agrandissement de la maquette, dessinée sur 390 de large. */
@@ -66,8 +69,9 @@ export function Haut({ page, k, parler, descendre }: Props) {
     Animated.timing(bond, { toValue: 1, duration: 330, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   };
 
-  // Le mur et le sol couvrent toute la page ; le sol reste sous les pieds.
-  const kMur = Math.max(page.l / 390, page.h / 1084);
+  // On recule assez pour voir la fenêtre entière. Le lit part du bord gauche : si l'écran est large, c'est le mur de droite qui s'allonge.
+  const kMur = Math.max(page.h / MUR_VU.h, page.l / MUR_VU.l);
+  const gaucheMur = Math.min(0, (page.l - 390 * kMur) / 2);
   const kColline = Math.max(k, page.l / 1200);
   const prenom = userName.trim();
   const milieu = page.l / 2;
@@ -77,7 +81,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
     <View accessibilityLabel={`La chambre de ${nom}`} style={[styles.haut, { height: page.h, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
       {calm
         ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
-        : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 390 * kMur, height: 1084 * kMur, left: milieu - 195 * kMur, bottom: 0 }]} />}
+        : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: -MUR_VU.bas * kMur }]} />}
 
       {corps && (
         <>

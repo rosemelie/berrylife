@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, ImageSourcePropType, PanResponder, Pressable, StyleSheet, Text, TextInput, TextInputProps, TextStyle, View, ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
@@ -133,7 +134,7 @@ export function ChoixLibre({ options, valeur, onChange, titre, ecrire, tonMot, f
                 key={o.id} accessibilityRole="radio" accessibilityLabel={o.label} accessibilityState={{ checked: choisi(o.id) }} aria-checked={choisi(o.id)} onPress={() => toucher(o.id)}
                 style={({ pressed }) => [styles.etiquette, { transform: [{ rotate: i ? '-3deg' : '3deg' }] }, pressed && styles.appui]}
               >
-                <Image source={choisi(o.id) ? ETIQUETTES.choisie : ETIQUETTES.libre} accessible={false} resizeMode="stretch" style={styles.plein} />
+                <ImageFixe sources={ETIQUETTES} montre={choisi(o.id) ? 1 : 0} resizeMode="stretch" style={styles.plein} />
                 <View style={[styles.pince, styles.pinceG]} /><View style={[styles.pince, styles.pinceD]} />
                 <Text style={[text(17.5, berryFonts.bouton), styles.centre, { color: choisi(o.id) ? c.blanc : o.id ? c.texte : c.titre }]}>{o.label}</Text>
               </Pressable>
@@ -211,7 +212,8 @@ export function ChoixLecture({ phrase, verre, normale, adaptee }: { phrase: stri
   );
 }
 
-const ETIQUETTES = { libre: require('../../../assets/pages/etiquette.webp'), choisie: require('../../../assets/pages/etiquette-choisie.webp') };
+/** Libre, puis choisie. */
+const ETIQUETTES = [require('../../../assets/pages/etiquette.webp'), require('../../../assets/pages/etiquette-choisie.webp')];
 const ASTRES: Record<string, ImageSourcePropType> = {
   oui: require('../../../assets/pages/stick-soleil.webp'),
   non: require('../../../assets/pages/stick-lune.webp'),

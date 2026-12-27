@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { FondImage, Taille } from '../boutons/FondImage';
@@ -11,6 +12,8 @@ export interface MonstreDuJour { espece: typeof MONSTRES[number]; humeur: string
 /** Il fond à mesure que les quêtes se finissent. */
 export const etatDe = (vie: number): Etat =>
   (vie >= 1 ? 'enrage' : vie >= 0.5 ? 'coule' : vie >= 0.25 ? 'mou' : vie > 0 ? 'flaque' : 'doux');
+
+const ETATS: Etat[] = ['enrage', 'coule', 'mou', 'flaque', 'doux'];
 
 const SCENE = [{ l: 361, h: 220, source: DESSINS.scene }];
 
@@ -25,7 +28,7 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
       style={styles.scene} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
     >
       <FondImage visuels={SCENE} taille={taille} />
-      <Image source={imageNette(espece.dessins[etatDe(vie)])} style={styles.legume} accessible={false} />
+      <ImageFixe sources={ETATS.map(e => imageNette(espece.dessins[e]))} montre={ETATS.indexOf(etatDe(vie))} resizeMode="cover" style={styles.legume} />
       <Text style={[text(19, berryFonts.titre), styles.nom]}>{nom}</Text>
       <View style={styles.barre}>
         <Text style={[text(14, berryFonts.bouton), styles.vie]}>VIE</Text>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from '../boutons/BoutonImage';
@@ -13,8 +14,14 @@ import { useGlisser } from './useGlisser';
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
 const VIDE: Record<Onglet, string> = {
   faire: 'Rien à faire ici.',
-  coince: 'Maintiens une quête, puis pose-la sur « Ça coince ».',
+  coince: 'Maintiens une quête, puis glisse-la sur «\u00a0Ça\u00a0coince\u00a0».',
   finies: 'Ce que tu finis viendra ici.',
+};
+
+/** Comment ranger une quête ailleurs. */
+const AIDE: Partial<Record<Onglet, string>> = {
+  faire: 'Maintiens une quête, puis glisse-la sur «\u00a0Ça\u00a0coince\u00a0» ou «\u00a0Finies\u00a0».',
+  coince: 'Maintiens une quête, puis glisse-la sur «\u00a0À\u00a0faire\u00a0» ou «\u00a0Finies\u00a0».',
 };
 
 interface Props {
@@ -56,6 +63,13 @@ export function Carnet({ listes, onglet, onOnglet, variation, glissement, depose
         })}
       </View>
       <View style={[styles.page, calm && styles.pageCalme]}>
+        {/* Sans cette phrase, rien ne dit qu'une quête se déplace. */}
+        {!!AIDE[onglet] && !!listes[onglet].length && (
+          <View style={styles.aide}>
+            <Svg style={styles.fixe} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={calm ? lavande.lien : c.titre} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 20V5M6 11l6-6l6 6" /></Svg>
+            <Text style={[text(15, berryFonts.bouton), styles.motAide, { color: calm ? lavande.doux : c.secondaire }]}>{AIDE[onglet]}</Text>
+          </View>
+        )}
         {listes[onglet].map(q => (
           <LigneQuete
             key={q.id} nom={q.label} type={q.type} variation={variation(q)}
@@ -87,6 +101,9 @@ const styles = StyleSheet.create({
   centre: { textAlign: 'center' },
   page: { marginTop: -3, borderRadius: 20, padding: 12, gap: 3, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
   pageCalme: { boxShadow: `0px 5px 0px ${lavande.ombre}` },
+  aide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6, paddingBottom: 6 },
+  fixe: { flexShrink: 0 },
+  motAide: { flexShrink: 1 },
   vide: { textAlign: 'center', paddingVertical: 16, paddingHorizontal: 12, color: c.secondaire },
   videCalme: { color: lavande.doux },
 });
