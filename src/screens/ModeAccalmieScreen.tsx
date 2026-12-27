@@ -70,7 +70,7 @@ export function ModeAccalmieScreen() {
           <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7}>
             <Ionicons name="arrow-back" size={20} color={th.textMain} />
           </TouchableOpacity>
-          <Text style={[s.title, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(18) }]}>🌗 Mode Accalmie</Text>
+          <Text style={[s.title, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(18) }]}>Hauts et bas</Text>
         </View>
 
         <View style={[s.introCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>

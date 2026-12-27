@@ -1,586 +1,338 @@
-import React, { useState } from 'react';
-import { View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Alert, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { MoinsPlus } from '../components/boutons';
-import { useStore } from '../store/useStore';
-import { colors, spacing, fonts } from '../theme';
+import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoutonRond, BoutonSecondaire, LienDiscret, MoinsPlus, ReponseSecondaire } from '../components/boutons';
+import { FenetreLangue } from '../components/entree';
+import { FenetreAide } from '../components/entree/FenetreAide';
+import { Ligne } from '../components/entree/FenetreReglages';
+import { FenetreCgu } from '../components/parcours/Accord';
+import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
+import { Bande, DESSINS_CONFORT } from '../components/parcours/Confort';
+import { LAINE, LigneDeFil } from '../components/parcours/Fil';
 import { COMPANIONS } from '../data/companions';
+import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
+import type { Confort } from '../data/questionnaire';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { CompanionKey, useStore } from '../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
-// Confirmation zone danger, cross-plateforme — Alert.alert() de react-native-web est un
-// no-op silencieux sur navigateur (aucun effet, aucune erreur), donc inutilisable seul ;
-// window.confirm() n'existe pas côté natif (iOS/Android). On bascule selon la plateforme.
-function confirmDanger(title: string, message: string, confirmLabel: string, onConfirm: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message ? `${title}\n\n${message}` : title)) onConfirm();
-  } else {
-    Alert.alert(title, message, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: confirmLabel, style: 'destructive', onPress: onConfirm },
-    ]);
-  }
+const NAPPE = require('../../assets/dessins/pn-nappe.webp');
+const TAILLES = ['S', 'M', 'L', 'XL'] as const;
+const BOCAUX = [{ label: 'Petit', max: 10 }, { label: 'Moyen', max: 20 }, { label: 'Grand', max: 25 }];
+const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'];
+const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
+
+type Page = 'affichage' | 'lecture' | 'rappels' | 'quotidien' | 'compagnon' | 'compte';
+const PAGES: { cle: Page; titre: string; aide: string; bande: Confort; dessin: keyof typeof DESSINS_CONFORT }[] = [
+  { cle: 'affichage', titre: 'Affichage', aide: 'le calme, les animations, la langue', bande: 'lune', dessin: 'lune' },
+  { cle: 'lecture', titre: 'Lecture et confort', aide: 'le texte, la police, les vibrations', bande: 'livre', dessin: 'livre' },
+  { cle: 'rappels', titre: 'Rappels', aide: 'le matin, le soir, ou jamais', bande: 'cloche', dessin: 'cloche' },
+  { cle: 'quotidien', titre: 'Mon quotidien', aide: 'l’énergie, le suivi, les sujets sensibles', bande: 'coeurs', dessin: 'coeurs' },
+  { cle: 'compagnon', titre: 'Mon compagnon', aide: '', bande: 'escargot', dessin: 'coeurs' },
+  { cle: 'compte', titre: 'Compte et données', aide: 'ton profil, ta vie privée', bande: 'tel', dessin: 'cadenas' },
+];
+
+/** Alert ne fait rien dans un navigateur, et window.confirm n'existe pas sur téléphone. */
+function confirmer(titre: string, message: string, oui: string, faire: () => void) {
+  if (Platform.OS === 'web') { if (window.confirm(message ? `${titre}\n\n${message}` : titre)) faire(); return; }
+  Alert.alert(titre, message, [{ text: 'Annuler', style: 'cancel' }, { text: oui, style: 'destructive', onPress: faire }]);
 }
 
-// ── Composants ────────────────────────────────────────────────────────────────
-function Toggle({ value, onToggle }: { value: boolean; onToggle: () => void }) {
+/** Toutes les données de l'application, dans un fichier lisible. Sur téléphone, on choisit où l'envoyer. */
+async function exporter() {
+  const donnees = JSON.stringify(Object.fromEntries(Object.entries(useStore.getState()).filter(([, v]) => typeof v !== 'function')), null, 2);
+  if (Platform.OS !== 'web') { await Share.share({ message: donnees }).catch(() => {}); return; }
+  const adresse = URL.createObjectURL(new Blob([donnees], { type: 'application/json' }));
+  const lien = document.createElement('a');
+  lien.href = adresse;
+  lien.download = 'berry-life-mes-donnees.json';
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(adresse), 1000);
+}
+
+function Carte({ titre, children }: { titre?: string; children: React.ReactNode }) {
+  const { calm, text } = useBerryStyle();
   return (
-    <TouchableOpacity onPress={onToggle} style={[s.tog, value && s.togOn]} activeOpacity={0.8}>
-      <View style={[s.togThumb, value && s.togThumbOn]} />
-    </TouchableOpacity>
+    <View style={[styles.carte, calm && styles.carteCalme]}>
+      {!!titre && <Text accessibilityRole="header" style={[text(20, berryFonts.titre), styles.titreCarte]}>{titre}</Text>}
+      {children}
+    </View>
   );
 }
 
-const TEXT_SIZES = ['S', 'M', 'L', 'XL'] as const;
-const COMP_ORDER = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'] as const;
-const JAR_SIZES = [
-  { key: 'petite',   label: 'Petite',   max: 10, emoji: '🫙' },
-  { key: 'classique', label: 'Classique', max: 20, emoji: '🍯' },
-  { key: 'large',    label: 'Large',    max: 25, emoji: '🏺' },
-] as const;
+function Note({ children }: { children: string }) {
+  const { text } = useBerryStyle();
+  return <Text style={[text(15, berryFonts.bouton), styles.note]}>{children}</Text>;
+}
 
-// Menu de catégories — repris de la maquette d'origine (settings.html, "PAGES — un seul
-// menu visible à la fois") jamais branché sur l'écran réel, qui était resté un seul long
-// scroll. Chaque tuile ouvre sa page ; le bouton retour du header revient au menu, puis
-// quitte l'écran Paramètres.
-type CategoryKey = 'affichage' | 'accessibilite' | 'notifications' | 'personnalise' | 'compagnonne' | 'compte';
-const CATEGORIES: { key: CategoryKey; iconName: keyof typeof Ionicons.glyphMap; iconColor: string; title: string; desc: string; iconBgLight: string; iconBgDark: string }[] = [
-  { key: 'affichage',     iconName: 'eye-outline',            iconColor: '#A72A8E', title: 'Affichage',        desc: "Adapte le thème et le confort visuel de l'app",              iconBgLight: '#FDE1F9', iconBgDark: '#2D1D58' },
-  { key: 'accessibilite', iconName: 'accessibility-outline',  iconColor: '#5ab830', title: 'Accessibilité',     desc: 'Rend la lecture et les interactions plus confortables',       iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
-  { key: 'notifications', iconName: 'notifications-outline',  iconColor: '#F5AE0A', title: 'Notifications',     desc: "Choisis quand l'app te sollicite dans la journée",           iconBgLight: '#FEF7E7', iconBgDark: '#1B1236' },
-  { key: 'personnalise',  iconName: 'options-outline',        iconColor: '#6240BF', title: 'Personnalisé',      desc: 'Adapte Berry Life à ton quotidien et à ce que tu vis',        iconBgLight: '#EDE7FB', iconBgDark: '#1B1236' },
-  { key: 'compagnonne',   iconName: 'heart-outline',          iconColor: '#DE7CCB', title: 'Ma compagnonne',     desc: "Choisis qui t'accompagne et comment elle te parle",          iconBgLight: '#FDE1F9', iconBgDark: '#1B1236' },
-  { key: 'compte',        iconName: 'person-outline',         iconColor: '#3D6B1F', title: 'Compte & données',   desc: 'Gère tes données, ton compte et sa suppression',             iconBgLight: '#F1F9EC', iconBgDark: '#1B1236' },
-];
+/** Un réglage avec son nom, et de quoi le changer en dessous. */
+function Bloc({ titre, aide, children }: { titre: string; aide?: string; children: React.ReactNode }) {
+  const { text } = useBerryStyle();
+  return (
+    <View style={styles.bloc}>
+      <Text style={[text(17, berryFonts.bouton), styles.encre, styles.centre]}>{titre}</Text>
+      {!!aide && <Note>{aide}</Note>}
+      {children}
+    </View>
+  );
+}
+
+/** Une ligne qui ouvre une autre page. */
+function Ouvrir({ label, aide, onPress }: { label: string; aide?: string; onPress: () => void }) {
+  const { text } = useBerryStyle();
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={aide ? `${label}. ${aide}` : label} onPress={onPress} style={({ pressed }) => [styles.ouvrir, pressed && styles.appui]}>
+      <View style={styles.textes}>
+        <Text style={[text(17, berryFonts.bouton), styles.encre]}>{label}</Text>
+        {!!aide && <Text style={[text(14, berryFonts.bouton), styles.aide]}>{aide}</Text>}
+      </View>
+      <Text style={[text(24, berryFonts.titre), styles.chevron]}>›</Text>
+    </Pressable>
+  );
+}
 
 export function SettingsScreen() {
   const store = useStore();
+  const { calm, text } = useBerryStyle();
+  const grandes = useGrandesLettres();
   const nav = useNavigation<any>();
-  const [toast, setToast] = useState('');
-  const [compOpen, setCompOpen] = useState(false);
-  const [avoidInput, setAvoidInput] = useState('');
-  const [activeCategory, setActiveCategory] = useState<CategoryKey | null>(null);
-  const activeCategoryMeta = CATEGORIES.find(c => c.key === activeCategory);
+  const insets = useSafeAreaInsets();
+  const [page, setPage] = useState<Page | null>(null);
+  const [fenetre, setFenetre] = useState<'aide' | 'langue' | 'cgu' | null>(null);
+  const [nom, setNom] = useState(store.userName);
+  const [mot, setMot] = useState('');
+  const rouleau = useRef<ScrollView>(null);
+  useEffect(() => { rouleau.current?.scrollTo({ y: 0, animated: false }); }, [page]);
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    setTimeout(() => setToast(''), 2500);
-  };
+  const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
+  const avec = (faire: () => void) => () => { vibrer(); faire(); };
+  const interrupteur = (cle: Parameters<typeof store.toggle>[0], label: string, aide?: string) =>
+    <Ligne label={label} aide={aide} actif={!!(store as any)[cle]} onChange={avec(() => store.toggle(cle))} />;
+  const heure = `${String(store.bonbonResetHour).padStart(2, '0')}:00`;
+  const unite = store.bonbonVocabulary === 'etoiles' ? 'étoiles' : 'bonbons';
+  const compagnon = DESSINS_COMPAGNONS[store.companion];
+  const ajouterMot = () => { if (mot.trim()) { vibrer(); store.addAvoidWord(mot); setMot(''); } };
+  const garderNom = () => { if (nom.trim()) store.setUserName(nom.trim()); else setNom(store.userName); };
 
-  const buzz = () => {
-    if (store.hapticFeedback && Platform.OS !== 'web') {
-      Haptics.selectionAsync();
-    }
-  };
+  const menu = PAGES.map(p => ({ ...p, aide: p.cle === 'compagnon' ? `${compagnon.nom} est avec toi` : p.aide, dessin: p.cle === 'compagnon' && compagnon.corps ? compagnon.corps : DESSINS_CONFORT[p.dessin] }));
 
-  const withBuzz = (fn: () => void) => () => { buzz(); fn(); };
-
-  const selectJarSize = (max: number) => withBuzz(() => {
-    store.setBonbonsReference(max);
-  })();
-  const changeTextSize = (i: number) => withBuzz(() => store.setTextSize(TEXT_SIZES[i]))();
-  const customBons = (max: number) => withBuzz(() => store.setBonbonsReference(max))();
-  const changeResetHour = (heure: number) => withBuzz(() => store.setBonbonResetHour(heure))();
-
-  // Applique les préférences visuelles à l'écran
-  const dark = store.darkMode || store.overstimulatedMode;
-  const bg = dark ? '#1B1236' : '#FEEEFC';
-  const cardBg = dark ? '#1B1236' : '#FEEEFC';
-  const cardBorder = dark ? '#2D1D58' : '#F9B0F0';
-  const textColor = dark ? '#FEEEFC' : colors.chocolateKisses;
-  // Le rouge et le violet des modèles ne se lisent pas sur le fond sombre de cet écran.
-  const couleurNombre = dark ? textColor : undefined;
-  const subColor = dark ? '#DE7CCB' : '#A72A8E';
-
-  const fontFamily = store.dyslexiaFont ? 'OpenDyslexic' : fonts.body;
-  const headingFont = store.dyslexiaFont ? 'Lexend_400Regular' : fonts.heading;
-  const letterSpacing = store.letterSpacing ? 0.5 : 0;
-  const sizeScale: Record<string, number> = { S: 0.85, M: 1, L: 1.15, XL: 1.3 };
-  const scale = sizeScale[store.textSize] ?? 1;
-  const fs = (base: number) => Math.round(base * scale);
-
-  // Rangée générique — applique systématiquement police + espacement des lettres
-  function SRow({ icon, bg: iconBg, title, desc, right, onPress }: {
-    icon: string | React.ReactNode; bg: string; title: string; desc?: string; right: React.ReactNode; onPress?: () => void;
-  }) {
-    const Wrapper = onPress ? TouchableOpacity : View;
-    return (
-      <Wrapper style={s.srow} onPress={onPress} activeOpacity={0.8}>
-        <View style={s.sleft}>
-          <View style={[s.sicon, { backgroundColor: iconBg }]}>
-            {typeof icon === 'string' ? <Text style={{ fontSize: 17 }}>{icon}</Text> : icon}
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing }]}>{title}</Text>
-            {desc && <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing }]}>{desc}</Text>}
-          </View>
-        </View>
-        {right}
-      </Wrapper>
-    );
-  }
-
-  return (
-    <SafeAreaView style={[s.root, { backgroundColor: bg }]} edges={['top']}>
-      <ScrollView showsVerticalScrollIndicator={false}>
-
-        {/* Header — le retour revient au menu de catégories tant qu'on est dans une
-            page, puis quitte l'écran Paramètres une fois sur le menu lui-même. */}
-        <View style={[s.header, { backgroundColor: dark ? '#1B1236' : '#FCDAF8', borderBottomColor: cardBorder }]}>
-          <TouchableOpacity
-            onPress={() => activeCategory ? setActiveCategory(null) : nav.goBack()}
-            style={s.backBtn}
-            activeOpacity={0.7}
-          >
-            <Text style={{ fontSize: 20, color: textColor }}>←</Text>
-          </TouchableOpacity>
-          <View>
-            <Text style={[s.headerTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(20), letterSpacing }]}>
-              {activeCategoryMeta ? activeCategoryMeta.title : 'Paramètres'}
-            </Text>
-            <Text style={[s.headerSub, { color: subColor, fontFamily: store.dyslexiaFont ? fontFamily : 'HachiMaruPop_400Regular', fontSize: fs(12), letterSpacing }]}>
-              {activeCategoryMeta ? activeCategoryMeta.desc : 'Personnalise ton expérience'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={s.content}>
-
-          {/* ── MENU DE CATÉGORIES ── */}
-          {!activeCategory && (
-            <>
-              <Text style={[s.menuHint, { color: subColor, fontFamily: fontFamily, letterSpacing }]}>Tape une catégorie pour voir ses réglages.</Text>
-              <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-                {CATEGORIES.map((cat, i) => (
-                  <React.Fragment key={cat.key}>
-                    <SRow
-                      icon={<Ionicons name={cat.iconName} size={19} color={cat.iconColor} />}
-                      bg={dark ? cat.iconBgDark : cat.iconBgLight}
-                      title={cat.title}
-                      desc={cat.desc}
-                      onPress={() => setActiveCategory(cat.key)}
-                      right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>}
-                    />
-                    {i < CATEGORIES.length - 1 && <View style={[s.divider, { backgroundColor: cardBorder }]} />}
-                  </React.Fragment>
-                ))}
-              </View>
-              <View style={{ alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl }}>
-                <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, letterSpacing }]}>Berry Life v1.0 · fait avec 💜</Text>
-              </View>
-            </>
-          )}
-
-          {/* ── AFFICHAGE ── */}
-          {activeCategory === 'affichage' && (
-          <>
-          {/* ── MODE OVERSTIMULÉ (card spéciale jaune comme la maquette) ── */}
-          <View style={[s.ovCard, store.overstimulatedMode && s.ovCardActive]}>
-            <View style={s.ovTop}>
-              <View style={{ flex: 1 }}>
-                <Text style={[s.ovTitle, { fontFamily: headingFont, fontSize: fs(15), letterSpacing }]}>Mode "Overstimuled" 🔕</Text>
-                <Text style={[s.ovDesc, { fontFamily: fontFamily, fontSize: fs(12), letterSpacing }]}>
-                  Active-le si tu ressens une crise de surcharge sensorielle.{'\n'}
-                  L'interface se débarrassera immédiatement des stimuli qui pourraient te déranger.
-                </Text>
-              </View>
-              <Toggle value={store.overstimulatedMode} onToggle={withBuzz(store.toggleOverstimulated)} />
+  const contenu: Record<Page, () => React.ReactNode> = {
+    affichage: () => (
+      <Carte>
+        <Ligne label="Overstimulated" aide="Moins de décor, moins de couleurs, moins de bruit." actif={store.overstimulatedMode} onChange={avec(store.toggleOverstimulated)} />
+        <Ligne label="Mode sombre" aide="Reposant pour les yeux. Les nouvelles pages restent claires pour l’instant." actif={store.darkMode} onChange={avec(store.toggleDarkMode)} />
+        {interrupteur('reduceAnimations', 'Sans animation', 'Les images bougent moins.')}
+        <Ouvrir label="Langue" aide={LANGUES[store.appLanguage] ?? LANGUES.fr} onPress={() => setFenetre('langue')} />
+      </Carte>
+    ),
+    lecture: () => (
+      <Carte>
+        <Bloc titre="Taille du texte">
+          <MoinsPlus nom="Taille du texte" valeur={TAILLES.indexOf(store.textSize)} min={0} max={TAILLES.length - 1} affichage={store.textSize} onChange={i => { vibrer(); store.setTextSize(TAILLES[i]); }} />
+        </Bloc>
+        <Ligne label="Police pour la dyslexie" aide="Aujourd’hui, je fais une chose à la fois." actif={store.dyslexiaFont} onChange={avec(store.toggleDyslexia)} />
+        {interrupteur('letterSpacing', 'Lettres plus espacées')}
+        {interrupteur('hapticFeedback', 'Petites vibrations', 'Quand tu touches l’écran.')}
+      </Carte>
+    ),
+    rappels: () => (
+      <Carte>
+        {interrupteur('notifMatin', 'Le matin', 'À 8 h, pour préparer ta journée.')}
+        {interrupteur('notifSoir', 'Le soir', 'À 21 h, pour faire le point.')}
+        <Note>Un rappel passé, ce n’est pas grave. On ne compte rien.</Note>
+      </Carte>
+    ),
+    quotidien: () => (
+      <>
+        <Carte titre="Mon énergie">
+          <Bloc titre="Je compte en…">
+            <View accessibilityRole="radiogroup" accessibilityLabel="Je compte en" style={styles.choix}>
+              <ReponseSecondaire compact label="Bonbons" selected={unite === 'bonbons'} onPress={avec(() => store.setBonbonVocabulary('bonbons'))} style={styles.unChoix} />
+              <ReponseSecondaire compact label="Étoiles" selected={unite === 'étoiles'} onPress={avec(() => store.setBonbonVocabulary('etoiles'))} style={styles.unChoix} />
             </View>
-            {store.overstimulatedMode && (
-              <View style={s.ovActive}>
-                <Text style={[s.ovActiveTxt, { fontFamily: fontFamily, fontSize: fs(11), letterSpacing }]}>✓ Mode actif — animations et décorations masquées</Text>
-              </View>
-            )}
-          </View>
-
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="🌙" bg={dark ? '#2D1D58' : '#FDE1F9'} title="Mode sombre"
-              desc="Interface assombrie, reposante pour les yeux"
-              right={<Toggle value={store.darkMode} onToggle={withBuzz(store.toggleDarkMode)} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🔤" bg={dark ? '#1B1236' : '#F1F9EC'} title="Taille du texte"
-              desc={`Actuelle : ${store.textSize}`}
-              right={null} />
-            <View style={s.moinsPlus}>
-              <MoinsPlus
-                nom="Taille du texte" valeur={TEXT_SIZES.indexOf(store.textSize)} min={0} max={TEXT_SIZES.length - 1}
-                affichage={store.textSize} onChange={changeTextSize} couleur={couleurNombre}
-              />
+          </Bloc>
+          <Bloc titre="Taille du bocal" aide={`${store.bonbonsReference} ${unite} pour une journée`}>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Taille du bocal" style={styles.choix}>
+              {BOCAUX.map(b => <ReponseSecondaire key={b.max} compact label={b.label} selected={store.bonbonsReference === b.max} onPress={avec(() => store.setBonbonsReference(b.max))} style={styles.unChoix} />)}
             </View>
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🎞️" bg={dark ? '#1B1236' : '#FEF7E7'} title="Réduire les animations"
-              desc="Pour les profils sensibles au mouvement"
-              right={<Toggle value={store.reduceAnimations} onToggle={withBuzz(() => store.toggle('reduceAnimations'))} />} />
-          </View>
-          </>
-          )}
-
-          {/* ── ACCESSIBILITÉ ── */}
-          {activeCategory === 'accessibilite' && (
-          <>
-          {/* Aperçu police */}
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 14, marginBottom: 8 }]}>
-            <Text style={[s.srowDesc, { marginBottom: 8, color: subColor, fontFamily: fontFamily, letterSpacing }]}>Aperçu de la police actuelle</Text>
-            <View style={[s.fontPreview, { backgroundColor: dark ? '#2D1D58' : '#FEEEFC', borderColor: cardBorder }]}>
-              <Text style={{
-                fontFamily: fontFamily,
-                fontSize: fs(15),
-                letterSpacing: store.letterSpacing ? 1.5 : 0,
-                color: textColor,
-                lineHeight: 24,
-              }}>
-                {store.dyslexiaFont
-                  ? 'OpenDyslexic activée — lecture facilitée ✨'
-                  : 'Berry Life aide les cerveaux différents ✨'}
-              </Text>
+            <MoinsPlus nom="Taille du bocal" valeur={store.bonbonsReference} min={1} onChange={v => { vibrer(); store.setBonbonsReference(v); }} />
+          </Bloc>
+          <Bloc titre="Le bocal se remplit à" aide="Chaque jour.">
+            <MoinsPlus nom="Heure où le bocal se remplit" valeur={store.bonbonResetHour} min={0} max={8} affichage={heure} onChange={v => { vibrer(); store.setBonbonResetHour(v); }} />
+          </Bloc>
+          {interrupteur('separateGaugesEnabled', 'Tête et corps séparés', 'Des jauges à part pour la tête, le corps et la douleur.')}
+          {interrupteur('morningQuiz', 'Le point du matin', 'Si tu le passes, on prend la moyenne de tes 7 derniers jours.')}
+          {interrupteur('alertAt75', 'Me dire de lever le pied', 'Quand j’ai utilisé 75 % de mon énergie.')}
+          {interrupteur('hideIfLow', 'Cacher le chiffre s’il est bas', 'Un mot doux le remplace, sous 25 %.')}
+        </Carte>
+        <Carte titre="Mon suivi">
+          {interrupteur('tracksPeriods', 'J’ai des menstruations', 'Pour adapter tes questions du matin.')}
+          {interrupteur('pageCycle', 'Mon cycle', 'Un calendrier dans ton Journal.')}
+          {interrupteur('pageGenre', 'Mon parcours de genre', 'Une page dans ton Journal.')}
+        </Carte>
+        <Carte titre="Sujets sensibles">
+          <Ouvrir label="Suivre mes hauts et mes bas" aide={store.accalmieModeActive ? 'Activé.' : 'Quand l’énergie ou l’humeur change beaucoup.'} onPress={() => nav.navigate('ModeAccalmie')} />
+          <Ouvrir label="Je jeûne" aide={store.jeuneModeActive ? 'Activé.' : 'Jeûne religieux : des quêtes adaptées.'} onPress={() => nav.navigate('ModeJeune')} />
+        </Carte>
+      </>
+    ),
+    compagnon: () => {
+      const libre = store.canChangeCompanion();
+      return (
+        <>
+          <Carte>
+            <View accessibilityRole="radiogroup" accessibilityLabel="Mon compagnon" style={styles.compagnons}>
+              {COMPAGNONS.map(cle => {
+                const { nom: sonNom, corps } = DESSINS_COMPAGNONS[cle];
+                const choisi = store.companion === cle;
+                const bloque = !libre && !choisi;
+                return (
+                  <Pressable
+                    key={cle} accessibilityRole="radio" accessibilityLabel={`${sonNom}. ${COMPANIONS[cle].perso}`} accessibilityState={{ checked: choisi, disabled: bloque }} aria-checked={choisi}
+                    disabled={bloque} onPress={avec(() => { if (!choisi) store.setCompanion(cle); })} style={({ pressed }) => [styles.compagnon, grandes && styles.compagnonLarge, choisi && styles.compagnonChoisi, (pressed || bloque) && styles.attenue]}
+                  >
+                    <View style={styles.portrait}>
+                      {corps ? <Image source={corps} accessible={false} resizeMode="contain" style={styles.plein} /> : <Text style={[text(13, berryFonts.bouton), styles.note]}>dessin à venir</Text>}
+                    </View>
+                    <Text style={[text(17, berryFonts.bouton), styles.centre, { color: choisi ? c.titre : c.texte }]}>{sonNom}</Text>
+                    <Text style={[text(13, berryFonts.bouton), styles.centre, { color: c.secondaire }]}>{COMPANIONS[cle].perso}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
-          </View>
-
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="📖" bg={dark ? '#2D1D58' : '#FEEEFC'} title="Police OpenDyslexic"
-              desc={store.dyslexiaFont ? 'OpenDyslexic + Lexend activés' : 'Quicksand + Fredoka (par défaut)'}
-              right={<Toggle value={store.dyslexiaFont} onToggle={withBuzz(store.toggleDyslexia)} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="↔️" bg={dark ? '#2D1D58' : '#F1F9EC'} title="Espacement des lettres"
-              desc="Aère le texte pour mieux le lire"
-              right={<Toggle value={store.letterSpacing} onToggle={withBuzz(() => store.toggle('letterSpacing'))} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🔊" bg={dark ? '#1B1236' : '#F1F9EC'} title="Retour haptique"
-              desc="Vibration légère lors des actions"
-              right={<Toggle value={store.hapticFeedback} onToggle={withBuzz(() => store.toggle('hapticFeedback'))} />} />
-          </View>
-          </>
-          )}
-
-          {/* ── NOTIFICATIONS ── */}
-          {activeCategory === 'notifications' && (
-          <>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="🌅" bg={dark ? '#1B1236' : '#FEF7E7'} title="Rappel du matin"
-              desc="08:00 · Lancer ma journée"
-              right={<Toggle value={store.notifMatin} onToggle={withBuzz(() => store.toggle('notifMatin'))} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🌙" bg={dark ? '#1B1236' : '#FDE1F9'} title="Rappel du soir"
-              desc="21:00 · Faire le bilan"
-              right={<Toggle value={store.notifSoir} onToggle={withBuzz(() => store.toggle('notifSoir'))} />} />
-          </View>
-          </>
-          )}
-
-          {/* ── PERSONNALISÉ (suivi personnel + sujets sensibles + énergie & étoiles) ── */}
-          {activeCategory === 'personnalise' && (
-          <>
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌸 Suivi personnel</Text>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="🌸" bg={dark ? '#1B1236' : '#FDE1F9'} title="Suivi de cycle menstruel"
-              desc="Ajoute le calendrier de règles dans ton Journal"
-              right={<Toggle value={store.tracksPeriods} onToggle={withBuzz(() => store.toggle('tracksPeriods'))} />} />
-            <SRow icon="🌙" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Jeûne"
-              desc={store.jeuneModeActive ? 'Actif — appuie pour ajuster' : 'Jeûne religieux : quêtes adaptées, sans impact sur la Bonbonnière'}
-              onPress={() => nav.navigate('ModeJeune')}
-              right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
-          </View>
-
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🌗 Sujets sensibles</Text>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="🌗" bg={dark ? '#1B1236' : '#EDE7FB'} title="Mode Accalmie"
-              desc={store.accalmieModeActive ? 'Actif — journal de tendance disponible' : 'Fluctuations d\'énergie/humeur marquées : journal de tendance, sans alerte ni blocage'}
-              onPress={() => nav.navigate('ModeAccalmie')}
-              right={<Text style={{ color: subColor, fontSize: 18 }}>›</Text>} />
-          </View>
-
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⭐ Énergie & étoiles</Text>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 13 }]}>
-            <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing, marginBottom: 8 }]}>Vocabulaire</Text>
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
-                style={[s.vocabBtn, { borderColor: cardBorder }, store.bonbonVocabulary === 'bonbons' && s.vocabBtnActive]}
-                onPress={withBuzz(() => store.setBonbonVocabulary('bonbons'))}
-                activeOpacity={0.8}
-              >
-                <Text style={[s.srowTitle, { color: store.bonbonVocabulary === 'bonbons' ? '#DE7CCB' : textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing }]}>🍬 Bonbons</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[s.vocabBtn, { borderColor: cardBorder }, store.bonbonVocabulary === 'etoiles' && s.vocabBtnActive]}
-                onPress={withBuzz(() => store.setBonbonVocabulary('etoiles'))}
-                activeOpacity={0.8}
-              >
-                <Text style={[s.srowTitle, { color: store.bonbonVocabulary === 'etoiles' ? '#DE7CCB' : textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing }]}>⭐ Étoiles</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <View style={{ padding: 13 }}>
-              <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing, marginBottom: 2 }]}>Taille de la bonbonnière</Text>
-              <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing, marginBottom: 10 }]}>
-                {JAR_SIZES.find(j => j.max === store.bonbonsReference)?.label ?? 'Personnalisée'} · {store.bonbonsReference} étoiles de référence
-              </Text>
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                {JAR_SIZES.map(j => {
-                  const active = store.bonbonsReference === j.max;
-                  return (
-                    <TouchableOpacity
-                      key={j.key}
-                      style={[s.jarSizeBtn, { borderColor: cardBorder }, active && s.jarSizeBtnActive]}
-                      onPress={() => selectJarSize(j.max)}
-                      activeOpacity={0.8}
-                    >
-                      <Text style={{ fontSize: 22 }}>{j.emoji}</Text>
-                      <Text style={[s.srowTitle, { color: active ? '#DE7CCB' : textColor, fontFamily: headingFont, fontSize: fs(12), letterSpacing }]}>{j.label}</Text>
-                      <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>{j.max} max</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-
-              <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing, marginTop: 12, marginBottom: 6 }]}>Ou choisis ta propre valeur</Text>
-              <MoinsPlus nom="Taille de la bonbonnière" valeur={store.bonbonsReference} min={1} onChange={customBons} couleur={couleurNombre} />
-            </View>
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <View style={{ padding: 13 }}>
-              <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing, marginBottom: 2 }]}>Heure de réinitialisation</Text>
-              <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing, marginBottom: 10 }]}>
-                La bonbonnière se recharge chaque jour à {String(store.bonbonResetHour).padStart(2, '0')}:00
-              </Text>
-              <MoinsPlus
-                nom="Heure de réinitialisation" valeur={store.bonbonResetHour} min={0} max={8}
-                affichage={`${String(store.bonbonResetHour).padStart(2, '0')}:00`} onChange={changeResetHour} couleur={couleurNombre}
-              />
-            </View>
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🔔" bg={dark ? '#1B1236' : '#F1F9EC'} title="Alerte à 75% d'énergie"
-              desc="Rappel doux pour lever le pied"
-              right={<Toggle value={store.alertAt75} onToggle={withBuzz(() => store.toggle('alertAt75'))} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="👁️" bg={dark ? '#2D1D58' : '#FDE1F9'} title="Masquer si trop bas"
-              desc="Sous 25%, remplace le chiffre par un message doux"
-              right={<Toggle value={store.hideIfLow} onToggle={withBuzz(() => store.toggle('hideIfLow'))} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="📋" bg={dark ? '#2D1D58' : '#F1F9EC'} title="Quiz matinal"
-              desc="Rappel quotidien (facultatif) — si tu le passes, ton énergie du jour reprend la moyenne de tes 7 derniers jours"
-              right={<Toggle value={store.morningQuiz} onToggle={withBuzz(() => store.toggle('morningQuiz'))} />} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🎚️" bg={dark ? '#1B1236' : '#FEF7E7'} title="Jauges séparées"
-              desc="Affiche 3 jauges distinctes (mental / physique / douleur) en plus de la bonbonnière"
-              right={<Toggle value={store.separateGaugesEnabled} onToggle={withBuzz(() => store.toggle('separateGaugesEnabled'))} />} />
-          </View>
-          </>
-          )}
-
-          {/* ── COMPAGNON (menu déroulant) + MOTS À ÉVITER ── */}
-          {activeCategory === 'compagnonne' && (
-          <>
-          {!store.canChangeCompanion() && (
-            <View style={[s.infoBox, { backgroundColor: dark ? '#1B1236' : '#FDE1F9', borderColor: dark ? '#402A7E' : '#FCDAF8' }]}>
-              <Text style={{ color: subColor, fontSize: fs(11), fontFamily: fontFamily, letterSpacing }}>🔒 Changement limité à une fois par jour. Reviens demain !</Text>
-            </View>
-          )}
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <TouchableOpacity style={s.srow} onPress={() => { buzz(); setCompOpen(o => !o); }} activeOpacity={0.8}>
-              <View style={s.sleft}>
-                <Text style={{ fontSize: 24 }}>{COMPANIONS[store.companion].emoji}</Text>
-                <View style={{ flex: 1, marginLeft: 4 }}>
-                  <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(13), letterSpacing }]}>{COMPANIONS[store.companion].name}</Text>
-                  <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing }]}>{COMPANIONS[store.companion].perso}</Text>
-                </View>
-              </View>
-              <Text style={{ color: '#DE7CCB', fontSize: 16 }}>{compOpen ? '▲' : '▼'}</Text>
-            </TouchableOpacity>
-            {compOpen && (
-              <View style={{ borderTopWidth: 1.5, borderTopColor: cardBorder }}>
-                {COMP_ORDER.map(key => {
-                  const c = COMPANIONS[key];
-                  const isSelected = store.companion === key;
-                  const canChange = store.canChangeCompanion() || isSelected;
-                  return (
-                    <TouchableOpacity
-                      key={key}
-                      style={[s.compDropRow, isSelected && { backgroundColor: dark ? '#2D1D58' : '#FCDAF8' }, !canChange && { opacity: 0.4 }]}
-                      onPress={() => { if (canChange) { buzz(); store.setCompanion(key); setCompOpen(false); } }}
-                      activeOpacity={0.8}
-                      disabled={!canChange}
-                    >
-                      <Text style={{ fontSize: 20 }}>{c.emoji}</Text>
-                      <View style={{ flex: 1, marginLeft: 10 }}>
-                        <Text style={[s.srowTitle, { color: textColor, fontFamily: headingFont, fontSize: fs(12), letterSpacing }]}>{c.name}</Text>
-                        <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>{c.perso}</Text>
-                      </View>
-                      {isSelected && <Text style={{ color: '#DE7CCB', fontSize: 16, fontWeight: '700' }}>✓</Text>}
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            )}
-          </View>
-
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>🤐 Mots à éviter</Text>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder, padding: 14 }]}>
-            <Text style={{ color: subColor, fontSize: fs(11), fontFamily: fontFamily, letterSpacing, marginBottom: 10 }}>
-              Ta compagnonne évitera ces mots ou expressions dans ses messages.
-            </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: store.avoidWords.length > 0 ? 12 : 0 }}>
+            <Note>{libre ? 'Tu pourras changer une fois par jour.' : 'Tu as déjà changé aujourd’hui. Reviens demain !'}</Note>
+            <Note>Ton compagnon est une IA, il peut se tromper.</Note>
+          </Carte>
+          <Carte titre="Les mots à éviter">
+            <Note>Ton compagnon n’utilisera pas ces mots.</Note>
+            <View style={styles.ajout}>
               <TextInput
-                style={[s.avoidInput, { color: textColor, borderColor: cardBorder, fontFamily: fontFamily, fontSize: fs(13) }]}
-                placeholder="Ex : régime, poids…"
-                placeholderTextColor={subColor}
-                value={avoidInput}
-                onChangeText={setAvoidInput}
-                onSubmitEditing={() => { if (avoidInput.trim()) { buzz(); store.addAvoidWord(avoidInput); setAvoidInput(''); } }}
-                returnKeyType="done"
+                value={mot} onChangeText={setMot} onSubmitEditing={ajouterMot} returnKeyType="done" maxLength={40} accessibilityLabel="Un mot à éviter" placeholder="Un mot…" placeholderTextColor={c.bloque}
+                style={styles.saisie}
               />
-              <TouchableOpacity
-                style={[s.avoidAddBtn, { opacity: avoidInput.trim() ? 1 : 0.4 }]}
-                disabled={!avoidInput.trim()}
-                onPress={() => { buzz(); store.addAvoidWord(avoidInput); setAvoidInput(''); }}
-                activeOpacity={0.8}
-              >
-                <Text style={{ color: '#FEEEFC', fontSize: 18, fontWeight: '700' }}>+</Text>
-              </TouchableOpacity>
+              <BoutonSecondaire compact label="Ajouter" onPress={ajouterMot} />
             </View>
             {store.avoidWords.length > 0 && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-                {store.avoidWords.map(word => (
-                  <TouchableOpacity
-                    key={word}
-                    style={[s.avoidChip, { borderColor: cardBorder, backgroundColor: dark ? '#2D1D58' : '#FDE1F9' }]}
-                    onPress={() => { buzz(); store.removeAvoidWord(word); }}
-                    activeOpacity={0.75}
-                  >
-                    <Text style={{ color: textColor, fontSize: fs(12), fontFamily: fontFamily, letterSpacing }}>{word}</Text>
-                    <Text style={{ color: subColor, fontSize: 13, marginLeft: 6 }}>✕</Text>
-                  </TouchableOpacity>
+              <View style={styles.choix}>
+                {store.avoidWords.map(m => (
+                  <Pressable key={m} accessibilityRole="button" accessibilityLabel={`Retirer « ${m} »`} onPress={avec(() => store.removeAvoidWord(m))} style={({ pressed }) => [styles.mot, pressed && styles.appui]}>
+                    <Text style={[text(16, berryFonts.bouton), styles.encre]}>{m}  ×</Text>
+                  </Pressable>
                 ))}
               </View>
             )}
-          </View>
-          </>
-          )}
+          </Carte>
+        </>
+      );
+    },
+    compte: () => (
+      <>
+        <Carte titre="Mon profil">
+          <ChampTexte label="Mon prénom" value={nom} onChangeText={setNom} onBlur={garderNom} onEndEditing={garderNom} maxLength={24} />
+          <Note>{store.authEmail ? store.authEmail : 'Sans compte : tout reste sur ton appareil.'}</Note>
+        </Carte>
+        <Carte titre="Mes données">
+          <Ouvrir label="Ma vie privée" aide="Ce que l’application garde, et où." onPress={() => nav.navigate('Confidentialite')} />
+          <Ouvrir label="Les CGU" aide="Les règles de l’application." onPress={() => setFenetre('cgu')} />
+          <Ouvrir label="Récupérer mes données" aide="Dans un fichier. Il contient tout, garde-le pour toi." onPress={exporter} />
+        </Carte>
+        <Carte titre="Repartir">
+          <Ouvrir
+            label="Refaire l’inscription" aide="Tes données restent là."
+            onPress={() => confirmer('Refaire l’inscription ?', 'Tes données restent là.', 'Refaire', () => { store.setHasProfileSetup(false); store.setHasOnboarded(false); })}
+          />
+          <Ouvrir
+            label="Me déconnecter"
+            onPress={() => confirmer('Te déconnecter ?', '', 'Me déconnecter', () => { store.setHasCompletedAuth(false); store.setWantsAccount(false); store.setAuthEmail(''); })}
+          />
+          <Ouvrir
+            label="Tout effacer" aide="Pour toujours."
+            onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { useStore.persist.clearStorage(); store.resetAll(); })}
+          />
+          <Note>Berry Life 1.0</Note>
+        </Carte>
+      </>
+    ),
+  };
 
-          {/* ── COMPTE ── */}
-          {activeCategory === 'compte' && (
+  return (
+    <View style={[styles.page, { backgroundColor: calm ? '#FFF6F1' : '#F79A9E' }]}>
+      {!calm && <View style={[styles.plein, styles.fond]}><Image source={NAPPE} accessible={false} resizeMode="cover" style={styles.plein} /></View>}
+      <View style={[styles.tete, calm && styles.teteCalme, { paddingTop: insets.top + 10 }]}>
+        <BoutonRond petit icone={page ? 'retour' : 'fermer'} label={page ? 'Retour aux paramètres' : 'Fermer'} onPress={() => { garderNom(); if (page) setPage(null); else if (nav.canGoBack()) nav.goBack(); else nav.navigate('Main'); }} />
+        <Text accessibilityRole="header" accessibilityLiveRegion="polite" style={[text(24, berryFonts.titre), styles.titre]}>{page ? PAGES.find(p => p.cle === page)!.titre : 'Paramètres'}</Text>
+        <View style={styles.vide} />
+      </View>
+      <ScrollView ref={rouleau} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 28 }]}>
+        {page ? contenu[page]() : (
           <>
-          <View style={[s.card, { backgroundColor: cardBg, borderColor: cardBorder }]}>
-            <SRow icon="💾" bg={dark ? '#2D1D58' : '#F1F9EC'} title="Exporter mes données"
-              desc="Télécharge un fichier JSON de ton historique"
-              onPress={() => showToast('Export en cours… 📦')}
-              right={<Text style={{ color: '#DE7CCB', fontSize: 18 }}>›</Text>} />
-            <View style={[s.divider, { backgroundColor: cardBorder }]} />
-            <SRow icon="🔒" bg={dark ? '#1B1236' : '#F1F9EC'} title="Confidentialité"
-              desc="Tout est stocké localement sur ton appareil"
-              onPress={() => nav.navigate('Confidentialite')}
-              right={<Text style={{ color: '#DE7CCB', fontSize: 18 }}>›</Text>} />
-          </View>
-
-          <Text style={[s.sep, { color: subColor, fontFamily: fontFamily, fontSize: fs(10), letterSpacing }]}>⚠️ Zone danger</Text>
-          <TouchableOpacity
-            style={[s.dangerBtn, { marginBottom: 10 }]}
-            onPress={() => confirmDanger(
-              "Revoir l'inscription ?",
-              "Revoir le flow d'inscription depuis le début.",
-              'Revoir',
-              () => {
-                store.setHasProfileSetup(false);
-                store.setHasOnboarded(false);
-              }
+            {calm ? (
+              <View>
+                <View style={styles.fil}><LigneDeFil debout /></View>
+                {menu.map(p => (
+                  <Pressable key={p.cle} accessibilityRole="button" accessibilityLabel={`${p.titre}. ${p.aide}`} onPress={() => setPage(p.cle)} style={({ pressed }) => [styles.perle, pressed && styles.appui]}>
+                    <View style={styles.rond}><Image source={p.dessin} accessible={false} resizeMode="contain" style={styles.dessin} /></View>
+                    <View style={styles.textes}>
+                      <Text style={[text(18, berryFonts.bouton), styles.encre]}>{p.titre}</Text>
+                      <Text style={[text(15, berryFonts.bouton), styles.aide]}>{p.aide}</Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Carte>
+                {menu.map(p => <Bande key={p.cle} bande={p.bande} dessin={p.dessin} titre={p.titre} aide={p.aide} onPress={() => setPage(p.cle)} />)}
+              </Carte>
             )}
-          >
-            <Text style={[s.dangerTxt, { fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🔄 Revoir l'inscription (test)</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={s.dangerBtn}
-            onPress={() => confirmDanger(
-              '⚠️ Réinitialiser',
-              'Toutes tes données seront supprimées définitivement.',
-              'Réinitialiser',
-              () => {
-                useStore.persist.clearStorage();
-                store.resetAll();
-                showToast('✅ Données réinitialisées');
-              }
-            )}
-          >
-            <Text style={[s.dangerTxt, { fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🗑️ Réinitialiser toutes les données</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[s.dangerBtn, { backgroundColor: dark ? '#1B1236' : '#FEEEFC', borderColor: dark ? '#5E1750' : '#D9EEC9' }]}
-            onPress={() => confirmDanger(
-              'Te déconnecter ?',
-              '',
-              'Se déconnecter',
-              () => {
-                store.setHasCompletedAuth(false);
-                store.setWantsAccount(false);
-                store.setAuthEmail('');
-              }
-            )}
-          >
-            <Text style={[s.dangerTxt, { color: '#8FCD60', fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>🚪 Se déconnecter</Text>
-          </TouchableOpacity>
+            <View style={[styles.pastille, calm && styles.pastilleCalme]}><LienDiscret label="Besoin de parler à quelqu’un ?" onPress={() => setFenetre('aide')} /></View>
           </>
-          )}
-
-          {toast !== '' && (
-            <View style={s.toast}>
-              <Text style={[s.toastTxt, { fontFamily: fontFamily, fontSize: fs(13), letterSpacing }]}>{toast}</Text>
-            </View>
-          )}
-        </View>
+        )}
       </ScrollView>
-    </SafeAreaView>
+      <FenetreAide visible={fenetre === 'aide'} onFermer={() => setFenetre(null)} />
+      <FenetreLangue visible={fenetre === 'langue'} onFermer={() => setFenetre(null)} />
+      <FenetreCgu visible={fenetre === 'cgu'} onFermer={() => setFenetre(null)} />
+    </View>
   );
 }
 
-const s = StyleSheet.create({
-  root: { flex: 1 },
-  header: { padding: spacing.lg, flexDirection: 'row', gap: spacing.md, alignItems: 'center', borderBottomWidth: 1.5 },
-  backBtn: { padding: 4, marginRight: 2 },
-  headerTitle: { fontFamily: fonts.heading, fontSize: 20 },
-  headerSub: { fontSize: 11, marginTop: 1 },
-  content: { padding: spacing.md, paddingBottom: 80 },
-
-  sep: { fontFamily: fonts.bodyBold, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: spacing.md, marginBottom: spacing.sm, borderBottomWidth: 1, borderBottomColor: '#F9B0F0', paddingBottom: 6 },
-  menuHint: { fontSize: 11, marginBottom: 10, lineHeight: 16 },
-
-  card: { borderRadius: 16, borderWidth: 1.5, overflow: 'hidden', marginBottom: spacing.sm },
-  avoidInput: { flex: 1, borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 9 },
-  avoidAddBtn: { width: 40, height: 40, borderRadius: 12, backgroundColor: '#DE7CCB', alignItems: 'center', justifyContent: 'center' },
-  avoidChip: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: 20, paddingVertical: 6, paddingHorizontal: 12 },
-  srow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: 13 },
-  sleft: { flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1, marginRight: 10 },
-  sicon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  srowTitle: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.chocolateKisses },
-  srowDesc: { fontSize: 11, color: '#A72A8E', marginTop: 1, lineHeight: 15 },
-  divider: { height: 1, marginLeft: 57 },
-
-  tog: { width: 44, height: 24, borderRadius: 12, backgroundColor: '#F9B0F0' },
-  togOn: { backgroundColor: '#DE7CCB' },
-  togThumb: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: '#FEEEFC', top: 3, left: 3, shadowColor: '#0A0613', shadowOpacity: 0.15, shadowRadius: 2, elevation: 2 },
-  togThumbOn: { left: 23 },
-
-  moinsPlus: { paddingBottom: 13 },
-
-  fontPreview: { borderRadius: 12, padding: 14, borderWidth: 1.5 },
-  jarSizeBtn: { flex: 1, alignItems: 'center', borderRadius: 14, borderWidth: 1.5, paddingVertical: 10, gap: 2 },
-  vocabBtn: { flex: 1, alignItems: 'center', borderRadius: 14, borderWidth: 1.5, paddingVertical: 12 },
-  vocabBtnActive: { borderColor: '#DE7CCB', backgroundColor: 'rgba(222,124,203,0.1)' },
-  jarSizeBtnActive: { borderColor: '#DE7CCB', backgroundColor: 'rgba(192,96,192,0.1)' },
-
-  compDropRow: { flexDirection: 'row', alignItems: 'center', padding: 12, borderBottomWidth: 1, borderBottomColor: 'rgba(192,96,192,0.12)' },
-
-  // Mode Overstimuled — card jaune comme la maquette
-  ovCard: { backgroundColor: '#FEF7E7', borderWidth: 2, borderColor: '#F8CB62', borderRadius: 18, padding: 16, marginBottom: spacing.sm },
-  ovCardActive: { backgroundColor: '#FCE8BA', borderColor: '#F5AE0A' },
-  ovTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  ovTitle: { fontFamily: fonts.heading, fontSize: 16, color: '#750004', marginBottom: 4 },
-  ovDesc: { fontSize: 12, color: '#77C23D', lineHeight: 18, flex: 1 },
-  ovActive: { marginTop: 10, backgroundColor: 'rgba(224,160,32,0.15)', borderRadius: 10, padding: 8 },
-  ovActiveTxt: { fontSize: 11, color: '#750004', fontFamily: fonts.bodyBold },
-
-  dangerBtn: { backgroundColor: '#FEF7E7', borderWidth: 1.5, borderColor: '#FBDE9C', borderRadius: 14, padding: 14, alignItems: 'center', marginBottom: spacing.sm },
-  dangerTxt: { fontFamily: fonts.bodyBold, fontSize: 13, color: '#FF2E35' },
-
-  toast: { position: 'absolute', bottom: 20, left: 20, right: 20, backgroundColor: colors.chocolateKisses, borderRadius: 16, padding: 14, alignItems: 'center' },
-  toastTxt: { color: '#FEEEFC', fontFamily: fonts.bodyBold, fontSize: 13 },
-  infoBox: { borderWidth: 1.5, borderRadius: 12, padding: 10, marginBottom: 8 },
+const styles = StyleSheet.create({
+  page: { flex: 1, overflow: 'hidden' },
+  plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
+  fond: { pointerEvents: 'none' },
+  tete: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingBottom: 10, borderBottomLeftRadius: 26, borderBottomRightRadius: 26, backgroundColor: c.papier, boxShadow: `0px 4px 0px ${c.ombre}`, zIndex: 2 },
+  teteCalme: { backgroundColor: 'transparent', boxShadow: 'none' },
+  vide: { width: 46 },
+  titre: { flex: 1, textAlign: 'center', color: c.titre },
+  contenu: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 14, paddingTop: 18, gap: 14 },
+  carte: { gap: 10, padding: 14, borderRadius: 28, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  carteCalme: { overflow: 'hidden', boxShadow: 'none', borderWidth: 2, borderColor: '#F3C9DA' },
+  titreCarte: { color: c.titre },
+  encre: { color: c.texte },
+  aide: { color: c.secondaire },
+  note: { textAlign: 'center', color: c.secondaire },
+  centre: { textAlign: 'center' },
+  bloc: { gap: 8, paddingBottom: 12, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F3C9DA' },
+  choix: { alignSelf: 'stretch', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
+  unChoix: { flexGrow: 1, flexBasis: 88 },
+  ouvrir: { minHeight: 54, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F3C9DA' },
+  textes: { flex: 1 },
+  chevron: { color: c.titre },
+  appui: { opacity: 0.7 },
+  attenue: { opacity: 0.45 },
+  compagnons: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10 },
+  compagnon: { width: '47%', padding: 8, gap: 2, borderRadius: 24, borderWidth: 3, borderColor: '#F3C9DA', backgroundColor: c.blanc },
+  compagnonLarge: { width: '100%' },
+  compagnonChoisi: { borderColor: '#D70007' },
+  portrait: { height: 104, alignItems: 'center', justifyContent: 'center' },
+  ajout: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  saisie: { flexGrow: 1, flexBasis: 150, minWidth: 0, minHeight: 50, paddingHorizontal: 18, borderRadius: 25, borderWidth: 2.5, borderColor: c.ombre, backgroundColor: c.blanc, color: c.texte, fontFamily: berryFonts.bouton, fontSize: 17, ...SANS_CONTOUR },
+  mot: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#FDE3EC' },
+  fil: { position: 'absolute', left: 8, width: 44, top: 0, bottom: 34, pointerEvents: 'none' },
+  perle: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  rond: { width: 60, height: 60, borderRadius: 30, borderWidth: 4, borderColor: LAINE, backgroundColor: c.blanc, alignItems: 'center', justifyContent: 'center' },
+  dessin: { width: 38, height: 38 },
+  pastille: { alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 4, borderRadius: 26, backgroundColor: c.papier },
+  pastilleCalme: { backgroundColor: 'transparent' },
 });

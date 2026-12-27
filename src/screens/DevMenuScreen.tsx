@@ -45,7 +45,7 @@ const SECTIONS: { title: string; routes: { label: string; route: string; params?
       { label: 'Suivi de cycle', route: 'CycleTracking' },
       { label: 'Parcours de genre', route: 'GenderJourney' },
       { label: 'Mode Jeûne', route: 'ModeJeune' },
-      { label: 'Mode Accalmie', route: 'ModeAccalmie' },
+      { label: 'Mes hauts et mes bas', route: 'ModeAccalmie' },
     ],
   },
 ];
