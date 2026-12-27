@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing } from 'react-native';
+import { useTexteEntree } from '../../hooks/useTexteEntree';
 import type { Humeur } from './Cherie';
 import type { ContenuBol } from './FenetreReglages';
 import { BOLS, VERRES } from './objets';
 import type { Point } from './ObjetAGlisser';
 
 type Soin = 'manger' | 'boire' | 'pat';
+type Phrase = Soin | 'coucou' | 'demande' | 'merci' | 'fin' | 'plusSoif';
 export const NIVEAU_MAX = 3;
 
 interface Options {
@@ -28,7 +30,11 @@ interface Options {
 export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, enBoucle, montrerCuillere, onNiveau, onCaresse, onFete }: Options) {
   const plat = BOLS[bol];
   const [humeur, setHumeur] = useState<Humeur>('normal');
-  const [phrase, setPhrase] = useState('Coucou ! Contente de te voir !');
+  const { cherie } = useTexteEntree();
+  const [dite, setDite] = useState<{ phrase: Phrase; encore?: boolean }>({ phrase: 'coucou' });
+  const setPhrase = (phrase: Phrase, encore = false) => setDite({ phrase, encore });
+  const mots = cherie[dite.phrase];
+  const phrase = (typeof mots === 'string' ? mots : mots[bol]) + (dite.encore ? ` ${cherie.encore}` : '');
   const [niveau, setNiveau] = useState(0);
   const [occupe, setOccupe] = useState(false);
   const [cuillereVide, setCuillereVide] = useState(false);
@@ -60,9 +66,9 @@ export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, en
   const intacte = niveau === 0 && !occupe;
   useEffect(() => {
     if (!intacte) return;
-    const m = setTimeout(() => { setPhrase(plat.demande); setInvite(true); }, 4200);
+    const m = setTimeout(() => { setDite({ phrase: 'demande' }); setInvite(true); }, 4200);
     return () => { clearTimeout(m); setInvite(false); };
-  }, [intacte, plat]);
+  }, [intacte, bol]);
 
   const bouger = (objet: Animated.ValueXY, toValue: { x: number; y: number }, duree: number, fini?: () => void) =>
     Animated.timing(objet, {
@@ -75,19 +81,18 @@ export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, en
     setNiveau(n);
     onNiveau?.(n);
     if (n < NIVEAU_MAX) {
-      const merci = { manger: plat.merci, boire: 'Glou glou !', pat: 'Hihi !' }[soin];
       setHumeur('normal');
-      setPhrase(n === 2 ? merci : `${merci} Encore !`);
+      setPhrase(soin, n !== 2);
       occuper(false);
       return;
     }
     occuper(true);
     setHumeur('content');
-    setPhrase('Merci ! Trop bien !');
+    setPhrase('merci');
     onFete?.();
     plusTard(() => setHumeur('normal'), 1700);
     plusTard(() => {
-      setPhrase(plat.fin);
+      setPhrase('fin');
       if (enBoucle) {
         Object.assign(suivi, { niveau: 0, bu: false, caresse: false, caresses: 0 });
         setNiveau(0);
@@ -139,7 +144,7 @@ export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, en
             remercier('boire');
           } else {
             setHumeur('normal');
-            setPhrase('Plus soif !');
+            setPhrase('plusSoif');
             occuper(false);
           }
         }, 620);

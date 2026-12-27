@@ -8,3 +8,5 @@ export { NIVEAU_MAX } from './useSoins';
 export { ReglagesPage } from './ReglagesPage';
 export { FenetreAide } from './FenetreAide';
 export { Pause } from './Pause';
+export { PagePiqueNique } from './PagePiqueNique';
+export { EntreesCalmes } from './EntreesCalmes';

@@ -12,18 +12,10 @@ export const BOLS = {
   soupe: {
     bol: require('../../../assets/entree/bol-soupe.webp'),
     cuillere: require('../../../assets/entree/cuillere-soupe.webp'),
-    donner: 'Donner à manger à Chérie',
-    demande: 'Tu veux me faire goûter ?',
-    merci: 'Miam !',
-    fin: 'Quand je mange, j’ai plein d’énergie !',
   },
   etoiles: {
     bol: require('../../../assets/entree/bol-etoiles.webp'),
     cuillere: require('../../../assets/entree/cuillere-etoiles.webp'),
-    donner: 'Donner une étoile à Chérie',
-    demande: 'Tu veux m’offrir une étoile ?',
-    merci: 'Ça brille !',
-    fin: 'Quand on prend soin de moi, j’ai plein d’énergie !',
   },
 } as const;
 

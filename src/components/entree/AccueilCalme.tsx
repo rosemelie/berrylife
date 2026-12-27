@@ -3,9 +3,9 @@ import { Animated, Image, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useTexteEntree } from '../../hooks/useTexteEntree';
-import { couleursBoutons } from '../../theme/berry';
-import { BoutonPrincipal, BoutonSecondaire, LienDiscret } from '../boutons';
+import { phrasesDeCherie } from '../../i18n/authScreen';
 import { imageNette } from '../boutons/imageNette';
+import { BulleCherie } from './BulleCherie';
 import { CherieBol, FORME } from './CherieBol';
 import { Dessin, ZoneCaresse } from './objets';
 import { ObjetAGlisser, Point } from './ObjetAGlisser';
@@ -34,23 +34,28 @@ const DROIT = new Animated.Value(0);
 const EPAULES = 316 / 360;
 /** Pas la place (téléphone couché) : on ne montre ni Chérie, ni ses affaires. */
 const CHERIE_MIN = 120;
+/** Entre la nappe et le nom de Chérie. */
+const ECART = 21;
 
 interface Props {
   page: { l: number; h: number };
-  onInscription: () => void;
-  onConnexion: () => void;
-  onSansCompte: () => void;
+  /** Une phrase fixe. Sinon la bulle suit ce que Chérie dit quand on s'occupe d'elle. */
+  phrase?: string;
+  /** Place gardée sous la nappe sur un téléphone. */
+  reserve: number;
+  /** Les boutons, sous la bulle. */
+  children: React.ReactNode;
 }
 
 /**
  * Première page en Overstimulated : Chérie à table, son bol entre les bras. On s'occupe d'elle comme
  * en Normal. Rien ne bouge tout seul : elle mâche quand on la nourrit, et rebondit sous une caresse.
  */
-export function AccueilCalme({ page, onInscription, onConnexion, onSansCompte }: Props) {
+export function AccueilCalme({ page, phrase, reserve, children }: Props) {
   const t = useTexteEntree();
   const mouvement = !useMouvementReduit();
   const insets = useSafeAreaInsets();
-  const [boutons, setBoutons] = useState(0);
+  const [contenu, setContenu] = useState(0);
   const [trempee, setTrempee] = useState(false);
   const pleine = useRef(false);
   const tremper = (oui: boolean) => { pleine.current = oui; setTrempee(oui); };
@@ -59,20 +64,16 @@ export function AccueilCalme({ page, onInscription, onConnexion, onSansCompte }:
   const tablette = page.l >= 700 && page.h >= 1000;
   const petit = page.h < 700;
   const z = tablette ? 1.4 : petit ? 0.8 : 1;
-  // De 0 à 1, entre le téléphone et le grand téléphone.
-  const aise = Math.min(1, Math.max(0, utile - 740) / 104);
-  const ecart = tablette ? 62 : petit ? 34 : 45 + 5 * aise;
-  const entreBoutons = tablette ? 18 : petit ? 6 : 8 + 5 * aise;
+  const ecart = tablette ? 44 : petit ? 12 : ECART;
 
-  // Si le texte est grand, les boutons prennent plus de place et la table monte.
-  const reserve = tablette ? 342 : petit ? 214 : 232 + 0.16 * Math.max(0, utile - 740);
-  const bord = page.h - insets.bottom - Math.max(reserve, ecart + boutons);
+  // Si le texte est grand, la bulle et les boutons prennent plus de place et la table monte.
+  const bord = page.h - insets.bottom - Math.max(tablette ? 330 : petit ? 0 : reserve + 0.16 * Math.max(0, utile - 760), ecart + contenu);
   const fond = bord - NAPPE.bord * z;
 
-  const logo = tablette ? { l: 210, haut: 34 } : petit ? { l: 104, haut: 10 } : utile >= 800 ? { l: 150, haut: 34 } : { l: 124, haut: 14 };
+  const logo = tablette ? { l: 210, haut: 34 } : petit ? { l: 104, haut: 10 } : utile >= 800 ? { l: 150, haut: 34 } : { l: 124, haut: 12 };
   const hautLogo = logo.haut + insets.top;
   const hauteurLogo = (logo.l * 319) / 420;
-  const l = Math.min((fond - hautLogo - hauteurLogo - 4) / EPAULES, page.l, 640);
+  const l = Math.min((fond - hautLogo - hauteurLogo - 1) / EPAULES, page.l, 640);
   const h = l * FORME;
   const avecCherie = l >= CHERIE_MIN;
   const milieu = page.l / 2;
@@ -156,12 +157,11 @@ export function AccueilCalme({ page, onInscription, onConnexion, onSansCompte }:
       )}
 
       <View
-        onLayout={({ nativeEvent: { layout } }) => setBoutons(layout.height)}
-        style={[styles.boutons, { top: bord + ecart, gap: entreBoutons }]}
+        onLayout={({ nativeEvent: { layout } }) => setContenu(layout.height)}
+        style={[styles.contenu, { top: bord + ecart }]}
       >
-        <BoutonPrincipal label={t.signup} onPress={onInscription} />
-        <BoutonSecondaire label={t.login} onPress={onConnexion} />
-        <LienDiscret label={t.guest} onPress={onSansCompte} />
+        <BulleCherie texte={phrase ?? soins.phrase} phrases={phrase ? undefined : phrasesDeCherie(t, 'soupe')} />
+        {children}
       </View>
     </>
   );
@@ -169,6 +169,6 @@ export function AccueilCalme({ page, onInscription, onConnexion, onSansCompte }:
 
 const styles = StyleSheet.create({
   dessins: { pointerEvents: 'none', overflow: 'hidden' },
-  bas: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: couleursBoutons.papier },
-  boutons: { position: 'absolute', alignSelf: 'center', width: 300, maxWidth: '92%', paddingBottom: 1 },
+  bas: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: '#F3ECF8' },
+  contenu: { position: 'absolute', alignSelf: 'center', width: 342, maxWidth: '94%', paddingBottom: 10, gap: 13 },
 });

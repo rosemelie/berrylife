@@ -1,11 +1,23 @@
 import { AppLanguage } from '../store/useStore';
 
-// Textes de la première page. Les trois langues servent en Overstimulated ;
-// en Normal, la page est en français pour l'instant.
+// Textes de la première page, en trois langues dans les deux modes.
 const fr = {
   signup: 'Inscription',
   login: 'Connexion',
   guest: 'Continuer sans compte',
+  guestCourt: 'Sans compte',
+  donnerEtoile: 'Donner une étoile à Chérie',
+  cherie: {
+    coucou: 'Coucou\u00A0! Contente de te voir\u00A0!',
+    demande: { soupe: 'Tu veux me faire goûter\u00A0?', etoiles: 'Tu veux m’offrir une étoile\u00A0?' },
+    manger: { soupe: 'Miam\u00A0!', etoiles: 'Ça brille\u00A0!' },
+    fin: { soupe: 'Quand je mange, j’ai plein d’énergie\u00A0!', etoiles: 'Quand on prend soin de moi, j’ai plein d’énergie\u00A0!' },
+    boire: 'Glou glou\u00A0!',
+    pat: 'Hihi\u00A0!',
+    encore: 'Encore\u00A0!',
+    merci: 'Merci\u00A0! Trop bien\u00A0!',
+    plusSoif: 'Plus soif\u00A0!',
+  },
   langue: 'Langue',
   langueActuelle: 'Langue : français',
   reglages: 'Paramètres rapides',
@@ -39,6 +51,19 @@ export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
     signup: 'Sign up',
     login: 'Sign in',
     guest: 'Continue without account',
+    guestCourt: 'No account',
+    donnerEtoile: 'Give Chérie a star',
+    cherie: {
+      coucou: 'Hi! So happy to see you!',
+      demande: { soupe: 'Want to give me a taste?', etoiles: 'Want to give me a star?' },
+      manger: { soupe: 'Yum!', etoiles: 'It’s shining!' },
+      fin: { soupe: 'When I eat, I’m full of energy!', etoiles: 'When someone cares for me, I’m full of energy!' },
+      boire: 'Glug glug!',
+      pat: 'Hee hee!',
+      encore: 'More!',
+      merci: 'Thank you! So good!',
+      plusSoif: 'Not thirsty anymore!',
+    },
     langue: 'Language',
     langueActuelle: 'Language: English',
     reglages: 'Quick settings',
@@ -69,6 +94,19 @@ export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
     signup: 'Registrarse',
     login: 'Iniciar sesión',
     guest: 'Continuar sin cuenta',
+    guestCourt: 'Sin cuenta',
+    donnerEtoile: 'Dar una estrella a Chérie',
+    cherie: {
+      coucou: '¡Hola! ¡Qué alegría verte!',
+      demande: { soupe: '¿Me das a probar?', etoiles: '¿Me regalas una estrella?' },
+      manger: { soupe: '¡Ñam!', etoiles: '¡Cómo brilla!' },
+      fin: { soupe: '¡Cuando como, tengo mucha energía!', etoiles: '¡Cuando me cuidan, tengo mucha energía!' },
+      boire: '¡Glu, glu!',
+      pat: '¡Jiji!',
+      encore: '¡Más!',
+      merci: '¡Gracias! ¡Qué rico!',
+      plusSoif: '¡Ya no tengo sed!',
+    },
     langue: 'Idioma',
     langueActuelle: 'Idioma: español',
     reglages: 'Ajustes rápidos',
@@ -96,3 +134,10 @@ export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
     errMotDePasse: 'Mínimo 6 caracteres.',
   },
 };
+
+export type TexteEntree = typeof fr;
+
+/** Tout ce que Chérie peut dire à table. */
+export const phrasesDeCherie = ({ cherie: p }: TexteEntree, bol: 'soupe' | 'etoiles') => [
+  p.coucou, p.demande[bol], p.fin[bol], p.merci, p.plusSoif, ...[p.manger[bol], p.boire, p.pat].map(m => `${m} ${p.encore}`),
+];

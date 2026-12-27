@@ -5,6 +5,7 @@ export { BoutonDessin } from './BoutonDessin';
 export { BoutonAjouter } from './BoutonAjouter';
 export { Echelle } from './Echelle';
 export { MoinsPlus } from './MoinsPlus';
+export { BoutonGlisser } from './BoutonGlisser';
 export { BoutonRond } from './BoutonRond';
 export { Fleche } from './Fleche';
 export { BulleCompagnon } from './BulleCompagnon';

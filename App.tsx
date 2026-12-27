@@ -1,5 +1,5 @@
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { JourScreen } from './src/screens/JourScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { JardinScreen } from './src/screens/JardinScreen';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
@@ -54,12 +55,16 @@ function MainTabs() {
 }
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
   const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
   const th = useTheme();
+  // La page de tous les jours, une fois par ouverture. Gardé en mémoire vive : jamais juste après
+  // l'inscription, ni quand on revient d'une autre application.
+  const [avecJour, setAvecJour] = useState(navKey === 'main');
+  useEffect(() => { if (navKey !== 'main') setAvecJour(false); }, [navKey]);
   return (
     <NavigationContainer
       key={navKey}
@@ -70,7 +75,10 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
       {/* contentStyle : le conteneur natif de chaque écran (native-stack) est blanc par
           défaut — sans ça, ce blanc apparaît brièvement dans les marges (encoche, barre
           du bas) avant/autour de l'écran, quel que soit le fond que celui-ci pose lui-même. */}
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
+      <Stack.Navigator
+        initialRouteName={navKey === 'main' ? (avecJour ? 'Jour' : 'Main') : undefined}
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}
+      >
         {!hasCompletedAuth ? (
           <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
         ) : !hasProfileSetup ? (
@@ -82,6 +90,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
         ) : (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen name="Jour" component={JourScreen} options={{ animation: 'fade' }} />
             <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
             <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />

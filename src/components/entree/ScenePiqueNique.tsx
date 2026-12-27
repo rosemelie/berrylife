@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
+import { useTexteEntree } from '../../hooks/useTexteEntree';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
-import { BulleCompagnon } from '../boutons';
 import { Cherie } from './Cherie';
 import type { ContenuBol } from './FenetreReglages';
 import { CUILLERE_VIDE, Dessin, VERRES, ZoneCaresse } from './objets';
@@ -21,8 +21,6 @@ const COULEURS_ECLAT = ['#FFB52E', '#FFFFFF', '#FA9157'];
 // Positions de la maquette, sur 390 de large. Tout est multiplié par `k`.
 const BOUCHE = { x: 195, y: 442 };
 const CUILLERE = { x: 176.5, y: 579, width: 133.5, height: 135.5 };
-/** La bulle descend sur la nappe quand le bol est rangé. */
-const BULLE_EN_BAS = 482;
 const VERRE = { x: 25.7, y: 642, width: 50, height: 74.7 };
 
 interface Envolee { id: number; duree: number; forme: string; couleur: string; x: number; y: number; dx: number; dy: number }
@@ -34,10 +32,13 @@ interface Props {
   bol: ContenuBol;
   /** De 0 à 3, à mesure que Chérie est choyée : le jour se lève. */
   onNiveau: (niveau: number) => void;
+  /** Ce que Chérie dit : la bulle est posée par la page, sous le bol. */
+  onPhrase: (phrase: string) => void;
 }
 
 /** Le pique-nique : on nourrit Chérie, on lui donne à boire, on lui caresse la tête. */
-export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
+export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau, onPhrase }: Props) {
+  const t = useTexteEntree();
   const sansAnimation = useSansAnimation();
   const appel = useRef(new Animated.Value(0)).current;
   const rangement = useRef(new Animated.Value(0)).current;
@@ -69,6 +70,8 @@ export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
       return { forme: ECLAT, couleur: COULEURS_ECLAT[i % 3], duree: 1000, x: 183, y: 390, dx: Math.cos(angle) * 165, dy: Math.sin(angle) * 165 };
     })),
   });
+
+  useEffect(() => onPhrase(phrase), [onPhrase, phrase]);
 
   // La cuillère puis le verre se dandinent pour inviter à jouer.
   useEffect(() => {
@@ -102,7 +105,7 @@ export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
       <View style={[cadre(68.3, 260.7, 254, 362), styles.decor]}>
         <Cherie humeur={humeur} caresses={caresses} sansAnimation={sansAnimation} largeur={254 * k} hauteur={362 * k} />
       </View>
-      <ZoneCaresse style={cadre(96, 262, 198, 130)} pas={62 * k} onCaresse={caresser} />
+      <ZoneCaresse label={t.caresser} style={cadre(96, 262, 198, 130)} pas={62 * k} onCaresse={caresser} />
 
       <Animated.View style={[fini ? styles.calqueRange : styles.calque, { opacity: range }]}>
         <View style={[cadre(95.4, 591.7, 200.3, 174.3), styles.decor]}><Dessin source={plat.bol} visible /></View>
@@ -111,7 +114,7 @@ export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
         ))}
         <ObjetAGlisser
           {...commun}
-          label={plat.donner}
+          label={bol === 'etoiles' ? t.donnerEtoile : t.donnerSoupe}
           repos={{ x: gauche + CUILLERE.x * k, y: haut + CUILLERE.y * k }}
           taille={{ width: CUILLERE.width * k, height: CUILLERE.height * k }}
           bout={{ x: 28 * k, y: 31 * k }}
@@ -125,7 +128,7 @@ export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
         </ObjetAGlisser>
         <ObjetAGlisser
           {...commun}
-          label="Donner à boire à Chérie"
+          label={t.donnerABoire}
           repos={{ x: gauche + VERRE.x * k, y: haut + VERRE.y * k }}
           taille={{ width: VERRE.width * k, height: VERRE.height * k }}
           bout={{ x: 40 * k, y: 8 * k }}
@@ -138,15 +141,6 @@ export function ScenePiqueNique({ k, gauche, haut, bol, onNiveau }: Props) {
         </ObjetAGlisser>
       </Animated.View>
 
-      {/* Accrochée par le bas : si la phrase est longue, la bulle grandit vers le haut. */}
-      <Animated.View
-        style={[styles.bulle, {
-          bottom: '100%', marginBottom: -(haut + 288 * k),
-          transform: [{ translateY: rangement.interpolate({ inputRange: [0, 1], outputRange: [0, BULLE_EN_BAS * k] }) }],
-        }]}
-      >
-        <BulleCompagnon compacte compagnon="cherry" texte={phrase} />
-      </Animated.View>
       {envolees.map(e => <Envol key={e.id} {...e} x={gauche + e.x * k} y={haut + e.y * k} k={k} />)}
     </View>
   );
@@ -207,6 +201,5 @@ const styles = StyleSheet.create({
   calqueRange: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   decor: { pointerEvents: 'none' },
   ombre: { borderRadius: '50%', backgroundColor: 'rgba(122,27,76,0.18)', pointerEvents: 'none' },
-  bulle: { position: 'absolute', left: 14, right: 14, zIndex: 4, pointerEvents: 'box-none' },
   envol: { position: 'absolute', zIndex: 6, pointerEvents: 'none' },
 });

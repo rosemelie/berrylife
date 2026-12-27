@@ -133,6 +133,10 @@ export const VISUELS = {
   flecheTraitGauche: [{ l: 54, h: 58, source: require('../../../assets/boutons/fleche_trait_gauche.webp') }],
   flecheTraitDroite: [{ l: 54, h: 58, source: require('../../../assets/boutons/fleche_trait_droite.webp') }],
   coche: [{ l: 30, h: 26, source: require('../../../assets/boutons/coche.webp') }],
+  violet: [{ l: 166, h: 60, source: require('../../../assets/boutons/violet_166.webp') }],
+  violetClair: [{ l: 166, h: 60, source: require('../../../assets/boutons/violet_clair_166.webp') }],
+  violetAppuye: [{ l: 166, h: 60, source: require('../../../assets/boutons/violet_appuye_166.webp') }],
+  vagueViolette: [{ l: 210, h: 12, source: require('../../../assets/quetes/calme_vague.webp') }],
   vague: [{ l: 210, h: 12, source: require('../../../assets/boutons/vague.webp') }],
 } satisfies Record<string, Visuel[]>;
 
