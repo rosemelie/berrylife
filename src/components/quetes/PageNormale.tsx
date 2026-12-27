@@ -1,0 +1,107 @@
+import React, { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useTheme } from '../../hooks/useTheme';
+import { useStore } from '../../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { BoutonAjouter, BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
+import { BandeBonbons } from './BandeBonbons';
+import { Carnet } from './Carnet';
+import { Fantome } from './Fantome';
+import { LigneQuete } from './LigneQuete';
+import { ProprietesPage } from './PageQuetes';
+import { SceneMonstre } from './SceneMonstre';
+import { Supplements } from './Supplements';
+import { Onglet, Quete } from './types';
+
+/** « Mes quêtes » en Normal : le monstre, les bonbons, puis le carnet. */
+export function PageNormale(p: ProprietesPage) {
+  const { listes, glissement, variation, message, seule, setSeule, duMoment } = p;
+  const { geste, enMain, survol } = glissement;
+  const { text } = useBerryStyle();
+  const th = useTheme();
+  const { darkMode, bonbonsCurrent, zeroEnergieMode } = useStore();
+  const [onglet, setOnglet] = useState<Onglet>('faire');
+  const [ouverte, setOuverte] = useState<number | null>(null);
+
+  const total = listes.faire.length + listes.coince.length + listes.finies.length;
+  const reste = total - listes.finies.length;
+  const titre = darkMode ? th.textMain : c.titre;
+  const doux = darkMode ? th.textSub : c.secondaire;
+
+  const finir = (q: Quete) => { setOuverte(null); p.deposer(q, 'faire', 'finies'); };
+  const choisir = () => {
+    // Une pause quand il reste peu de bonbons, sinon une quête qu'on peut se permettre. Toucher encore en propose une autre.
+    const peu = bonbonsCurrent <= 2;
+    const ideales = listes.faire.filter(q => (peu ? q.type === 'repos' : q.type !== 'repos' && -variation(q) <= bonbonsCurrent));
+    const choix = ideales.length ? ideales : listes.faire;
+    setOnglet('faire');
+    setOuverte(choix[(choix.findIndex(q => q.id === ouverte) + 1) % choix.length].id);
+  };
+  const dessous = (q: Quete) => q.id === ouverte && <BoutonPrincipal label="C’est fait !" onPress={() => finir(q)} style={styles.fait} />;
+
+  return (
+    <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: darkMode ? th.bg : '#FDEFF3' }]}>
+      <View ref={geste.page} collapsable={false} style={styles.page}>
+        <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain} contentContainerStyle={styles.contenu}>
+          <View style={styles.entete}>
+            <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
+            <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
+          </View>
+          {zeroEnergieMode && <BoutonSecondaire compact label="Mode Zéro Énergie actif" onPress={() => p.aller('ZeroEnergie')} style={styles.milieu} />}
+          {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
+          <BandeBonbons />
+          {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
+
+          {seule ? (
+            <>
+              {duMoment ? (
+                <View style={styles.papier}>
+                  <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} onCrayon={() => p.modifier(duMoment)}>
+                    <BoutonPrincipal label="C’est fait !" onPress={() => finir(duMoment)} style={styles.fait} />
+                  </LigneQuete>
+                </View>
+              ) : <Text style={[text(17, berryFonts.bouton), styles.message, { color: doux }]}>Rien à faire.</Text>}
+              <View style={styles.liens}>
+                {listes.faire.length > 1 && <LienDiscret label="Une autre" onPress={p.autre} couleur={titre} />}
+                <LienDiscret label="Toutes mes quêtes" onPress={() => setSeule(false)} couleur={titre} />
+              </View>
+            </>
+          ) : (
+            <>
+              <View style={styles.boutons}>
+                {!!listes.faire.length && <BoutonPrincipal label="Choisis pour moi" onPress={choisir} style={styles.choisir} />}
+                <BoutonAjouter label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
+              </View>
+              {!!total && (
+                <Carnet
+                  listes={listes} onglet={onglet} onOnglet={o => { setOnglet(o); setOuverte(null); }} variation={variation}
+                  glissement={glissement} deposer={p.deposer} modifier={p.modifier}
+                  toucher={q => setOuverte(ouverte === q.id ? null : q.id)} dessous={dessous}
+                />
+              )}
+              <Supplements {...p.supplements} titre={titre} doux={doux} />
+            </>
+          )}
+        </ScrollView>
+        <Fantome enMain={enMain} vise={!!survol} geste={geste} variation={enMain ? variation(enMain.quete) : 0} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1 },
+  contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
+  entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
+  titre: { flex: 1 },
+  milieu: { alignSelf: 'center' },
+  message: { textAlign: 'center' },
+  boutons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  choisir: { flexGrow: 4, flexBasis: 176, paddingHorizontal: 10 },
+  ajouter: { flexGrow: 3, flexBasis: 134, paddingHorizontal: 6 },
+  papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  fait: { marginHorizontal: 20, marginTop: 2, marginBottom: 6 },
+  liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: 12 },
+});

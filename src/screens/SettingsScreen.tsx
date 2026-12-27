@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import * as Haptics from 'expo-haptics';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { MoinsPlus } from '../components/boutons';
 import { useStore } from '../store/useStore';
 import { colors, spacing, fonts } from '../theme';
 import { COMPANIONS } from '../data/companions';
@@ -75,22 +76,12 @@ export function SettingsScreen() {
 
   const withBuzz = (fn: () => void) => () => { buzz(); fn(); };
 
-  const sizeDown = withBuzz(() => {
-    const i = TEXT_SIZES.indexOf(store.textSize);
-    if (i > 0) store.setTextSize(TEXT_SIZES[i - 1]);
-  });
-  const sizeUp = withBuzz(() => {
-    const i = TEXT_SIZES.indexOf(store.textSize);
-    if (i < TEXT_SIZES.length - 1) store.setTextSize(TEXT_SIZES[i + 1]);
-  });
   const selectJarSize = (max: number) => withBuzz(() => {
     store.setBonbonsReference(max);
   })();
-  const customBons = (d: number) => withBuzz(() => {
-    store.setBonbonsReference(store.bonbonsReference + d);
-  })();
-  const changeResetHourDown = withBuzz(() => store.setBonbonResetHour(store.bonbonResetHour - 1));
-  const changeResetHourUp = withBuzz(() => store.setBonbonResetHour(store.bonbonResetHour + 1));
+  const changeTextSize = (i: number) => withBuzz(() => store.setTextSize(TEXT_SIZES[i]))();
+  const customBons = (max: number) => withBuzz(() => store.setBonbonsReference(max))();
+  const changeResetHour = (heure: number) => withBuzz(() => store.setBonbonResetHour(heure))();
 
   // Applique les préférences visuelles à l'écran
   const dark = store.darkMode || store.overstimulatedMode;
@@ -98,6 +89,8 @@ export function SettingsScreen() {
   const cardBg = dark ? '#1B1236' : '#FEEEFC';
   const cardBorder = dark ? '#2D1D58' : '#F9B0F0';
   const textColor = dark ? '#FEEEFC' : colors.chocolateKisses;
+  // Le rouge et le violet des modèles ne se lisent pas sur le fond sombre de cet écran.
+  const couleurNombre = dark ? textColor : undefined;
   const subColor = dark ? '#DE7CCB' : '#A72A8E';
 
   const fontFamily = store.dyslexiaFont ? 'OpenDyslexic' : fonts.body;
@@ -208,13 +201,13 @@ export function SettingsScreen() {
             <View style={[s.divider, { backgroundColor: cardBorder }]} />
             <SRow icon="🔤" bg={dark ? '#1B1236' : '#F1F9EC'} title="Taille du texte"
               desc={`Actuelle : ${store.textSize}`}
-              right={
-                <View style={s.stepper}>
-                  <TouchableOpacity style={s.stepBtn} onPress={sizeDown}><Text style={s.stepTxt}>−</Text></TouchableOpacity>
-                  <Text style={[s.stepVal, { color: textColor, fontFamily: headingFont, fontSize: fs(15), letterSpacing }]}>{store.textSize}</Text>
-                  <TouchableOpacity style={s.stepBtn} onPress={sizeUp}><Text style={s.stepTxt}>+</Text></TouchableOpacity>
-                </View>
-              } />
+              right={null} />
+            <View style={s.moinsPlus}>
+              <MoinsPlus
+                nom="Taille du texte" valeur={TEXT_SIZES.indexOf(store.textSize)} min={0} max={TEXT_SIZES.length - 1}
+                affichage={store.textSize} onChange={changeTextSize} couleur={couleurNombre}
+              />
+            </View>
             <View style={[s.divider, { backgroundColor: cardBorder }]} />
             <SRow icon="🎞️" bg={dark ? '#1B1236' : '#FEF7E7'} title="Réduire les animations"
               desc="Pour les profils sensibles au mouvement"
@@ -342,11 +335,7 @@ export function SettingsScreen() {
               </View>
 
               <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing, marginTop: 12, marginBottom: 6 }]}>Ou choisis ta propre valeur</Text>
-              <View style={s.stepper}>
-                <TouchableOpacity style={s.stepBtn} onPress={() => customBons(-1)}><Text style={s.stepTxt}>−</Text></TouchableOpacity>
-                <Text style={[s.stepVal, { color: textColor, fontFamily: headingFont, letterSpacing }]}>{store.bonbonsReference}</Text>
-                <TouchableOpacity style={s.stepBtn} onPress={() => customBons(1)}><Text style={s.stepTxt}>+</Text></TouchableOpacity>
-              </View>
+              <MoinsPlus nom="Taille de la bonbonnière" valeur={store.bonbonsReference} min={1} onChange={customBons} couleur={couleurNombre} />
             </View>
             <View style={[s.divider, { backgroundColor: cardBorder }]} />
             <View style={{ padding: 13 }}>
@@ -354,11 +343,10 @@ export function SettingsScreen() {
               <Text style={[s.srowDesc, { color: subColor, fontFamily: fontFamily, fontSize: fs(11), letterSpacing, marginBottom: 10 }]}>
                 La bonbonnière se recharge chaque jour à {String(store.bonbonResetHour).padStart(2, '0')}:00
               </Text>
-              <View style={s.stepper}>
-                <TouchableOpacity style={s.stepBtn} onPress={changeResetHourDown}><Text style={s.stepTxt}>−</Text></TouchableOpacity>
-                <Text style={[s.stepVal, { color: textColor, fontFamily: headingFont, letterSpacing }]}>{String(store.bonbonResetHour).padStart(2, '0')}:00</Text>
-                <TouchableOpacity style={s.stepBtn} onPress={changeResetHourUp}><Text style={s.stepTxt}>+</Text></TouchableOpacity>
-              </View>
+              <MoinsPlus
+                nom="Heure de réinitialisation" valeur={store.bonbonResetHour} min={0} max={8}
+                affichage={`${String(store.bonbonResetHour).padStart(2, '0')}:00`} onChange={changeResetHour} couleur={couleurNombre}
+              />
             </View>
             <View style={[s.divider, { backgroundColor: cardBorder }]} />
             <SRow icon="🔔" bg={dark ? '#1B1236' : '#F1F9EC'} title="Alerte à 75% d'énergie"
@@ -570,10 +558,7 @@ const s = StyleSheet.create({
   togThumb: { position: 'absolute', width: 18, height: 18, borderRadius: 9, backgroundColor: '#FEEEFC', top: 3, left: 3, shadowColor: '#0A0613', shadowOpacity: 0.15, shadowRadius: 2, elevation: 2 },
   togThumbOn: { left: 23 },
 
-  stepper: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  stepBtn: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: '#DE7CCB', alignItems: 'center', justifyContent: 'center' },
-  stepTxt: { color: '#DE7CCB', fontSize: 16, fontWeight: '700', lineHeight: 20 },
-  stepVal: { fontFamily: fonts.heading, fontSize: 15, color: colors.chocolateKisses, minWidth: 28, textAlign: 'center' },
+  moinsPlus: { paddingBottom: 13 },
 
   fontPreview: { borderRadius: 12, padding: 14, borderWidth: 1.5 },
   jarSizeBtn: { flex: 1, alignItems: 'center', borderRadius: 14, borderWidth: 1.5, paddingVertical: 10, gap: 2 },

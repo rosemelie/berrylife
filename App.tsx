@@ -41,6 +41,19 @@ const Tab = createBottomTabNavigator();
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<Record<string, object | undefined>>();
 
+const couleursMenu = (dark: boolean) => ({
+  tabBarStyle: {
+    backgroundColor: dark ? '#1a1520' : '#fff',
+    borderTopColor: dark ? '#3a3050' : '#dbb8e8',
+    borderTopWidth: 1.5,
+    height: 68,
+    paddingBottom: 8,
+    paddingTop: 8,
+  },
+  tabBarActiveTintColor: dark ? '#c080e0' : '#c060c0',
+  tabBarInactiveTintColor: dark ? '#7060a0' : '#b090b8',
+});
+
 function MainTabs() {
   const { overstimulatedMode, darkMode, dyslexiaFont } = useStore();
   const dark = darkMode || overstimulatedMode;
@@ -50,20 +63,11 @@ function MainTabs() {
       initialRouteName="Accueil"
       screenOptions={{
         headerShown: false,
-        tabBarStyle: {
-          backgroundColor: dark ? '#1a1520' : '#fff',
-          borderTopColor: dark ? '#3a3050' : '#dbb8e8',
-          borderTopWidth: 1.5,
-          height: 68,
-          paddingBottom: 8,
-          paddingTop: 8,
-        },
+        ...couleursMenu(dark),
         tabBarItemStyle: {
           alignItems: 'center',
           justifyContent: 'center',
         },
-        tabBarActiveTintColor: dark ? '#c080e0' : '#c060c0',
-        tabBarInactiveTintColor: dark ? '#7060a0' : '#b090b8',
         tabBarLabelStyle: {
           fontFamily: tabFont,
           fontSize: 9,
@@ -91,7 +95,11 @@ function MainTabs() {
       <Tab.Screen
         name="Quête"
         component={QuetesScreen}
-        options={{ tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} /> }}
+        options={({ route }) => ({
+          tabBarIcon: ({ color, focused }) => <Ionicons name={focused ? 'basket' : 'basket-outline'} size={22} color={color} />,
+          // La page claire en Overstimulated garde le menu clair habituel.
+          ...(overstimulatedMode && (route.params as { carnet?: boolean } | undefined)?.carnet ? couleursMenu(false) : {}),
+        })}
       />
       <Tab.Screen
         name="Journal"
@@ -121,7 +129,13 @@ function MainTabs() {
   );
 }
 
-function AppNavigator({ onRoute }: { onRoute: (nom?: string) => void }) {
+// Les nouvelles pages ont leurs propres boutons en haut. Sur « Quête », seulement une fois le test passé.
+const boutonsDansLaPage = () => {
+  const route = navRef.getCurrentRoute() as { name: string; params?: { carnet?: boolean } } | undefined;
+  return route?.name === 'Compagnon' || (route?.name === 'Quête' && !!route.params?.carnet);
+};
+
+function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
   const navKey = !hasCompletedAuth ? 'auth' : !hasProfileSetup ? 'setup' : !hasOnboarded ? 'onboarding' : !hasSeenAdaptationSuggestions ? 'suggestions' : 'main';
   const th = useTheme();
@@ -129,8 +143,8 @@ function AppNavigator({ onRoute }: { onRoute: (nom?: string) => void }) {
     <NavigationContainer
       key={navKey}
       ref={navRef}
-      onReady={() => onRoute(navRef.getCurrentRoute()?.name)}
-      onStateChange={() => onRoute(navRef.getCurrentRoute()?.name)}
+      onReady={() => onRoute(boutonsDansLaPage())}
+      onStateChange={() => onRoute(boutonsDansLaPage())}
     >
       {/* contentStyle : le conteneur natif de chaque écran (native-stack) est blanc par
           défaut — sans ça, ce blanc apparaît brièvement dans les marges (encoche, barre
@@ -292,7 +306,7 @@ function AppContent() {
   const { hasHydrated, hasCompletedAuth, authEmail, hasProfileSetup, hasOnboarded } = useStore();
   const isReturningAccount = hasCompletedAuth && !!authEmail && hasProfileSetup && hasOnboarded;
   const [showSplash, setShowSplash] = useState(true);
-  const [route, setRoute] = useState<string>();
+  const [sansIcones, setSansIcones] = useState(false);
   const isQaMode = Platform.OS === 'web'
     && typeof window !== 'undefined'
     && new URLSearchParams(window.location.search).get('qa') === '1';
@@ -311,10 +325,9 @@ function AppContent() {
 
   return (
     <View style={{ flex: 1 }}>
-      <AppNavigator onRoute={setRoute} />
-      {/* La page « Parler à son compagnon » a ses propres boutons et son propre rappel. */}
-      {route !== 'Compagnon' && <GlobalTopIcons />}
-      {route !== 'Compagnon' && <ZeroEnergieBanner />}
+      <AppNavigator onRoute={setSansIcones} />
+      {!sansIcones && <GlobalTopIcons />}
+      {!sansIcones && <ZeroEnergieBanner />}
     </View>
   );
 }

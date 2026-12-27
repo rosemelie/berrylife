@@ -32,7 +32,7 @@ export interface JardinPlantInstance {
   plantedAt: number;
 }
 
-interface BerryState {
+export interface BerryState {
   // true une fois la réhydratation AsyncStorage terminée — évite un flash de l'écran
   // d'entrée (état par défaut) avant que l'état persisté (compte déjà connecté, etc.)
   // ne soit chargé. Voir App.tsx, qui n'affiche rien tant que ce n'est pas true.
@@ -143,7 +143,7 @@ interface BerryState {
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
   todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey }[];
   todayDoneIds: number[];
-  todaySkippedIds: number[];
+  todaySkippedIds: number[]; // l'onglet « Ça coince »
   todayScore: number;
   // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
   // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
@@ -230,6 +230,7 @@ interface BerryState {
   markTodayQuestDone: (id: number) => void;
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
+  unmarkTodayQuestSkipped: (id: number) => void;
   addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority }) => void;
   removeQuestFromBasket: (id: number) => void;
   updateQuestCost: (id: number, cost: number) => void;
@@ -624,6 +625,7 @@ export const useStore = create<BerryState>()(
         };
       }),
       markTodayQuestSkipped: (id) => set((s) => ({ todaySkippedIds: s.todaySkippedIds.includes(id) ? s.todaySkippedIds : [...s.todaySkippedIds, id] })),
+      unmarkTodayQuestSkipped: (id) => set((s) => ({ todaySkippedIds: s.todaySkippedIds.filter(i => i !== id) })),
       // Historise les quêtes ajoutées manuellement par jour — sert uniquement à détecter une
       // rafale (Mode Accalmie, ≥2x la moyenne des 7 derniers jours) pour un signal doux du
       // compagnon, jamais un blocage (voir data/accalmie.ts, HomeScreen).

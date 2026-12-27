@@ -3,6 +3,8 @@ export { ReponseImportante, ReponseSecondaire, Etiquette } from './Reponses';
 export { OngletsCarnet, Pastille } from './Onglets';
 export { BoutonDessin } from './BoutonDessin';
 export { BoutonAjouter } from './BoutonAjouter';
+export { Echelle } from './Echelle';
+export { MoinsPlus } from './MoinsPlus';
 export { BoutonRond } from './BoutonRond';
 export { Fleche } from './Fleche';
 export { BulleCompagnon } from './BulleCompagnon';

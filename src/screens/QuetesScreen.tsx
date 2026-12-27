@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput, Image, Modal,
+  View, ScrollView, StyleSheet, TouchableOpacity, Text, Image, Modal,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,7 +10,11 @@ import { useStore, Priority } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing } from '../theme';
 import { Cauldron } from '../components';
-import { getBonbonStade, STADE_LABEL, STADE_COST_MULTIPLIER, BONBON_WORDS } from '../data/bonbonStades';
+import { PageQuetes } from '../components/quetes/PageQuetes';
+import { MONSTRES } from '../components/quetes/dessins';
+import { MonstreDuJour } from '../components/quetes/SceneMonstre';
+import { Quete, SaisieQuete } from '../components/quetes/types';
+import { BONBON_WORDS } from '../data/bonbonStades';
 import {
   REGULAR_CHIPS, SPECIAL_CHIPS, CATEGORY_LABEL, ChipCategory,
   sumRegularEffects, computeDailyBocal, findSpecialChip, findRegularChip,
@@ -23,29 +27,9 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
-import { DefiQuest, DEFI_CATEGORY_META, pickRandomDefis, findDefi } from '../data/defi';
+import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
-// Priorité d'action (feuille de route p.28) — neutre → urgente
-const PRIORITY_LEVELS: { key: Priority; label: string; color: string; border: string }[] = [
-  { key: 'neutre',     label: 'Neutre',    color: '#FEEEFC', border: '#D9EEC9' },
-  { key: 'faible',     label: 'Faible',    color: '#F8CB62', border: '#F7BD36' },
-  { key: 'modere',     label: 'Modérée',   color: '#F5AE0A', border: '#F5AE0A' },
-  { key: 'importante', label: 'Importante',color: colors.cerise, border: '#A30005' },
-  { key: 'urgente',    label: 'Urgente',   color: '#1B1236', border: '#0A0613' },
-];
-const PRIORITY_MAP: Record<Priority, typeof PRIORITY_LEVELS[number]> = Object.fromEntries(PRIORITY_LEVELS.map(p => [p.key, p])) as any;
-
-// Icônes du stade de bonbonnière (remplace les emoji de STADE_EMOJI, propres à cet écran)
-const STADE_ICON: Record<string, string> = {
-  remplie: 'happy', normale: 'happy-outline', gourmande: 'restaurant', affamee: 'alert-circle', malade: 'skull',
-};
-
-// Nom du monstre du jour — nom de pâtisserie + humeur (ex: "Fraisier Frustré"), stable toute la journée.
-const MONSTER_PASTRIES: { name: string; fem?: boolean }[] = [
-  { name: 'Fraisier' }, { name: 'Number Cake' }, { name: 'Cupcake' }, { name: 'Éclair' },
-  { name: 'Macaron' }, { name: 'Cannelé' }, { name: 'Tiramisu' },
-  { name: 'Chouquette', fem: true }, { name: 'Tartelette', fem: true }, { name: 'Brioche', fem: true },
-];
+// Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
 const MONSTER_MOODS: { m: string; f: string }[] = [
   { m: 'grognon',    f: 'grognonne' },
   { m: 'agité',      f: 'agitée' },
@@ -61,11 +45,11 @@ function getDayOfYear() {
   const start = new Date(now.getFullYear(), 0, 0);
   return Math.floor((now.getTime() - start.getTime()) / 86400000);
 }
-function getTodayMonsterName() {
+function getTodayMonster(): MonstreDuJour {
   const day = getDayOfYear();
-  const pastry = MONSTER_PASTRIES[day % MONSTER_PASTRIES.length];
-  const mood = MONSTER_MOODS[(day * 7 + 3) % MONSTER_MOODS.length]; // décalage pour ne pas tourner en synchro avec pastry
-  return `${pastry.name} ${pastry.fem ? mood.f : mood.m}`;
+  const espece = MONSTRES[day % MONSTRES.length];
+  const mood = MONSTER_MOODS[(day * 7 + 3) % MONSTER_MOODS.length]; // décalage pour ne pas tourner en synchro avec l'espèce
+  return { espece, humeur: espece.fem ? mood.f : mood.m };
 }
 
 // ── Données quêtes (panier_du_jour.html) — icône Ionicons plutôt qu'emoji ───────
@@ -104,8 +88,6 @@ const ENERGIE_LEVELS = [
   { min:10, max:15, icon:'rocket',   label:'Grande journée !',    color: colors.chocolateKisses,maxCost:28, types:['repos','routine','mission','attaque'], maxQuests:7 },
 ];
 
-const TYPE_ICON: Record<string, string> = { repos:'flower', routine:'repeat', mission:'locate', attaque:'flash' };
-const TYPE_LABELS: Record<string, string> = { repos:'repos', routine:'routine', mission:'mission', attaque:'attaque' };
 
 const REWARD_MAP: Record<string, number> = { repos:2, routine:2, mission:3, attaque:5 };
 
@@ -117,22 +99,6 @@ const REGLES_QUESTS = [
   { id:904, type:'routine', label:"S'étirer doucement 5 minutes",         cost:1, icon:'flower' },
   { id:905, type:'routine', label:'Manger quelque chose de nourrissant',  cost:2, icon:'nutrition', foodRelated:true },
 ];
-
-// Échelle de difficulté nommée (feuille de route) — coût en % de la bonbonnière max
-const DIFFICULTY_LEVELS = [
-  { key: 'nul',    label: 'Même pas mal', pct: 0    },
-  { key: 'petit',  label: 'Petit effort', pct: 0.05 },
-  { key: 'faible', label: 'Faible',       pct: 0.20 },
-  { key: 'piq',    label: 'Piquante',     pct: 0.35 },
-  { key: 'mod',    label: 'Modérée',      pct: 0.50 },
-  { key: 'fat',    label: 'Fatigante',    pct: 0.75 },
-  { key: 'energ',  label: 'Énergivore',   pct: 0.95 },
-  { key: 'monstre',label: 'Monstre',      pct: 1.00 },
-] as const;
-
-// Échelle visuelle de difficulté (8 crans) — une seule teinte, du clair au foncé.
-// Les noms de DIFFICULTY_LEVELS restent internes/dev, jamais affichés à l'utilisateur.
-const DIFF_SCALE_COLORS = ['33', '4D', '66', '80', '99', 'B3', 'D9', 'FF'].map(a => colors.raspberry + a);
 
 function getLevel(score: number) {
   return ENERGIE_LEVELS.find(l => score >= l.min && score <= l.max) || ENERGIE_LEVELS[2];
@@ -243,9 +209,9 @@ export function QuetesScreen() {
     reduceAnimations,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
-    todayBasket, todayDoneIds, todaySkippedIds, todayScore,
+    todayBasket,
     setTodayBasket, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, removeQuestFromBasket, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
+    addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
     bonbonVocabulary,
   } = useStore();
   const th = useTheme();
@@ -259,17 +225,6 @@ export function QuetesScreen() {
   // s'appliquent sans que les chips "malade"/"menstruation" n'apparaissent sélectionnés.
   const [selectedRegular, setSelectedRegular] = useState<string[]>(() => (sickModeActive ? ['malade'] : [])); // ids REGULAR_CHIPS cochés
   const [selectedSpecial, setSelectedSpecial] = useState<string[]>(() => (reglesModeActive ? ['menstruation'] : [])); // ids SPECIAL_CHIPS cochés
-  const [addingQuest, setAddingQuest] = useState(false);
-  const [newQuestLabel, setNewQuestLabel] = useState('');
-  const [newQuestDiff, setNewQuestDiff] = useState(2); // index dans DIFFICULTY_LEVELS — 'Faible' par défaut
-  const [newQuestPriority, setNewQuestPriority] = useState<Priority>('neutre');
-  const [questSettingsOpen, setQuestSettingsOpen] = useState(false); // affiche la ligne réglages sur chaque quête
-  const [editingCostId, setEditingCostId] = useState<number | null>(null); // quête dont on modifie la difficulté
-  const [editingPriorityId, setEditingPriorityId] = useState<number | null>(null); // quête dont on modifie la priorité
-  const [focusMode, setFocusMode] = useState(false); // affiche une seule quête à la fois (feuille de route p.29)
-  const [focusOffset, setFocusOffset] = useState(0); // permet de "passer" une quête sans la marquer faite
-  const [renamingId, setRenamingId] = useState<number | null>(null); // quête dont on modifie le nom
-  const [renameValue, setRenameValue] = useState('');
   // Quêtes du pool Jeûne cochées aujourd'hui — local comme SURVIVAL_QUESTS de ZeroEnergieScreen,
   // ce ne sont pas des quêtes du panier généré (todayBasket) mais un pool à part, à part entière
   // en dehors de l'économie de score/bocal (voir data/jeune.ts).
@@ -289,9 +244,10 @@ export function QuetesScreen() {
   // qu'un chip suggestion_avant_panier est coché et que la modale n'a pas été traitée une fois.
   const [suggestionModalOpen, setSuggestionModalOpen] = useState(false);
 
+  // La page des quêtes a ses propres boutons : l'app retire alors ses icônes du haut (voir App.tsx).
+  useEffect(() => { nav.setParams({ carnet: phase === 'basket' }); }, [nav, phase]);
+
   const gentleMode = reglesModeActive || sickModeActive;
-  const bonbonStade = getBonbonStade(bonbonsCurrent, bonbonsMax);
-  const stadeMultiplier = STADE_COST_MULTIPLIER[bonbonStade];
   // Menstruation : quêtes plus douces mais coût en bonbons plus énergivore (×1.5).
   // Maladie : quêtes douces avec récompenses doublées (inchangé).
   const menstruationCostMultiplier = reglesModeActive ? 1.5 : 1;
@@ -445,7 +401,7 @@ export function QuetesScreen() {
   // Coût réellement débité de la bonbonnière pour une quête (aligné sur le "-X⭐" affiché sur la carte).
   const getCost = (q: { cost: number }) => Math.round(q.cost * menstruationCostMultiplier);
 
-  const handleDone = (q: typeof ALL_QUESTS[0]) => {
+  const handleDone = (q: Quete) => {
     markTodayQuestDone(q.id);
     // Repos = restaure de l'énergie ; les autres types en consomment (coût affiché sur la carte).
     if (q.type === 'repos') {
@@ -469,7 +425,7 @@ export function QuetesScreen() {
   };
 
   // Permet d'annuler une quête cochée par erreur — retire l'effet donné (récompense ou coût).
-  const handleUndo = (q: typeof ALL_QUESTS[0]) => {
+  const handleUndo = (q: Quete) => {
     unmarkTodayQuestDone(q.id);
     if (q.type === 'repos') consumeBonbons(getReward(q) * rewardMultiplier);
     else restoreBonbons(getCost(q));
@@ -477,30 +433,18 @@ export function QuetesScreen() {
     addGrowthPoints(-getReward(q));
   };
 
-  const submitRename = () => {
-    const label = renameValue.trim();
-    if (label && renamingId != null) updateQuestLabel(renamingId, label);
-    setRenamingId(null);
-  };
+  // Ce que la quête change dans la bonbonnière : négatif si elle en demande, positif si elle en rend.
+  const variation = (q: Quete) => (q.type === 'repos' ? getReward(q) * rewardMultiplier : -getCost(q));
 
-  const submitNewQuest = () => {
-    const label = newQuestLabel.trim();
-    if (!label) return;
-    const cost = Math.round(bonbonsMax * DIFFICULTY_LEVELS[newQuestDiff].pct * stadeMultiplier);
-    addCustomQuest({ label, icon: 'sparkles', cost, priority: newQuestPriority });
-    setNewQuestLabel('');
-    setNewQuestDiff(2);
-    setNewQuestPriority('neutre');
-    setAddingQuest(false);
-  };
+  const creerQuete = ({ nom, cout = 1, importance = 'neutre' }: SaisieQuete) =>
+    addCustomQuest({ label: nom, icon: 'sparkles', cost: cout, priority: importance });
 
-  const lvl = getLevel(todayScore);
-  const activeBasket = todayBasket.filter(q => !todaySkippedIds.includes(q.id));
-  const doneCount = activeBasket.filter(q => todayDoneIds.includes(q.id)).length;
-  const monsterName = getTodayMonsterName();
-  const allDone = activeBasket.length > 0 && doneCount === activeBasket.length;
-  const xpToday = activeBasket.filter(q => todayDoneIds.includes(q.id)).reduce((sum, q) => sum + getReward(q) * 25, 0);
-  const urgentRemaining = activeBasket.filter(q => !todayDoneIds.includes(q.id) && (q.priority === 'urgente' || q.priority === 'importante')).length;
+  // On ne change que ce qui a été touché.
+  const changerQuete = (q: Quete, { nom, cout, importance }: SaisieQuete) => {
+    if (nom !== q.label) updateQuestLabel(q.id, nom);
+    if (cout) updateQuestCost(q.id, cout);
+    if (importance) updateQuestPriority(q.id, importance);
+  };
 
   // ── ÉTAPE 1 : QUALITÉ DE SOMMEIL (récupération nocturne) ────────────────────
   if (phase === 'sleep') {
@@ -804,415 +748,27 @@ export function QuetesScreen() {
     );
   }
 
-  // ── PANIER ────────────────────────────────────────────────────────────────
-  // Ordre de priorité pour le Mode Focus — urgente d'abord, neutre en dernier.
-  const PRIORITY_ORDER: Record<Priority, number> = { urgente: 4, importante: 3, modere: 2, faible: 1, neutre: 0 };
-  const focusQueue = activeBasket
-    .filter(q => !todayDoneIds.includes(q.id))
-    .slice()
-    .sort((a, b) => (PRIORITY_ORDER[b.priority] ?? 0) - (PRIORITY_ORDER[a.priority] ?? 0));
-  const focusCurrent = focusQueue.length > 0 ? focusQueue[focusOffset % focusQueue.length] : null;
-  // Panier trié par priorité (urgente → neutre) — tri stable, à cost/ordre égal on garde l'ordre d'origine.
-  const sortedBasket = activeBasket.slice().sort((a, b) => (PRIORITY_ORDER[b.priority] ?? 0) - (PRIORITY_ORDER[a.priority] ?? 0));
-
+  // ── LA PAGE DES QUÊTES ────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-      {!th.dark && <LinearGradient colors={['#FDE1F9','#FCE8BA','#F1F9EC']} style={StyleSheet.absoluteFill} />}
-
-      {/* Header */}
-      <View style={[s.header, { backgroundColor: th.headerBg }]}>
-        <Text style={[s.headerTitle, { color: th.textMain, fontFamily: th.heading }]}>Quêtes</Text>
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: spacing.md, paddingBottom: 100 }}>
-        {/* Fraisier + Barre progression */}
-        <View style={[s.fraisierCard, { backgroundColor: th.cardBg }]}>
-          <View style={s.fraisierTitleRow}>
-            <View style={s.fraisierBadge}><Ionicons name={lvl.icon as any} size={16} color={colors.raspberry} /></View>
-            <Text style={[s.fraisierTitle, { color: colors.chocolateKisses, fontFamily: th.heading }]}>
-              {monsterName}
-            </Text>
-          </View>
-          <View style={s.progressBar}>
-            <View style={[s.progressFill, { width: `${(doneCount / activeBasket.length) * 100}%` as any }]} />
-          </View>
-          <Text style={[s.progressText, { color: th.textSub, fontFamily: th.body }]}>
-            {doneCount}/{activeBasket.length}
-          </Text>
-        </View>
-
-        {/* Message explicatif rose */}
-        {gentleMode && (
-          <View style={[s.explanationBanner, { backgroundColor: colors.strawberryMilkshake + '30' }]}>
-            <Text style={[s.explanationText, { color: th.textMain, fontFamily: th.body }]}>
-              {sickModeActive && reglesModeActive
-                ? 'Maladie + Menstruation actifs — quêtes douces, récompenses ×2'
-                : sickModeActive
-                ? 'Maladie active — quêtes douces uniquement, récompenses ×2'
-                : "Menstruation active — quêtes plus douces et reposantes"}
-            </Text>
-          </View>
-        )}
-
-        {/* Bonbons restants */}
-        <Text style={[s.bonbonsText, { color: th.textMain, fontFamily: th.body }]}>
-          il te reste <Text style={{ fontFamily: th.heading, color: colors.raspberry }}>{bonbonsCurrent}</Text> {words.plural} pour la journée
-        </Text>
-
-        {/* Résumé du jour — infos qui ne sont pas déjà sur la carte du monstre */}
-        {activeBasket.length > 0 && (
-          <View style={s.dayStatsRow}>
-            <View style={s.dayStatChip}>
-              <Ionicons name="sparkles" size={12} color={colors.raspberry} />
-              <Text style={[s.dayStatTxt, { fontFamily: th.bodyBold }]}>{xpToday}xp aujourd'hui</Text>
-            </View>
-            {urgentRemaining > 0 && (
-              <View style={[s.dayStatChip, { backgroundColor: colors.cerise + '20' }]}>
-                <View style={[s.priorityDot, { backgroundColor: PRIORITY_MAP.urgente.color, borderColor: PRIORITY_MAP.urgente.border, marginRight: 0 }]} />
-                <Text style={[s.dayStatTxt, { fontFamily: th.bodyBold, color: colors.cerise }]}>
-                  {urgentRemaining} priorité{urgentRemaining > 1 ? 's' : ''} à ne pas oublier
-                </Text>
-              </View>
-            )}
-          </View>
-        )}
-
-        {allDone && (
-          <View style={s.allDoneBanner}>
-            <Text style={[s.allDoneTxt, { fontFamily: th.heading }]}>Toutes tes quêtes du jour sont faites ! 🎉</Text>
-            <Text style={[s.allDoneSub, { fontFamily: th.body }]}>{monsterName} est vaincu.e. Tu peux souffler.</Text>
-          </View>
-        )}
-
-        {/* Mode Jeûne — pool à part, hors économie du panier généré (aucun impact sur la
-            Bonbonnière). Seules les quêtes de la fenêtre horaire en cours + le recueillement
-            libre sont proposées ; jamais formulé en effort ou en mérite. */}
-        {jeuneActiveToday && (
-          <View style={[s.jeuneBox, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            <View style={s.jeuneHeaderRow}>
-              <Ionicons name="moon" size={16} color={colors.blueberry} />
-              <Text style={[s.jeuneTitle, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(13) }]}>Mode Jeûne actif</Text>
-            </View>
-            <Text style={[s.jeuneSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>
-              {jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée'} — aucune suggestion de repas n'apparaît pendant ta journée de jeûne.
-            </Text>
-            {visibleJeuneQuests.length > 0 ? (
-              <View style={{ gap: 8, marginTop: 10 }}>
-                {visibleJeuneQuests.map(q => {
-                  const isDone = doneJeune.includes(q.id);
-                  return (
-                    <TouchableOpacity
-                      key={q.id}
-                      style={[s.jeuneQuestRow, { borderColor: th.cardBorder }, isDone && s.jeuneQuestRowDone]}
-                      onPress={() => toggleJeuneQuest(q.id)}
-                      activeOpacity={0.8}
-                    >
-                      <View style={[s.checkboxSmall, isDone && s.checkboxSmallDone]}>
-                        {isDone && <Text style={{ color: '#FEEEFC', fontSize: 11, fontWeight: 'bold' }}>✓</Text>}
-                      </View>
-                      <Text style={{ fontSize: 16 }}>{q.icon}</Text>
-                      <Text numberOfLines={1} style={[s.jeuneQuestLabel, { color: th.textMain, fontFamily: th.body, fontSize: th.fs(12) }, isDone && { textDecorationLine: 'line-through' }]}>
-                        {q.label}
-                      </Text>
-                      <Text style={[s.jeuneQuestValue, { color: q.value > 0 ? colors.raspberry : q.value < 0 ? colors.cerise : th.textSub, fontFamily: th.bodyBold }]}>
-                        {q.value > 0 ? `+${q.value}⭐` : q.value < 0 ? `${q.value}⭐` : '—'}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            ) : (
-              <Text style={[s.jeuneSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11), marginTop: 8 }]}>
-                Rien à faire ici pour l'instant.
-              </Text>
-            )}
-          </View>
-        )}
-
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <TouchableOpacity onPress={() => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); }} style={s.refaireBtn} activeOpacity={0.7}>
-            <Ionicons name="refresh" size={16} color={colors.raspberry} />
-            <Text style={[s.refaireBtnTxt, { fontFamily: th.bodyBold }]}>Refaire le test</Text>
-          </TouchableOpacity>
-          <TouchableOpacity onPress={() => { setFocusOffset(0); setFocusMode(v => !v); }} style={[s.refaireBtn, focusMode && { backgroundColor: colors.raspberry }]} activeOpacity={0.7}>
-            <Ionicons name="locate" size={16} color={focusMode ? '#FEEEFC' : colors.raspberry} />
-            <Text style={[s.refaireBtnTxt, { fontFamily: th.bodyBold }, focusMode && { color: '#FEEEFC' }]}>Mode focus</Text>
-          </TouchableOpacity>
-        </View>
-
-        {focusMode ? (
-          <View style={[s.focusCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            {focusCurrent ? (
-              <>
-                <View style={[s.priorityDot, { backgroundColor: (PRIORITY_MAP[focusCurrent.priority] || PRIORITY_MAP.neutre).color, borderColor: (PRIORITY_MAP[focusCurrent.priority] || PRIORITY_MAP.neutre).border, width: 14, height: 14, borderRadius: 7, alignSelf: 'center', marginBottom: 10 }]} />
-                <View style={s.focusIconWrap}><Ionicons name={focusCurrent.icon as any} size={34} color={colors.raspberry} /></View>
-                <Text style={[s.focusLabel, { color: th.textMain, fontFamily: th.heading }]}>{focusCurrent.label}</Text>
-                <Text style={[s.questMeta, { color: th.textSub, fontFamily: th.body, textAlign: 'center', marginBottom: 18 }]}>
-                  {TYPE_LABELS[focusCurrent.type]} · {(() => {
-                    const c = Math.round(focusCurrent.cost * menstruationCostMultiplier);
-                    const r = getReward(focusCurrent);
-                    return c > 0 ? `-${c}⭐` : r > 0 ? `+${r}⭐` : '—';
-                  })()}
-                </Text>
-                <TouchableOpacity style={[s.mixerPayBtn, { width: '100%' }]} onPress={() => handleDone(focusCurrent)} activeOpacity={0.85}>
-                  <Text style={[s.mixerPayBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>C'est fait ! 🎉</Text>
-                </TouchableOpacity>
-                {focusQueue.length > 1 && (
-                  <TouchableOpacity style={{ marginTop: 12 }} onPress={() => setFocusOffset(o => o + 1)} activeOpacity={0.7}>
-                    <Text style={[s.refaireBtnTxt, { fontFamily: th.bodyBold, textAlign: 'center' }]}>Passer pour l'instant →</Text>
-                  </TouchableOpacity>
-                )}
-              </>
-            ) : (
-              <Text style={[s.focusLabel, { color: th.textMain, fontFamily: th.heading, textAlign: 'center' }]}>Toutes les quêtes du jour sont faites ! 🎉</Text>
-            )}
-          </View>
-        ) : (
-        <>
-        {/* Quêtes */}
-        <View style={[s.queteHeaderBox, { backgroundColor: colors.bananaSplit + '50' }]}>
-          <Text style={[s.queteTitle, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(14) }]}>quête de la semaine</Text>
-          <TouchableOpacity hitSlop={8} onPress={() => setQuestSettingsOpen(v => !v)}>
-            <Ionicons name="ellipsis-horizontal" size={18} color={questSettingsOpen ? colors.raspberry : th.textSub} />
-          </TouchableOpacity>
-        </View>
-
-        {/* Légende des priorités — rappel discret depuis l'ajout du tri par priorité */}
-        <View style={s.priorityLegendRow}>
-          {PRIORITY_LEVELS.map(p => (
-            <View key={p.key} style={s.priorityLegendItem}>
-              <View style={[s.priorityDot, { backgroundColor: p.color, borderColor: p.border, marginRight: 4 }]} />
-              <Text style={[s.priorityLegendTxt, { color: th.textSub, fontFamily: th.body }]}>{p.label}</Text>
-            </View>
-          ))}
-        </View>
-        {sortedBasket.map(q => {
-          const displayCost = Math.round(q.cost * menstruationCostMultiplier);
-          const reward = getReward(q);
-          const xp = reward * 25;
-          const isDone = todayDoneIds.includes(q.id);
-          const costForDiff = (i: number) => Math.round(bonbonsMax * DIFFICULTY_LEVELS[i].pct * stadeMultiplier);
-          const nearestDiff = DIFFICULTY_LEVELS.reduce((best, _, i) =>
-            Math.abs(costForDiff(i) - q.cost) < Math.abs(costForDiff(best) - q.cost) ? i : best, 0);
-          const isEditingCost = editingCostId === q.id;
-          const isEditingPriority = editingPriorityId === q.id;
-          const isRenaming = renamingId === q.id;
-          const questPriority = PRIORITY_MAP[q.priority] || PRIORITY_MAP.neutre;
-          return (
-          <View key={q.id} style={[s.questCard, { backgroundColor: th.cardBg, borderColor: th.cardBorder }, isDone && { opacity: 0.5 }]}>
-            <View style={s.questRow}>
-              <View style={[s.priorityDot, { backgroundColor: questPriority.color, borderColor: questPriority.border }]} />
-              <View style={s.questIconWrap}><Ionicons name={q.icon as any} size={15} color={colors.raspberry} /></View>
-              <View style={{ flex: 1 }}>
-                {isRenaming ? (
-                  <TextInput
-                    style={[s.renameInput, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(12), borderColor: colors.raspberry }]}
-                    value={renameValue}
-                    onChangeText={setRenameValue}
-                    autoFocus
-                    onSubmitEditing={submitRename}
-                    onBlur={submitRename}
-                  />
-                ) : (
-                  <Text numberOfLines={1} style={[s.questLabel, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(12) }, isDone && { textDecorationLine: 'line-through' }]}>{q.label}</Text>
-                )}
-                <Text style={[s.questMeta, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(9) }]}>{TYPE_LABELS[q.type]} +{xp}xp</Text>
-              </View>
-              <Text style={[s.questCost, { color: displayCost > 0 ? colors.cerise : colors.raspberry, fontFamily: th.bodyBold, fontSize: th.fs(11) }]}>
-                {displayCost > 0 ? `-${displayCost}⭐` : reward > 0 ? `+${reward}⭐` : '—'}
-              </Text>
-              <TouchableOpacity style={s.questCheck} onPress={() => (isDone ? handleUndo(q) : handleDone(q))}>
-                <Ionicons name={isDone ? 'checkmark-circle' : 'square-outline'} size={isDone ? 18 : 16} color={isDone ? colors.raspberry : th.textSub} />
-              </TouchableOpacity>
-            </View>
-
-            {questSettingsOpen && (
-              <View style={[s.questSettingsRow, { borderTopColor: th.cardBorder }]}>
-                <TouchableOpacity style={s.settingsAction} onPress={() => { setRenamingId(q.id); setRenameValue(q.label); }} hitSlop={4}>
-                  <Ionicons name="pencil" size={13} color={th.textSub} />
-                  <Text style={[s.settingsActionTxt, { color: th.textSub, fontFamily: th.body }]}>Renommer</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.settingsAction} onPress={() => setEditingCostId(isEditingCost ? null : q.id)} hitSlop={4}>
-                  <Ionicons name="options" size={13} color={isEditingCost ? colors.raspberry : th.textSub} />
-                  <Text style={[s.settingsActionTxt, { color: isEditingCost ? colors.raspberry : th.textSub, fontFamily: th.body }]}>Difficulté</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.settingsAction} onPress={() => setEditingPriorityId(isEditingPriority ? null : q.id)} hitSlop={4}>
-                  <View style={[s.priorityDot, { backgroundColor: questPriority.color, borderColor: questPriority.border, marginRight: 0 }]} />
-                  <Text style={[s.settingsActionTxt, { color: isEditingPriority ? colors.raspberry : th.textSub, fontFamily: th.body }]}>Priorité</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={s.settingsAction} onPress={() => removeQuestFromBasket(q.id)} hitSlop={4}>
-                  <Ionicons name="trash" size={13} color={colors.cerise} />
-                  <Text style={[s.settingsActionTxt, { color: colors.cerise, fontFamily: th.body }]}>Supprimer</Text>
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {isEditingCost && (
-              <View style={s.diffScaleRow}>
-                {DIFFICULTY_LEVELS.map((d, i) => (
-                  <TouchableOpacity
-                    key={d.key}
-                    style={[s.diffBar, { height: 12 + i * 3, backgroundColor: i <= nearestDiff ? DIFF_SCALE_COLORS[i] : th.cardBorder }]}
-                    onPress={() => updateQuestCost(q.id, costForDiff(i))}
-                    activeOpacity={0.8}
-                  />
-                ))}
-              </View>
-            )}
-
-            {isEditingPriority && (
-              <View style={s.priorityPickerRow}>
-                {PRIORITY_LEVELS.map((p) => (
-                  <TouchableOpacity
-                    key={p.key}
-                    style={[s.priorityChip, { backgroundColor: p.color, borderColor: p.border }, q.priority === p.key && s.priorityChipActive]}
-                    onPress={() => { updateQuestPriority(q.id, p.key); setEditingPriorityId(null); }}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={[s.priorityChipTxt, { color: p.key === 'urgente' || p.key === 'importante' ? '#FEEEFC' : colors.chocolateKisses }]}>{p.label}</Text>
-                  </TouchableOpacity>
-                ))}
-              </View>
-            )}
-          </View>
-          );
-        })}
-
-        {/* Ajouter une quête / paramètres des quêtes */}
-        <View style={s.questFooterRow}>
-          <TouchableOpacity style={s.roundIconBtn} onPress={() => setAddingQuest(true)} activeOpacity={0.85}>
-            <Ionicons name="add" size={22} color="#FEEEFC" />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[s.roundIconBtn, questSettingsOpen && s.roundIconBtnActive]}
-            onPress={() => setQuestSettingsOpen(v => !v)}
-            activeOpacity={0.85}
-          >
-            <Ionicons name="settings-outline" size={20} color="#FEEEFC" />
-          </TouchableOpacity>
-        </View>
-
-        {addingQuest ? (
-          <View style={[s.addQuestForm, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            <TextInput
-              style={[s.addQuestInput, { color: th.textMain, fontFamily: th.body, fontSize: th.fs(13), borderColor: th.cardBorder }]}
-              placeholder="Nom de ta quête…"
-              placeholderTextColor={th.textSub}
-              value={newQuestLabel}
-              onChangeText={setNewQuestLabel}
-              autoFocus
-              onSubmitEditing={submitNewQuest}
-            />
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Text style={[s.diffLabel, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11), marginTop: 0 }]}>Difficulté</Text>
-              <Ionicons name="flame" size={13} color={DIFF_SCALE_COLORS[newQuestDiff]} />
-            </View>
-            <View style={s.diffScaleRow}>
-              {DIFFICULTY_LEVELS.map((d, i) => (
-                <TouchableOpacity
-                  key={d.key}
-                  style={[
-                    s.diffBar,
-                    { height: 14 + i * 3, backgroundColor: i <= newQuestDiff ? DIFF_SCALE_COLORS[i] : th.cardBorder },
-                  ]}
-                  onPress={() => setNewQuestDiff(i)}
-                  activeOpacity={0.8}
-                />
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 8 }}>
-              <Ionicons name={STADE_ICON[bonbonStade] as any} size={13} color={th.textSub} />
-              <Text style={[s.diffCost, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>
-                Coût estimé : {Math.round(bonbonsMax * DIFFICULTY_LEVELS[newQuestDiff].pct * stadeMultiplier)}⭐
-                {' '}({words.jar.toLowerCase()} {STADE_LABEL[bonbonStade].toLowerCase()} · ×{stadeMultiplier})
-              </Text>
-            </View>
-            <Text style={[s.diffLabel, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>Priorité</Text>
-            <View style={s.priorityPickerRow}>
-              {PRIORITY_LEVELS.map((p) => (
-                <TouchableOpacity
-                  key={p.key}
-                  style={[s.priorityChip, { backgroundColor: p.color, borderColor: p.border }, newQuestPriority === p.key && s.priorityChipActive]}
-                  onPress={() => setNewQuestPriority(p.key)}
-                  activeOpacity={0.8}
-                >
-                  <Text style={[s.priorityChipTxt, { color: p.key === 'urgente' || p.key === 'importante' ? '#FEEEFC' : colors.chocolateKisses }]}>{p.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              <TouchableOpacity style={[s.addQuestBtn, { backgroundColor: colors.raspberry }]} onPress={submitNewQuest}>
-                <Text style={{ color: '#FEEEFC', fontFamily: th.bodyBold, fontSize: th.fs(12) }}>Ajouter</Text>
-              </TouchableOpacity>
-              <TouchableOpacity style={[s.addQuestBtn, { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: th.cardBorder }]} onPress={() => { setAddingQuest(false); setNewQuestLabel(''); }}>
-                <Text style={{ color: th.textSub, fontFamily: th.bodyBold, fontSize: th.fs(12) }}>Annuler</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        ) : null}
-
-        {/* Mode Défi (HPI / anxiété de performance) — déclenché par le chip "rayonnant·e"
-            ou ici, manuellement. Un défi raté, abandonné ou jamais commencé n'est jamais
-            traité comme un échec : aucun message négatif, aucune conséquence visible,
-            aucune trace conservée (garde-fou non négociable, voir data/defi.ts). */}
-        <TouchableOpacity style={s.moreSuggestionsBtn} onPress={addDefiSuggestions} activeOpacity={0.8}>
-          <Ionicons name="sparkles-outline" size={16} color={colors.raspberry} />
-          <Text style={[s.moreSuggestionsBtnTxt, { fontFamily: th.bodyBold, fontSize: th.fs(12) }]}>Plus de suggestions</Text>
-        </TouchableOpacity>
-
-        {defiModeActive && suggestedDefis.length > 0 && (
-          <View style={[s.defiBox, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-            <View style={s.defiHeaderRow}>
-              <Ionicons name="sparkles" size={16} color="#6240BF" />
-              <Text style={[s.defiTitle, { color: th.textMain, fontFamily: th.bodyBold, fontSize: th.fs(13) }]}>Mode Défi</Text>
-            </View>
-            <Text style={[s.defiSub, { color: th.textSub, fontFamily: th.body, fontSize: th.fs(11) }]}>
-              À tenter si l'envie est là — jamais une obligation. Rien n'est compté si tu ne finis pas ou si tu changes d'avis.
-            </Text>
-            <View style={{ gap: 8, marginTop: 10 }}>
-              {suggestedDefis.map(defi => {
-                const isDone = defiDoneIds.includes(defi.id);
-                const cat = DEFI_CATEGORY_META[defi.category];
-                const net = defi.category === 'contemplatif' ? 1 : defi.coutNet;
-                return (
-                  <View key={defi.id} style={[s.defiCard, { borderColor: th.cardBorder }, isDone && s.defiCardDone]}>
-                    <TouchableOpacity style={s.defiCardMain} onPress={() => toggleDefiQuest(defi)} activeOpacity={0.8}>
-                      <View style={[s.checkboxSmall, isDone && s.checkboxSmallDone]}>
-                        {isDone && <Text style={{ color: '#FEEEFC', fontSize: 11, fontWeight: 'bold' }}>✓</Text>}
-                      </View>
-                      <Text style={{ fontSize: 18 }}>{defi.icon}</Text>
-                      <View style={{ flex: 1 }}>
-                        <Text numberOfLines={2} style={[s.defiLabel, { color: th.textMain, fontFamily: th.body, fontSize: th.fs(12) }, isDone && { textDecorationLine: 'line-through' }]}>
-                          {defi.label}
-                        </Text>
-                        <View style={{ flexDirection: 'row', gap: 6, marginTop: 4 }}>
-                          <View style={s.defiBadge}>
-                            <Text style={s.defiBadgeTxt}>DÉFI</Text>
-                          </View>
-                          <View style={[s.defiCatTag, { backgroundColor: cat.color + '22' }]}>
-                            <Text style={[s.defiCatTagTxt, { color: cat.color }]}>{cat.emoji} {cat.label}</Text>
-                          </View>
-                        </View>
-                      </View>
-                      <Text style={[s.defiCostTxt, { color: net > 0 ? colors.raspberry : th.textSub, fontFamily: th.bodyBold }]}>
-                        {net > 0 ? `+${net}⭐` : net < 0 ? `${net}⭐` : '—'}
-                      </Text>
-                    </TouchableOpacity>
-                    {!isDone && (
-                      <TouchableOpacity style={s.defiDismissBtn} onPress={() => dismissDefi(defi.id)} activeOpacity={0.7}>
-                        <Ionicons name="close" size={14} color={th.textSub} />
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                );
-              })}
-            </View>
-          </View>
-        )}
-        </>
-        )}
-      </ScrollView>
-    </SafeAreaView>
+    <PageQuetes
+      monstre={getTodayMonster()}
+      quetes={todayBasket}
+      variation={variation}
+      fini={handleDone}
+      refaire={handleUndo}
+      creer={creerQuete}
+      changer={changerQuete}
+      coutDuJour={cost => getCost({ cost })}
+      message={gentleMode
+        ? sickModeActive ? 'Quêtes douces, récompenses ×2' : 'Quêtes plus douces et reposantes'
+        : undefined}
+      aller={page => nav.navigate(page)}
+      refaireLeTest={() => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); }}
+      supplements={{
+        jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,
+        defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: addDefiSuggestions },
+      }}
+    />
   );
 }
 
@@ -1221,21 +777,6 @@ const s = StyleSheet.create({
 
   header: { paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.lg + 6, alignItems: 'center' },
   headerTitle: { fontSize: 22, lineHeight: 26 },
-  refaireBtn: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, backgroundColor: 'rgba(204,53,174,0.1)', borderRadius: 14, paddingVertical: 6, paddingHorizontal: 10, marginBottom: 14 },
-  refaireBtnTxt: { fontSize: 11, color: colors.raspberry },
-
-  fraisierCard: { backgroundColor: '#FEEEFC', borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.5, borderColor: '#FCDAF8', shadowColor: '#A72A8E', shadowOpacity: 0.1, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
-  fraisierTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 10 },
-  fraisierBadge: { width: 30, height: 30, borderRadius: 15, backgroundColor: 'rgba(204,53,174,0.12)', alignItems: 'center', justifyContent: 'center' },
-  fraisierTitle: { fontSize: 17, fontWeight: 'bold', textTransform: 'capitalize', flex: 1 },
-  progressBar: { height: 12, backgroundColor: 'rgba(0,0,0,0.08)', borderRadius: 6, overflow: 'hidden', marginBottom: 8 },
-  progressFill: { height: '100%', backgroundColor: colors.raspberry, borderRadius: 6 },
-  progressText: { fontSize: 11, textAlign: 'right' },
-
-  explanationBanner: { backgroundColor: 'rgba(252,218,248,0.3)', borderRadius: 12, padding: 12, marginBottom: 12, borderWidth: 1, borderColor: colors.strawberryMilkshake },
-  explanationText: { fontSize: 12, lineHeight: 16 },
-
-  bonbonsText: { fontSize: 14, lineHeight: 20, marginBottom: 10, paddingHorizontal: 2 },
 
   gentleHint: { backgroundColor: 'rgba(215,0,7,0.08)', borderRadius: 12, padding: 10, marginBottom: 14 },
   // '#750004' (palette.rouge[1], plus foncé) plutôt que colors.cerise : 3.60:1 sur ce fond
@@ -1315,79 +856,5 @@ const s = StyleSheet.create({
   sleepOptionTxtActive: { color: '#FEEEFC' },
 
   // Panier
-  queteHeaderBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, paddingVertical: 12, paddingHorizontal: 14, marginBottom: 10 },
-  queteTitle: { fontFamily: 'Quicksand_700Bold', fontSize: 14, color: colors.chocolateKisses, letterSpacing: 0.5 },
-  questCard: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 10, marginBottom: 8, borderWidth: 1.5, borderColor: '#FCDAF8', shadowColor: '#A72A8E', shadowOpacity: 0.08, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
-  questRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  questIconWrap: { width: 26, height: 26, borderRadius: 8, backgroundColor: 'rgba(204,53,174,0.12)', alignItems: 'center', justifyContent: 'center' },
-  questLabel: { fontFamily: 'Quicksand_700Bold', fontSize: 12, color: colors.chocolateKisses },
-  questMeta: { fontSize: 9, color: '#A72A8E', marginTop: 1 },
-  questCheck: { padding: 2 },
-  questCost: { fontSize: 11 },
-  renameInput: { borderBottomWidth: 1.5, paddingVertical: 1, fontSize: 12 },
-  questSettingsRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 8, paddingTop: 8, borderTopWidth: 1 },
-  settingsAction: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  settingsActionTxt: { fontSize: 10 },
-  questFooterRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 10, marginBottom: 4, paddingHorizontal: 4 },
-  roundIconBtn: { width: 46, height: 46, borderRadius: 23, backgroundColor: colors.raspberry, alignItems: 'center', justifyContent: 'center', shadowColor: colors.raspberry, shadowOpacity: 0.35, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 3 },
-  roundIconBtnActive: { backgroundColor: colors.cerise, shadowColor: colors.cerise },
 
-  addQuestForm: { borderRadius: 14, padding: 12, marginTop: 8, borderWidth: 1.5 },
-  addQuestInput: { borderWidth: 1.5, borderRadius: 10, padding: 10 },
-  addQuestBtn: { flex: 1, borderRadius: 10, paddingVertical: 10, alignItems: 'center' },
-
-  diffLabel: { marginTop: 10, marginBottom: 6 },
-  diffScaleRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 5, height: 40, marginTop: 10 },
-  diffBar: { flex: 1, borderRadius: 4 },
-  diffCost: { marginTop: 8 },
-
-  priorityDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5, marginRight: 2 },
-  focusCard: { borderRadius: 22, borderWidth: 1.5, padding: 28, marginTop: 4, alignItems: 'center', shadowColor: '#A72A8E', shadowOpacity: 0.1, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
-  focusIconWrap: { width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(204,53,174,0.12)', alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
-  focusLabel: { fontSize: 20, textAlign: 'center', marginBottom: 4 },
-  priorityPickerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  priorityChip: { paddingVertical: 6, paddingHorizontal: 10, borderRadius: 12, borderWidth: 1.5 },
-  priorityChipActive: { borderWidth: 2.5 },
-  priorityChipTxt: { fontSize: 10, fontWeight: '700' },
-
-  dayStatsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4, marginBottom: 12 },
-  dayStatChip: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: 'rgba(204,53,174,0.1)', borderRadius: 12, paddingVertical: 5, paddingHorizontal: 10 },
-  dayStatTxt: { fontSize: 11, color: colors.chocolateKisses },
-
-  allDoneBanner: { backgroundColor: colors.melonBlanc + '80', borderRadius: 16, padding: 14, marginBottom: 12, alignItems: 'center' },
-  allDoneTxt: { fontSize: 14, color: colors.chocolateKisses, marginBottom: 2, textAlign: 'center' },
-  allDoneSub: { fontSize: 11, color: '#77C23D', textAlign: 'center' },
-
-  jeuneBox: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
-  jeuneHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  jeuneTitle: {},
-  jeuneSub: { lineHeight: 16 },
-  jeuneQuestRow: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 12, padding: 10 },
-  jeuneQuestRowDone: { opacity: 0.5 },
-  jeuneQuestLabel: { flex: 1 },
-  jeuneQuestValue: { fontSize: 12 },
-  checkboxSmall: { width: 20, height: 20, borderRadius: 7, borderWidth: 2, borderColor: colors.blueberry, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
-  checkboxSmallDone: { backgroundColor: colors.blueberry, borderColor: colors.blueberry },
-
-  priorityLegendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 10, paddingHorizontal: 2 },
-  priorityLegendItem: { flexDirection: 'row', alignItems: 'center' },
-  priorityLegendTxt: { fontSize: 9 },
-
-  moreSuggestionsBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: 'rgba(204,53,174,0.1)', borderRadius: 14, paddingVertical: 10, marginTop: 4, marginBottom: 12 },
-  moreSuggestionsBtnTxt: { color: colors.raspberry },
-
-  defiBox: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 12 },
-  defiHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
-  defiTitle: {},
-  defiSub: { lineHeight: 16 },
-  defiCard: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderRadius: 12, paddingVertical: 10, paddingHorizontal: 10, gap: 4 },
-  defiCardDone: { opacity: 0.55 },
-  defiCardMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  defiLabel: { lineHeight: 16 },
-  defiBadge: { backgroundColor: '#6240BF', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
-  defiBadgeTxt: { color: '#FEEEFC', fontSize: 8, fontWeight: '700', letterSpacing: 0.5 },
-  defiCatTag: { borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2 },
-  defiCatTagTxt: { fontSize: 9, fontWeight: '700' },
-  defiCostTxt: { fontSize: 12, marginLeft: 4 },
-  defiDismissBtn: { padding: 6, marginLeft: 2 },
 });

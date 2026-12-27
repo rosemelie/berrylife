@@ -12,11 +12,14 @@ export type ContenuBol = 'soupe' | 'etoiles';
 interface Props {
   visible: boolean;
   onFermer: () => void;
-  bol: ContenuBol;
-  onBol: (bol: ContenuBol) => void;
+  /** Seulement sur la première page. */
+  bol?: ContenuBol;
+  onBol?: (bol: ContenuBol) => void;
+  /** Les options propres à une page. */
+  children?: React.ReactNode;
 }
 
-export function FenetreReglages({ visible, onFermer, bol, onBol }: Props) {
+export function FenetreReglages({ visible, onFermer, bol, onBol, children }: Props) {
   const store = useStore();
   const { text } = useBerryStyle();
   const t = useTexteEntree();
@@ -30,19 +33,20 @@ export function FenetreReglages({ visible, onFermer, bol, onBol }: Props) {
         <Ligne label={t.dyslexie} actif={store.dyslexiaFont} onChange={store.toggleDyslexia} />
       </View>
       {/* Pour qui préfère ne pas voir de nourriture. En Overstimulated, le bol d'étoiles n'est pas encore dessiné. */}
-      {!store.overstimulatedMode && (
+      {onBol && !store.overstimulatedMode && (
         <View style={styles.bol} accessibilityRole="radiogroup" accessibilityLabel={t.dansLeBol}>
           <Text style={[text(17, berryFonts.bouton), styles.titreBol]}>{t.dansLeBol}</Text>
           <ReponseSecondaire label={t.soupe} selected={bol === 'soupe'} onPress={() => onBol('soupe')} style={styles.choix} />
           <ReponseSecondaire label={t.etoiles} selected={bol === 'etoiles'} onPress={() => onBol('etoiles')} style={styles.choix} />
         </View>
       )}
+      {children}
       <BoutonPrincipal label={t.ok} onPress={onFermer} />
     </Fenetre>
   );
 }
 
-function Ligne({ label, aide, actif, onChange }: { label: string; aide?: string; actif: boolean; onChange: () => void }) {
+export function Ligne({ label, aide, actif, onChange }: { label: string; aide?: string; actif: boolean; onChange: () => void }) {
   const { text } = useBerryStyle();
   return (
     <Pressable

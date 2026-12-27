@@ -1,0 +1,92 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { BoutonImage } from '../boutons/BoutonImage';
+import { VISUELS } from '../boutons/visuels';
+import { lavande } from './bonbons';
+import { CALME } from './dessins';
+import { LigneQuete } from './LigneQuete';
+import { Listes, Onglet, Quete } from './types';
+import { useGlisser } from './useGlisser';
+
+const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
+const VIDE: Record<Onglet, string> = {
+  faire: 'Rien à faire ici.',
+  coince: 'Maintiens une quête, puis pose-la sur « Ça coince ».',
+  finies: 'Ce que tu finis viendra ici.',
+};
+
+interface Props {
+  listes: Listes;
+  onglet: Onglet;
+  onOnglet: (o: Onglet) => void;
+  variation: (q: Quete) => number;
+  glissement: ReturnType<typeof useGlisser>;
+  deposer: (q: Quete, depuis: Onglet, vers: Onglet) => void;
+  toucher: (q: Quete) => void;
+  modifier: (q: Quete) => void;
+  /** Les boutons sous une quête ouverte. */
+  dessous?: (q: Quete) => React.ReactNode;
+  /** Sous la liste, dans la même page. */
+  children?: React.ReactNode;
+}
+
+/** Les trois onglets et leur liste. On peut maintenir une quête et la poser dans un autre onglet. */
+export function Carnet({ listes, onglet, onOnglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
+  const { calm, text } = useBerryStyle();
+  const { geste, enMain, survol } = glissement;
+  return (
+    <View>
+      <View style={styles.onglets} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
+        {NOMS.map(([id, nom]) => {
+          const actif = id === onglet;
+          const label = `${nom} · ${listes[id].length}`;
+          return (
+            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
+              <BoutonImage
+                label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
+                visuels={calm ? CALME.onglet : VISUELS.onglet} visuelsChoisis={calm ? CALME.ongletActif : VISUELS.ongletActif}
+                style={[styles.bouton, actif && styles.actif]}
+              >
+                <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: calm ? lavande.bouton : actif ? c.titre : c.secondaire }]}>{label}</Text>
+              </BoutonImage>
+            </View>
+          );
+        })}
+      </View>
+      <View style={[styles.page, calm && styles.pageCalme]}>
+        {listes[onglet].map(q => (
+          <LigneQuete
+            key={q.id} nom={q.label} type={q.type} variation={variation(q)}
+            finie={onglet === 'finies'} ouverte={dessous && onglet !== 'finies' ? !!dessous(q) : undefined}
+            onPress={onglet === 'finies' ? undefined : () => toucher(q)}
+            onEtoile={onglet === 'finies' ? () => deposer(q, 'finies', 'faire') : undefined}
+            // Changer le coût d'une quête finie fausserait les bonbons rendus en l'annulant.
+            onCrayon={onglet === 'finies' ? undefined : () => modifier(q)}
+            glisser={{ geste, quete: q, depuis: onglet, deposer: vers => deposer(q, onglet, vers) }}
+            absente={enMain?.quete.id === q.id}
+          >
+            {onglet !== 'finies' && dessous?.(q)}
+          </LigneQuete>
+        ))}
+        {!listes[onglet].length && <Text style={[text(16, berryFonts.bouton), styles.vide, calm && styles.videCalme]}>{VIDE[onglet]}</Text>}
+        {children}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
+  onglet: { flex: 1, borderRadius: 18 },
+  vise: { boxShadow: `0px 0px 0px 3px ${c.titre}` },
+  viseCalme: { boxShadow: `0px 0px 0px 3px ${lavande.lien}` },
+  bouton: { minHeight: 46, paddingHorizontal: 4, paddingVertical: 6 },
+  actif: { minHeight: 50 },
+  centre: { textAlign: 'center' },
+  page: { marginTop: -3, borderRadius: 20, padding: 12, gap: 3, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  pageCalme: { boxShadow: `0px 5px 0px ${lavande.ombre}` },
+  vide: { textAlign: 'center', paddingVertical: 16, paddingHorizontal: 12, color: c.secondaire },
+  videCalme: { color: lavande.doux },
+});
