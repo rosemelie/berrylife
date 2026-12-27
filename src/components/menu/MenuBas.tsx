@@ -1,5 +1,6 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTaillePage } from '../../hooks/useTaillePage';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -19,7 +20,9 @@ const ONGLETS = [
 
 /** Le menu du bas. Le compagnon s'ouvre depuis la chambre, et le Parcours depuis le Journal. */
 export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
-  const { width } = useWindowDimensions();
+  const ecran = useTaillePage();
+  const [mesure, setMesure] = useState(0);
+  const width = mesure || ecran.width;
   const { bottom } = useSafeAreaInsets();
   const { text, calm } = useBerryStyle();
   const sombre = useStore(s => s.darkMode);
@@ -35,9 +38,9 @@ export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
   const ici = active.name === 'Parcours' ? 'Journal' : active.name;
 
   return (
-    <View style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>
+    <View onLayout={({ nativeEvent: { layout } }) => setMesure(layout.width)} style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>
       <View style={[styles.fond, sombre ? styles.sombre : calm ? styles.calme : { top: bord - 10 * k }]}>
-        {!sombre && !calm && <Image source={NAPPE} accessible={false} resizeMode="stretch" style={{ width, height: Math.max(width / 3, 150) }} />}
+        {!sombre && !calm && <Image source={NAPPE} accessible={false} resizeMode="stretch" style={{ width: '100%', height: Math.max(width / 3, 150) }} />}
       </View>
       <View accessibilityRole="tablist" style={styles.onglets}>
         {ONGLETS.map(({ route, nom, image }) => {

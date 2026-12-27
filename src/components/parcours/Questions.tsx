@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTaillePage } from '../../hooks/useTaillePage';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Choix, Coche, ListeFil, useGrandesLettres } from './Champs';
@@ -70,7 +71,7 @@ const ICONES: Record<string, ImageSourcePropType> = {
 export function Sachets({ options, choisis, onToucher }: { options: (Choix & { icone: string })[]; choisis: string[]; onToucher: (id: string) => void }) {
   const { calm } = useBerryStyle();
   const grandes = useGrandesLettres();
-  const { height } = useWindowDimensions();
+  const { height } = useTaillePage();
   // Les sachets prennent la hauteur de la nappe.
   const haut = Math.max(134, Math.min(200, (height - 345) / Math.ceil(options.length / 2) - 14));
   if (calm) return <ListeFil options={options} choisis={choisis} onToucher={onToucher} pas={options.length > 4 ? 74 : 90} />;

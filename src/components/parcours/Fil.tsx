@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useTaillePage } from '../../hooks/useTaillePage';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
@@ -15,7 +16,7 @@ export type Trajet = 'libre' | 'champ' | 'roues' | 'accord' | 'corde' | 'perles'
 
 /** Les marges de la maquette, plus serrées sur un petit écran ou avec de grandes lettres. */
 export function useEspace() {
-  const { height } = useWindowDimensions();
+  const { height } = useTaillePage();
   const grandes = useStore(s => s.textSize === 'L' || s.textSize === 'XL');
   const f = Math.max(0.2, Math.min(1.25, (height - 520) / 324)) * (grandes ? 0.5 : 1);
   return (n: number) => Math.round(n * f);

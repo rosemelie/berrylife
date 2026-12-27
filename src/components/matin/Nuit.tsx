@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { SleepAnswer } from '../../data/chips';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -51,6 +51,17 @@ export function NuitNormale({ page, haut, nuit, choisir, suite, passer }: Props)
           <Svg width={page.l} height={80 * k} viewBox="0 0 390 80" preserveAspectRatio="none" style={styles.fil}>
             <Path d="M-5 18Q195 88 395 18" stroke="#E0A35E" strokeWidth={4} fill="none" />
           </Svg>
+          {/* La lueur est un dessin rond : une ombre laissait un carré sombre derrière chaque lanterne. */}
+          <Svg width={390 * k} height={190 * k} viewBox="0 0 390 190" style={styles.lueurs}>
+            <Defs>
+              <RadialGradient id="lueur">
+                <Stop offset="0" stopColor="#FFE28C" stopOpacity={0.55} />
+                <Stop offset="0.5" stopColor="#FFE28C" stopOpacity={0.3} />
+                <Stop offset="1" stopColor="#FFE28C" stopOpacity={0} />
+              </RadialGradient>
+            </Defs>
+            {LANTERNE.map(({ x, y }) => <Circle key={x} cx={x + 38} cy={y + 58} r={62} fill="url(#lueur)" />)}
+          </Svg>
           <View accessibilityRole="radiogroup" accessibilityLabel="Ta nuit" style={{ width: 390 * k, height: 166 * k, alignSelf: 'center' }}>
             {NUITS.map(({ id, mot }, i) => (
               <Pressable
@@ -58,7 +69,7 @@ export function NuitNormale({ page, haut, nuit, choisir, suite, passer }: Props)
                 onPress={() => choisir(id)} {...fleches(i, choisir)}
                 style={({ pressed }) => [
                   styles.lanterne,
-                  { left: LANTERNE[i].x * k, boxShadow: `0px 0px ${26 * k}px ${4 * k}px rgba(255,226,140,0.3)`, top: LANTERNE[i].y * k, width: 76 * k, height: 102 * k, borderRadius: 30 * k },
+                  { left: LANTERNE[i].x * k, top: LANTERNE[i].y * k, width: 76 * k, height: 102 * k, borderRadius: 30 * k },
                   nuit === id && styles.allumee, pressed && styles.appui,
                 ]}
               >
@@ -108,7 +119,7 @@ function Extremes({ couleur }: { couleur: string }) {
   const { text } = useBerryStyle();
   return (
     <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.extremes}>
-      <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>pas du tout reposante</Text>
+      <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>{'pas du tout\nreposante'}</Text>
       <Text style={[text(15, berryFonts.bouton), styles.extreme, { color: couleur }]}>{'très\nreposante'}</Text>
     </View>
   );
@@ -121,6 +132,7 @@ const styles = StyleSheet.create({
   espace: { flexGrow: 1, minHeight: 12, },
   espace2: { flexGrow: 1, minHeight: 20 },
   fil: { position: 'absolute', left: 0, top: 0, pointerEvents: 'none' },
+  lueurs: { position: 'absolute', top: 0, alignSelf: 'center', overflow: 'visible', pointerEvents: 'none' },
   lanterne: { position: 'absolute', alignItems: 'center', justifyContent: 'center' },
   allumee: { backgroundColor: 'rgba(255,231,154,0.22)', boxShadow: '0px 0px 0px 4px #FFF3C4' },
   appui: { opacity: 0.75 },

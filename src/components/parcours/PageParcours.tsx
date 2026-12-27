@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTaillePage } from '../../hooks/useTaillePage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -176,7 +177,7 @@ const cacher = (oui: boolean) => (oui ? { 'aria-hidden': true, accessibilityElem
 
 /** Chérie, debout dans la place qui reste. On peut lui caresser la tête. */
 export function CherieDebout({ humeur, pose, max = 362 }: { humeur: Humeur; pose?: Pose; max?: number }) {
-  const { height } = useWindowDimensions();
+  const { height } = useTaillePage();
   const sansAnimation = useSansAnimation();
   const [caresses, setCaresses] = useState(0);
   const bas = pose ? POSE_BAS[pose] : 362;

@@ -35,13 +35,22 @@ export function AuthScreen() {
   const [ouverte, setOuverte] = useState<Ouverte>(null);
   const fermer = () => setOuverte(null);
 
+  // Après une déconnexion, le profil d'avant est encore là : sans ça, on sautait l'inscription.
+  // Rien n'est effacé, le nouveau profil remplace l'ancien à la dernière page.
+  const recommencer = () => {
+    store.setHasProfileSetup(false);
+    store.setHasOnboarded(false);
+    store.setHasSeenAdaptationSuggestions(false);
+  };
   // Nouveau compte : création de profil complète.
   const inscrire = () => {
+    recommencer();
     store.setWantsAccount(true);
     store.setHasCompletedAuth(true);
   };
-  // Sans compte : création de profil sans e-mail ni mot de passe.
+  // Sans compte : création de profil sans e-mail ni mot de passe. Un profil déjà fait est gardé.
   const sansCompte = () => {
+    if (!store.userName.trim()) recommencer();
     store.setWantsAccount(false);
     store.setAuthEmail('');
     store.setHasCompletedAuth(true);

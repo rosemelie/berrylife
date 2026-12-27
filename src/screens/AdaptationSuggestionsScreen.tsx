@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { useTaillePage } from '../hooks/useTaillePage';
 import { changerMode } from '../components/VoileMode';
 import { useGrandesLettres } from '../components/parcours/Champs';
 import { BandesConfort, CadreConfort } from '../components/parcours/Confort';
@@ -18,7 +19,7 @@ export function AdaptationSuggestionsScreen() {
   const { actif, changer } = useConforts();
   const conforts = { actif, changer: (cle: Confort) => (cle === 'lune' ? changerMode() : changer(cle)) };
   const grandes = useGrandesLettres();
-  const { height } = useWindowDimensions();
+  const { height } = useTaillePage();
   const [securite, setSecurite] = useState(false);
   const t = QUESTIONNAIRE[store.appLanguage] ?? QUESTIONNAIRE.fr;
 

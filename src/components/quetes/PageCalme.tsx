@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useTaillePage } from '../../hooks/useTaillePage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -29,7 +30,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const haut = useSafeAreaInsets().top;
-  const { width } = useWindowDimensions();
+  const { width } = useTaillePage();
   const { bonbonsCurrent: reste, hideIfLow } = useStore();
   const [tenu, setTenu] = useState(false);
 
