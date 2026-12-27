@@ -97,7 +97,6 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
         <View style={styles.options}>
           <BoutonSecondaire compact label="Plus de suggestions" onPress={fermerPuis(() => { setSeule(false); reste.supplements.defis.proposer(); })} style={styles.option} />
           <BoutonSecondaire compact label="Refaire le test" onPress={fermerPuis(refaireLeTest)} style={styles.option} />
-          <BoutonSecondaire compact label="Boutique" onPress={fermerPuis(() => reste.aller('Shop'))} style={styles.option} />
           <BoutonSecondaire compact label="Tous les réglages" onPress={fermerPuis(() => reste.aller('Paramètres'))} style={styles.option} />
         </View>
       </FenetreReglages>

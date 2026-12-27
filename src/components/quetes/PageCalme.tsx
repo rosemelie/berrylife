@@ -30,7 +30,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
   const mot = useMotBonbon();
   const haut = useSafeAreaInsets().top;
   const { width } = useWindowDimensions();
-  const { bonbonsCurrent: reste, hideIfLow, zeroEnergieMode } = useStore();
+  const { bonbonsCurrent: reste, hideIfLow } = useStore();
   const [tenu, setTenu] = useState(false);
 
   const quete = p.duMoment;
@@ -72,7 +72,6 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
             {p.listes.faire.length > 1 && <LienDiscret label="Une autre" onPress={p.autre} vague={CALME.vague} couleur={lavande.lien} />}
             <LienDiscret label="Toutes mes quêtes" onPress={p.voirListe} vague={CALME.vague} couleur={lavande.lien} />
           </View>
-          {zeroEnergieMode && <LienDiscret label="Mode Zéro Énergie actif" onPress={() => p.aller('ZeroEnergie')} vague={CALME.vague} couleur={lavande.lien} />}
         </View>
       </ScrollView>
     </View>

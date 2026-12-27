@@ -3,6 +3,7 @@ import { useNavigation, useRoute } from '@react-navigation/native';
 import { useStore, Priority } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
+import { Pause } from '../components/entree/Pause';
 import { PageQuetes } from '../components/quetes/PageQuetes';
 import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
@@ -155,7 +156,7 @@ export function QuetesScreen() {
   const nav = useNavigation() as any;
   const {
     bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
-    addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, zeroEnergieMode, defiModeActive,
+    addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket,
@@ -170,7 +171,7 @@ export function QuetesScreen() {
   // s'appliquent sans que les chips "malade"/"menstruation" n'apparaissent sélectionnés.
   const [selectedRegular, setSelectedRegular] = useState<string[]>(() => (sickModeActive ? ['malade'] : [])); // ids REGULAR_CHIPS cochés
   const [selectedSpecial, setSelectedSpecial] = useState<string[]>(() => (reglesModeActive ? ['menstruation'] : [])); // ids SPECIAL_CHIPS cochés
-  // Quêtes du pool Jeûne cochées aujourd'hui — local comme SURVIVAL_QUESTS de ZeroEnergieScreen,
+  // Quêtes du pool Jeûne cochées aujourd'hui — local :
   // ce ne sont pas des quêtes du panier généré (todayBasket) mais un pool à part, à part entière
   // en dehors de l'économie de score/bocal (voir data/jeune.ts).
   const [doneJeune, setDoneJeune] = useState<number[]>([]);
@@ -185,6 +186,8 @@ export function QuetesScreen() {
   // Modale de suggestion (grounding/respiration/Safe Place) — bloque "Générer mon panier" tant
   // qu'un chip suggestion_avant_panier est coché et que la modale n'a pas été traitée une fois.
   const [suggestionModalOpen, setSuggestionModalOpen] = useState(false);
+  const [pause, setPause] = useState(false);
+  const pageDePause = <Pause visible={pause} onFermer={() => setPause(false)} />;
 
   // La page des quêtes a ses propres boutons : l'app retire alors ses icônes du haut (voir App.tsx).
   // Le menu du bas regarde `carnet`. Revenir par le menu efface les paramètres : on le remet alors.
@@ -319,13 +322,8 @@ export function QuetesScreen() {
     const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
     setBonbons(bonbonsDebut, tailleBocal);
 
-    // Bonbonnière entre 0 et 1 dès le matin (ex. chip "exténué·e", mauvaise récupération) — même
-    // seuil de déclenchement automatique que pendant la journée (carnet, seuil 0-1 bonbon).
-    if (bonbonsDebut <= 1) {
-      if (!zeroEnergieMode) toggle('zeroEnergieMode');
-      nav.navigate('ZeroEnergie');
-      return;
-    }
+    // Plus d'énergie dès le matin (0 ou 1 bonbon) : la pause d'abord, puis des quêtes toutes douces.
+    if (bonbonsDebut <= 1) setPause(true);
 
     // Pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS, p.29) — bridging non
     // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas tailleBocal
@@ -361,14 +359,8 @@ export function QuetesScreen() {
     } else {
       const cost = getCost(q);
       consumeBonbons(cost);
-      // Un coût qui ramène la réserve à 0-1 bonbon bascule en Mode Zéro Énergie (seuil carnet)
-      // plutôt que d'afficher une dette — le panier du jour (dont les quêtes ajoutées par
-      // l'utilisateur) n'est jamais touché. On y renavigue à chaque déclenchement, même si le
-      // mode était déjà actif (l'utilisateur a pu changer d'onglet entre-temps).
-      if (bonbonsCurrent - cost <= 1) {
-        if (!zeroEnergieMode) toggle('zeroEnergieMode');
-        nav.navigate('ZeroEnergie');
-      }
+      // La réserve vient de tomber à 0 ou 1 bonbon : on propose la pause. Le panier ne change pas.
+      if (bonbonsCurrent > 1 && bonbonsCurrent - cost <= 1) setPause(true);
     }
     addQuestCompleted();
     // Alimente la réserve commune du Jardin (Accueil) — ne fait avancer aucune
@@ -406,7 +398,7 @@ export function QuetesScreen() {
       if (pendingSuggestions.length > 0) return setSuggestionModalOpen(true);
       generateFromChipsAndSleep();
     };
-    return (
+    return (<>
       <PointDuMatin
         nuit={sleepAnswer}
         setNuit={setSleepAnswer}
@@ -425,11 +417,12 @@ export function QuetesScreen() {
         aider={() => nav.navigate('Safe Place', { initialTab: 'crise' })}
         aller={page => nav.navigate(page)}
       />
-    );
+      {pageDePause}
+    </>);
   }
 
   // ── LA PAGE DES QUÊTES ────────────────────────────────────────────────────
-  return (
+  return (<>
     <PageQuetes
       monstre={getTodayMonster()}
       quetes={todayBasket}
@@ -449,5 +442,6 @@ export function QuetesScreen() {
         defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: addDefiSuggestions },
       }}
     />
-  );
+    {pageDePause}
+  </>);
 }

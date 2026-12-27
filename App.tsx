@@ -1,6 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Text, View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -10,7 +10,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 
 import { HomeScreen } from './src/screens/HomeScreen';
 import { JardinScreen } from './src/screens/JardinScreen';
-import { ParcoursScreen } from './src/screens/ParcoursScreen';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { QuetesScreen } from './src/screens/QuetesScreen';
@@ -18,23 +17,12 @@ import { JournalScreen } from './src/screens/JournalScreen';
 import { JournalEntryScreen } from './src/screens/JournalEntryScreen';
 import { CycleTrackingScreen } from './src/screens/CycleTrackingScreen';
 import { GenderJourneyScreen } from './src/screens/GenderJourneyScreen';
-import { ModeJeuneScreen } from './src/screens/ModeJeuneScreen';
-import { ModeAccalmieScreen } from './src/screens/ModeAccalmieScreen';
-import { RoueEmotionsScreen } from './src/screens/RoueEmotionsScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { AuthScreen } from './src/screens/AuthScreen';
 import { InformationDebutScreen } from './src/screens/InformationDebutScreen';
 import { AdaptationSuggestionsScreen } from './src/screens/AdaptationSuggestionsScreen';
-import { PrivacyScreen } from './src/screens/PrivacyScreen';
-import { CompagnonsScreen } from './src/screens/CompagnonsScreen';
 import { CompagnonChatScreen } from './src/screens/CompagnonChatScreen';
-import { ZeroEnergieScreen } from './src/screens/ZeroEnergieScreen';
-import { DicoDoucScreen } from './src/screens/DicoDoucScreen';
-import { ShopScreen } from './src/screens/ShopScreen';
 import { SplashScreen } from './src/screens/SplashScreen';
-import { DevMenuScreen } from './src/screens/DevMenuScreen';
-import { StyleScreen } from './src/screens/StyleScreen';
-import { BoutonsScreen } from './src/screens/BoutonsScreen';
 import { MenuBas } from './src/components/menu/MenuBas';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
@@ -61,9 +49,6 @@ function MainTabs() {
       />
       <Tab.Screen name="Jardin" component={JardinScreen} />
       <Tab.Screen name="Journal" component={JournalScreen} />
-      {/* Hors du menu : le Parcours s'ouvre depuis le Journal. */}
-      <Tab.Screen name="Parcours" component={ParcoursScreen} />
-      <Tab.Screen name="ZeroEnergie" component={ZeroEnergieScreen} />
     </Tab.Navigator>
   );
 }
@@ -98,52 +83,11 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
           <>
             <Stack.Screen name="Main" component={MainTabs} />
             <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="Confidentialite" component={PrivacyScreen} />
-            <Stack.Screen name="Shop" component={ShopScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="RoueEmotions" component={RoueEmotionsScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="Compagnons" component={CompagnonsScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="DicoDoux" component={DicoDoucScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
             <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
             <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
-            <Stack.Screen name="ModeJeune" component={ModeJeuneScreen} />
-            <Stack.Screen name="ModeAccalmie" component={ModeAccalmieScreen} />
           </>
         )}
-      </Stack.Navigator>
-    </NavigationContainer>
-  );
-}
-
-// Navigateur QA — enregistre TOUTES les pages ensemble (contrairement à AppNavigator,
-// qui n'expose que le sous-ensemble pertinent à l'étape actuelle du parcours) pour
-// pouvoir sauter directement sur n'importe quel écran depuis DevMenuScreen. Accessible
-// uniquement via ?qa=1 dans l'URL (web) — n'affecte en rien le flux normal.
-function QaNavigator() {
-  const th = useTheme();
-  return (
-    <NavigationContainer ref={navRef}>
-      <Stack.Navigator screenOptions={{ headerShown: false, contentStyle: { backgroundColor: th.bg } }}>
-        <Stack.Screen name="DevMenu" component={DevMenuScreen} />
-        <Stack.Screen name="Style" component={StyleScreen} />
-        <Stack.Screen name="Boutons" component={BoutonsScreen} />
-        <Stack.Screen name="InscriptionConnexion" component={AuthScreen} />
-        <Stack.Screen name="CreationCompte" component={InformationDebutScreen} />
-        <Stack.Screen name="QuestionnaireConnaissance" component={OnboardingScreen} />
-        <Stack.Screen name="SuggestionAdaptation" component={AdaptationSuggestionsScreen} />
-        <Stack.Screen name="Main" component={MainTabs} />
-        <Stack.Screen name="Paramètres" component={SettingsScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="Confidentialite" component={PrivacyScreen} />
-        <Stack.Screen name="Shop" component={ShopScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="RoueEmotions" component={RoueEmotionsScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="Compagnons" component={CompagnonsScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="DicoDoux" component={DicoDoucScreen} options={{ presentation: 'modal' }} />
-        <Stack.Screen name="JournalEntry" component={JournalEntryScreen} />
-        <Stack.Screen name="CycleTracking" component={CycleTrackingScreen} />
-        <Stack.Screen name="GenderJourney" component={GenderJourneyScreen} />
-        <Stack.Screen name="ModeJeune" component={ModeJeuneScreen} />
-        <Stack.Screen name="ModeAccalmie" component={ModeAccalmieScreen} />
-        <Stack.Screen name="ZeroEnergie" component={ZeroEnergieScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
@@ -159,18 +103,11 @@ function GlobalTopIcons() {
   return (
     <>
       <TouchableOpacity
-        style={[fab.iconBtn, { top: insets.top + 8, right: 96 }]}
+        style={[fab.iconBtn, { top: insets.top + 8, right: 56 }]}
         onPress={toggleOverstimulated}
         activeOpacity={0.7}
       >
         <Ionicons name={overstimulatedMode ? 'pulse' : 'pulse-outline'} size={20} color={overstimulatedMode ? '#c060c0' : th.textMain} />
-      </TouchableOpacity>
-      <TouchableOpacity
-        style={[fab.iconBtn, { top: insets.top + 8, right: 56 }]}
-        onPress={() => { if (navRef.isReady()) navRef.navigate('Shop' as never); }}
-        activeOpacity={0.7}
-      >
-        <Ionicons name="storefront-outline" size={20} color={th.textMain} />
       </TouchableOpacity>
       <TouchableOpacity
         style={[fab.iconBtn, { top: insets.top + 8, right: 16 }]}
@@ -191,40 +128,6 @@ const fab = StyleSheet.create({
   },
 });
 
-// Rappel persistant visible sur tous les onglets tant que le Mode Zéro Énergie est actif —
-// le mode ne s'éteint jamais en changeant d'onglet, seul le bouton dédié de l'écran l'arrête.
-function ZeroEnergieBanner() {
-  const { hasProfileSetup, hasOnboarded, zeroEnergieMode } = useStore();
-  const insets = useSafeAreaInsets();
-  if (!hasProfileSetup || !hasOnboarded || !zeroEnergieMode) return null;
-  return (
-    <TouchableOpacity
-      style={[banner.wrap, { top: insets.top + 8 }]}
-      onPress={() => { if (navRef.isReady()) navRef.navigate('ZeroEnergie' as never); }}
-      activeOpacity={0.8}
-    >
-      <Ionicons name="battery-dead-outline" size={14} color="#fff" />
-      <Text style={banner.txt}>Mode Zéro Énergie actif</Text>
-    </TouchableOpacity>
-  );
-}
-
-const banner = StyleSheet.create({
-  wrap: {
-    position: 'absolute',
-    left: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: '#4a3f5c',
-    borderRadius: 14,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    zIndex: 10,
-  },
-  txt: { color: '#fff', fontSize: 11, fontWeight: '700' },
-});
-
 // La page de transition s'affiche une fois par ouverture, juste avant l'accueil. Une personne qui
 // arrive la voit donc à la fin du questionnaire.
 function AppContent() {
@@ -232,9 +135,6 @@ function AppContent() {
   const pretPourAccueil = hasCompletedAuth && hasProfileSetup && hasOnboarded && hasSeenAdaptationSuggestions;
   const [showSplash, setShowSplash] = useState(true);
   const [sansIcones, setSansIcones] = useState(false);
-  const isQaMode = Platform.OS === 'web'
-    && typeof window !== 'undefined'
-    && new URLSearchParams(window.location.search).get('qa') === '1';
 
   // Tant que l'état persisté (AsyncStorage) n'a pas fini de charger, ne rien afficher —
   // sinon on flashe brièvement l'état par défaut (écran de connexion) avant de basculer
@@ -242,13 +142,10 @@ function AppContent() {
   // écrans d'ouverture différents à la suite.
   if (!hasHydrated) return null;
 
-  if (isQaMode) return <QaNavigator />;
-
   return (
     <View style={{ flex: 1 }}>
       <AppNavigator onRoute={setSansIcones} />
       {!sansIcones && <GlobalTopIcons />}
-      {!sansIcones && <ZeroEnergieBanner />}
       {pretPourAccueil && showSplash && <SplashScreen onContinue={() => setShowSplash(false)} />}
     </View>
   );

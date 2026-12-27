@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useStore } from '../../store/useStore';
 import { BoutonRond, BoutonSecondaire } from '../boutons';
 import { FenetreReglages } from './FenetreReglages';
 import { Pause } from './Pause';
@@ -11,7 +10,6 @@ import { Pause } from './Pause';
 export function ReglagesPage({ debut }: { debut?: boolean }) {
   const nav = useNavigation() as any;
   const insets = useSafeAreaInsets();
-  const zeroEnergieMode = useStore(s => s.zeroEnergieMode);
   const [ouvert, setOuvert] = useState(false);
   const [pause, setPause] = useState(false);
   const aller = (page: string, params?: object) => () => { setOuvert(false); nav.navigate(page, params); };
@@ -26,7 +24,6 @@ export function ReglagesPage({ debut }: { debut?: boolean }) {
           <View style={styles.options}>
             <BoutonSecondaire compact label="Besoin d’aide ?" onPress={aller('Main', { screen: 'Safe Place', params: { initialTab: 'crise' } })} style={styles.option} />
             <BoutonSecondaire compact label="Pause" onPress={reposer} style={styles.option} />
-            {zeroEnergieMode && <BoutonSecondaire compact label="Mode Zéro Énergie" onPress={aller('Main', { screen: 'ZeroEnergie' })} style={styles.option} />}
             <BoutonSecondaire compact label="Tous les réglages" onPress={aller('Paramètres')} style={styles.option} />
           </View>
         )}

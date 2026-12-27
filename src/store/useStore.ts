@@ -667,7 +667,7 @@ export const useStore = create<BerryState>()(
     {
       name: 'berry-life-store',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 2,
+      version: 3,
       // v0 -> v1 : introduction de bonbonsReference (formule de la bonbonnière, carnet p.34).
       // Les comptes existants gardent leur bonbonsMax d'avant comme référence, pour ne pas
       // faire chuter brutalement la taille de leur bocal au premier chargement.
@@ -687,6 +687,12 @@ export const useStore = create<BerryState>()(
           if (persisted.todayXpGrantedIds === undefined) {
             persisted.todayXpGrantedIds = [];
           }
+        }
+        // v2 -> v3 : les pages Mode Jeûne et Mode Zéro Énergie n'existent plus, donc plus aucun moyen
+        // d'éteindre ces modes : on les éteint ici.
+        if (version < 3 && persisted) {
+          persisted.jeuneModeActive = false;
+          persisted.zeroEnergieMode = false;
         }
         return persisted;
       },

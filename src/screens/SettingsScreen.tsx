@@ -173,8 +173,7 @@ export function SettingsScreen() {
           {interrupteur('pageGenre', 'Mon parcours de genre', 'Une page dans ton Journal.')}
         </Carte>
         <Carte titre="Sujets sensibles">
-          <Ouvrir label="Suivre mes hauts et mes bas" aide={store.accalmieModeActive ? 'Activé.' : 'Quand l’énergie ou l’humeur change beaucoup.'} onPress={() => nav.navigate('ModeAccalmie')} />
-          <Ouvrir label="Je jeûne" aide={store.jeuneModeActive ? 'Activé.' : 'Jeûne religieux : des quêtes adaptées.'} onPress={() => nav.navigate('ModeJeune')} />
+          <Ligne label="Suivre mes hauts et mes bas" aide="Quand l’énergie ou l’humeur change beaucoup." actif={store.accalmieModeActive} onChange={avec(() => store.setAccalmieOverride(store.accalmieModeActive ? 'off' : 'on'))} />
         </Carte>
       </>
     ),
@@ -234,7 +233,7 @@ export function SettingsScreen() {
           <Note>{store.authEmail ? store.authEmail : 'Sans compte : tout reste sur ton appareil.'}</Note>
         </Carte>
         <Carte titre="Mes données">
-          <Ouvrir label="Ma vie privée" aide="Ce que l’application garde, et où." onPress={() => nav.navigate('Confidentialite')} />
+          <Note>Ce que tu écris reste sur ton appareil. Seuls tes messages à ton compagnon partent vers une IA, pour qu’il te réponde.</Note>
           <Ouvrir label="Les CGU" aide="Les règles de l’application." onPress={() => setFenetre('cgu')} />
           <Ouvrir label="Récupérer mes données" aide="Dans un fichier. Il contient tout, garde-le pour toi." onPress={exporter} />
         </Carte>

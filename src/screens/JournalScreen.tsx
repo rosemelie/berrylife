@@ -15,7 +15,6 @@ const CARNET = require('../../assets/journal/carnet.webp');
 const CRAYON = require('../../assets/journal/crayon.webp');
 const CALENDRIER = require('../../assets/dessins/calend.webp');
 const PAPILLON = require('../../assets/dessins/papi.webp');
-const POUSSE = require('../../assets/journal/pousse.webp');
 
 /** Le journal : le carnet du jour posé sur la nappe, et les pages de suivi. */
 export function JournalScreen() {
@@ -51,7 +50,6 @@ export function JournalScreen() {
             <View style={styles.pages}>
               {pageCycle && <BoutonDessin petit label="Cycle" dessin={CALENDRIER} onPress={() => nav.navigate('CycleTracking')} style={styles.suivi} />}
               {pageGenre && <BoutonDessin petit label="Parcours" dessin={PAPILLON} onPress={() => nav.navigate('GenderJourney')} style={styles.suivi} />}
-              <BoutonDessin petit label="Progrès" dessin={POUSSE} onPress={() => nav.navigate('Parcours')} style={styles.suivi} />
             </View>
           </ScrollView>
         </>

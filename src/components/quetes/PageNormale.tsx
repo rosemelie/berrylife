@@ -5,7 +5,7 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTheme } from '../../hooks/useTheme';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonAjouter, BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
+import { BoutonAjouter, BoutonPrincipal, BoutonRond, LienDiscret } from '../boutons';
 import { BandeBonbons } from './BandeBonbons';
 import { Carnet } from './Carnet';
 import { Fantome } from './Fantome';
@@ -21,7 +21,7 @@ export function PageNormale(p: ProprietesPage) {
   const { geste, enMain, survol } = glissement;
   const { text } = useBerryStyle();
   const th = useTheme();
-  const { darkMode, bonbonsCurrent, zeroEnergieMode } = useStore();
+  const { darkMode, bonbonsCurrent } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('faire');
   const [ouverte, setOuverte] = useState<number | null>(null);
 
@@ -49,7 +49,6 @@ export function PageNormale(p: ProprietesPage) {
             <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
           </View>
-          {zeroEnergieMode && <BoutonSecondaire compact label="Mode Zéro Énergie actif" onPress={() => p.aller('ZeroEnergie')} style={styles.milieu} />}
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
           <BandeBonbons />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
@@ -96,7 +95,6 @@ const styles = StyleSheet.create({
   contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
-  milieu: { alignSelf: 'center' },
   message: { textAlign: 'center' },
   boutons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choisir: { flexGrow: 4, flexBasis: 176, paddingHorizontal: 10 },

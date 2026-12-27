@@ -37,7 +37,7 @@ interface Props {
 /** Le point du matin : ma nuit, ce que je ressens, puis le bocal du jour. */
 export function PointDuMatin(p: Props) {
   const { nuit, setNuit, choisis, valider } = p;
-  const { overstimulatedMode: calme, bonbonVocabulary, accalmieModeActive, tracksPeriods, companion, zeroEnergieMode } = useStore();
+  const { overstimulatedMode: calme, bonbonVocabulary, accalmieModeActive, tracksPeriods, companion } = useStore();
   const { top: haut, bottom: bas } = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
   /** 0 : la nuit. Ensuite, les questions du bento. */
@@ -84,7 +84,6 @@ export function PointDuMatin(p: Props) {
         <View style={styles.options}>
           <BoutonSecondaire compact label="Accueil" onPress={puis(() => p.aller('Accueil'))} style={styles.option} />
           <BoutonSecondaire compact label="Safe Place" onPress={puis(() => p.aller('Safe Place'))} style={styles.option} />
-          {zeroEnergieMode && <BoutonSecondaire compact label="Mode Zéro Énergie" onPress={puis(() => p.aller('ZeroEnergie'))} style={styles.option} />}
           <BoutonSecondaire compact label="Tous les réglages" onPress={puis(() => p.aller('Paramètres'))} style={styles.option} />
         </View>
       </FenetreReglages>

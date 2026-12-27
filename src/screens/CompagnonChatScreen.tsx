@@ -27,7 +27,7 @@ const DECOR_RATIO = 1704 / 786;
 export function CompagnonChatScreen() {
   const nav = useNavigation() as any;
   const insets = useSafeAreaInsets();
-  const { companion, restrictedMode, darkMode, zeroEnergieMode } = useStore();
+  const { companion, restrictedMode, darkMode } = useStore();
   const { calm, text } = useBerryStyle();
   const th = useTheme();
   const sansAnimation = useSansAnimation();
@@ -119,17 +119,6 @@ export function CompagnonChatScreen() {
         <BoutonRond icone="reglages" label="Paramètres" onPress={() => nav.navigate('Paramètres')} />
       </View>
       {nappe && <Image source={DENTELLE} resizeMode="repeat" accessible={false} style={styles.dentelle} />}
-
-      {/* Rappel du Mode Zéro Énergie : ailleurs il est posé en haut à gauche, où se trouve ici le retour. */}
-      {zeroEnergieMode && (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => nav.navigate('ZeroEnergie')}
-          style={[styles.zero, !discussion && { position: 'absolute', top: insets.top + 8, zIndex: 3 }]}
-        >
-          <Text style={[text(14, berryFonts.bouton), styles.zeroTexte]}>Mode Zéro Énergie actif</Text>
-        </Pressable>
-      )}
 
       {/* Carte d'interruption (branche 1) — épinglée hors du ScrollView pour rester
           visible même quand on scrolle les messages, jamais "un message parmi d'autres". */}
@@ -241,8 +230,6 @@ const styles = StyleSheet.create({
   teteEmoji: { fontSize: 32, lineHeight: 44, textAlign: 'center' },
   nom: { flexShrink: 1 },
   dentelle: { width: '100%', height: 28 },
-  zero: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', marginTop: 6, paddingHorizontal: 16, borderRadius: 22, backgroundColor: '#4A3F5C' },
-  zeroTexte: { color: c.blanc },
   scene: { flexGrow: 1, justifyContent: 'flex-end', paddingHorizontal: 14 },
   sousBulle: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingTop: 10, paddingBottom: 8, gap: 10 },
   discussion: { width: '100%', maxWidth: 620, alignSelf: 'center', padding: 16, gap: 14 },
