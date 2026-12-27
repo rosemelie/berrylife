@@ -13,15 +13,18 @@ interface MessageCompagnonProps {
   emoji?: string;
   /** Autre nom que celui des couleurs choisies. */
   nom?: string;
-  /** Couleur du texte et du nom sur un fond sombre. */
+  /** Couleur du nom sur un fond sombre. */
   couleurTexte?: string;
   children: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/** 13. Message d'un compagnon : sans bulle, le nom dans sa couleur. */
+/** 13. Message d'un compagnon : le nom dans sa couleur, puis une bulle crème. */
 export function MessageCompagnon({ compagnon, tete, emoji, nom, couleurTexte, children, style }: MessageCompagnonProps) {
   const { text } = useBerryStyle();
+  const [taille, setTaille] = useState<Taille>();
+  // D'abord la bonne largeur : une petite image agrandie aurait des bords grossiers.
+  const papiers = VISUELS.messageCompagnon.filter(v => (v.l > 240) === (!!taille && taille.l > 240));
   const visuel = COMPAGNONS_BULLE[compagnon];
   return (
     <View style={[styles.ligne, style]}>
@@ -32,7 +35,13 @@ export function MessageCompagnon({ compagnon, tete, emoji, nom, couleurTexte, ch
       </View>
       <View style={styles.texte}>
         <Text style={[text(15.5, berryFonts.titre), { color: couleurTexte ?? visuel.couleur }]}>{nom ?? visuel.nom}</Text>
-        <Text style={[text(16.5, berryFonts.bouton), { color: couleurTexte ?? c.texte }]}>{espacesInsecables(children)}</Text>
+        <View
+          style={styles.bulle}
+          onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
+        >
+          <FondImage visuels={papiers} taille={taille} />
+          <Text style={[text(16.5, berryFonts.bouton), { color: c.texte }]}>{espacesInsecables(children)}</Text>
+        </View>
       </View>
     </View>
   );
@@ -60,5 +69,6 @@ const styles = StyleSheet.create({
   corps: { width: 46, height: 66 },
   emoji: { fontSize: 32, lineHeight: 42, textAlign: 'center' },
   texte: { flex: 1 },
+  bulle: { alignSelf: 'flex-start', minHeight: 54, minWidth: 60, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 9, paddingBottom: 14 },
   moi: { alignSelf: 'flex-end', maxWidth: '86%', minHeight: 54, justifyContent: 'center', paddingHorizontal: 18, paddingTop: 9, paddingBottom: 14 },
 });

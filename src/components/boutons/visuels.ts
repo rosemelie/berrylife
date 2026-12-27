@@ -103,6 +103,19 @@ export const VISUELS = {
   bulle: [
     { l: 344, h: 142, source: require('../../../assets/boutons/bulle_344.webp') },
   ],
+  // Plusieurs hauteurs : une réponse longue n'étire pas le papier.
+  messageCompagnon: [
+    { l: 180, h: 54, source: require('../../../assets/boutons/message_180x54.webp') },
+    { l: 180, h: 80, source: require('../../../assets/boutons/message_180x80.webp') },
+    { l: 180, h: 120, source: require('../../../assets/boutons/message_180x120.webp') },
+    { l: 180, h: 180, source: require('../../../assets/boutons/message_180x180.webp') },
+    { l: 180, h: 270, source: require('../../../assets/boutons/message_180x270.webp') },
+    { l: 300, h: 54, source: require('../../../assets/boutons/message_300x54.webp') },
+    { l: 300, h: 80, source: require('../../../assets/boutons/message_300x80.webp') },
+    { l: 300, h: 120, source: require('../../../assets/boutons/message_300x120.webp') },
+    { l: 300, h: 180, source: require('../../../assets/boutons/message_300x180.webp') },
+    { l: 300, h: 270, source: require('../../../assets/boutons/message_300x270.webp') },
+  ],
   messageMoi: [
     { l: 176, h: 54, source: require('../../../assets/boutons/message_moi_176.webp') },
     { l: 280, h: 54, source: require('../../../assets/boutons/message_moi_280.webp') },
