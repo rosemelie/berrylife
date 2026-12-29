@@ -1,10 +1,12 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useTexteCommode } from '../../i18n/commode';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
 import { imageNette } from '../boutons/imageNette';
+import { CALME, NORMAL, PILES } from '../commode/dessins';
 import { useMotBonbon } from '../quetes/bonbons';
 import { BONBONS } from '../quetes/dessins';
 
@@ -20,10 +22,11 @@ const COULEURS = [BONBONS.bleu, BONBONS.rose, BONBONS.jaune, BONBONS.vert, BONBO
 const PLACES = [[20, 140], [50, 143], [80, 140], [104, 143], [34, 114], [64, 117], [94, 114], [20, 90], [50, 91], [80, 89], [104, 91], [62, 66]];
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
-/** Sous la chambre : le bocal du jour, posé sur la commode. Le contenu des tiroirs n'est pas encore décidé. */
-export function Commode({ k, largeur, haut, bas, refaire }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void }) {
+/** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
+export function Commode({ k, largeur, haut, bas, refaire, ouvrirDemain }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; ouvrirDemain: () => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
+  const { t } = useTexteCommode();
   const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, todayBasket } = useStore();
   const cache = hideIfLow && reste <= 2;
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
@@ -64,12 +67,31 @@ export function Commode({ k, largeur, haut, bas, refaire }: { k: number; largeur
             )}
           </View>
         </View>
-        <View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.commode, { marginHorizontal: 14 * k, paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k, gap: 11 * k }]}>
-          <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />
-          {[0, 1, 2, 3].map(i => <Image key={i} source={TIROIR} accessible={false} resizeMode="stretch" style={{ width: '100%', height: 108 * k }} />)}
+        <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: 11 * k }]}>
+          {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
+          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} />
+          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} onPress={ouvrirDemain} />
         </View>
       </View>
     </View>
+  );
+}
+
+/** Tout le tiroir se touche, pas seulement la poignée. */
+function Tiroir({ k, titre, phrase, dessin, onPress }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; onPress?: () => void }) {
+  const { text, calm } = useBerryStyle();
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={`${titre}. ${phrase}`} accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
+      style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: 36 * k }, pressed && styles.appui]}
+    >
+      {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
+      <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 62 * k }} />
+      <View style={styles.mots}>
+        <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
+        <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{phrase}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -88,5 +110,10 @@ const styles = StyleSheet.create({
   carte: { alignItems: 'center', paddingHorizontal: 8, paddingTop: 11, borderRadius: 24, backgroundColor: c.blanc, boxShadow: '0px 5px 0px #F4B9D6' },
   texte: { color: c.texte, textAlign: 'center' },
   nombre: { color: c.titre, textAlign: 'center' },
+  cartes: { marginTop: 14 },
+  tiroir: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingTop: 10 },
+  tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc, paddingBottom: 10 },
+  appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
+  mots: { flex: 1, gap: 2 },
   commode: { backgroundColor: c.blanc, borderRadius: 16, boxShadow: '0px 7px 0px #F0C6D8' },
 });

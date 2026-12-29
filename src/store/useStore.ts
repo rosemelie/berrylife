@@ -32,6 +32,10 @@ export interface JardinPlantInstance {
   plantedAt: number;
 }
 
+export type Moment = 'matin' | 'apresMidi' | 'soir' | 'nuit';
+/** Une quête posée sur une cuillère. `auto` : choisie par « Remplis pour moi ». */
+export type QuetePreparee = BerryState['todayBasket'][number] & { reward?: number; moment: Moment; auto?: boolean };
+
 export interface BerryState {
   // true une fois la réhydratation AsyncStorage terminée — évite un flash de l'écran
   // d'entrée (état par défaut) avant que l'état persisté (compte déjà connecté, etc.)
@@ -148,6 +152,10 @@ export interface BerryState {
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   todayScore: number;
+  // Le tiroir « Demain » de la commode. `pour` : le jour préparé, 'YYYY-MM-DD'.
+  preparations: { pour: string; quetes: QuetePreparee[] }[];
+  nuitPreparee: boolean; // la 4e cuillère, gardée d'un soir à l'autre
+  derniereNuit: { date: string; multiplicateur: number } | null; // vide si la question du sommeil a été passée
   // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
   // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
   scoreHistory: { date: string; score: number }[];
@@ -227,6 +235,9 @@ export interface BerryState {
   addHrtLog: (medication: string, dose: string) => void;
   addGenderCheckin: (value: number) => void;
 
+  preparer: (pour: string, quetes: QuetePreparee[]) => void;
+  setNuitPreparee: (v: boolean) => void;
+  setDerniereNuit: (multiplicateur: number | null) => void;
   setTodayBasket: (basket: BerryState['todayBasket'], score: number) => void;
   recordDailyScore: (date: string, score: number) => void;
   getAverageScore: () => number;
@@ -253,9 +264,10 @@ const resolveQuestStat = (quest: { type: string; label: string; stat?: StatKey }
 
 // Date locale (YYYY-MM-DD) décalée par l'heure de réinitialisation de la bonbonnière —
 // avant resetHour, on est encore "hier" (ex: à 2h avec resetHour=4, la journée n'a pas tourné).
-const effectiveDateStr = (resetHour: number) => {
+export const effectiveDateStr = (resetHour: number, dans = 0) => {
   const d = new Date();
   if (d.getHours() < resetHour) d.setDate(d.getDate() - 1);
+  d.setDate(d.getDate() + dans);
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
   const day = String(d.getDate()).padStart(2, '0');
@@ -346,6 +358,9 @@ const INITIAL_STATE = {
   genderCheckins: [] as any[],
 
   todayBasket: [] as any[],
+  preparations: [] as BerryState['preparations'],
+  nuitPreparee: false,
+  derniereNuit: null as BerryState['derniereNuit'],
   scoreHistory: [] as any[],
   todayDoneIds: [] as number[],
   todaySkippedIds: [] as number[],
@@ -576,6 +591,17 @@ export const useStore = create<BerryState>()(
         const { tailleBocal, bonbonsDebut } = computeDailyBocal(s.bonbonsReference, s.bonbonsCurrent, effectsBocal, sleepMultiplier, override);
         set({ bonbonsMax: tailleBocal, bonbonsCurrent: bonbonsDebut });
       },
+
+      // Une préparation pour un jour passé ne sert plus : elle s'efface ici.
+      preparer: (pour, quetes) => set((s) => {
+        const jour = effectiveDateStr(s.bonbonResetHour);
+        const autres = s.preparations.filter(p => p.pour !== pour && p.pour >= jour);
+        return { preparations: quetes.length ? [...autres, { pour, quetes }] : autres };
+      }),
+      setNuitPreparee: (nuitPreparee) => set({ nuitPreparee }),
+      setDerniereNuit: (multiplicateur) => set((s) => ({
+        derniereNuit: multiplicateur === null ? null : { date: effectiveDateStr(s.bonbonResetHour), multiplicateur },
+      })),
 
       setTodayBasket: (todayBasket, todayScore) => {
         get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);

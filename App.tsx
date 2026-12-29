@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { DemainScreen } from './src/screens/DemainScreen';
 import { JourScreen } from './src/screens/JourScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { JardinScreen } from './src/screens/JardinScreen';
@@ -60,7 +61,7 @@ function MainTabs() {
 
 const DOUX = {
   AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
-  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), DemainScreen: enDouceur(DemainScreen), SettingsScreen: enDouceur(SettingsScreen),
   JournalEntryScreen: enDouceur(JournalEntryScreen), CycleTrackingScreen: enDouceur(CycleTrackingScreen), GenderJourneyScreen: enDouceur(GenderJourneyScreen),
 };
 
@@ -102,6 +103,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
           <>
             <Stack.Screen name="Main" component={DOUX.MainTabs} />
             <Stack.Screen name="Jour" component={DOUX.JourScreen} />
+            <Stack.Screen name="Demain" component={DOUX.DemainScreen} />
             <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
             <Stack.Screen name="CycleTracking" component={DOUX.CycleTrackingScreen} />

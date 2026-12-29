@@ -34,7 +34,7 @@ export function HomeScreen() {
       {page.l > 0 && (
         <ScrollView ref={defile} showsVerticalScrollIndicator={false}>
           <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} />
-          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} />
+          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} ouvrirDemain={() => nav.navigate('Demain')} />
         </ScrollView>
       )}
       <ReglagesPage />

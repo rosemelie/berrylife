@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useStore, Priority } from '../store/useStore';
+import { useStore } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { Pause } from '../components/entree/Pause';
@@ -19,6 +19,7 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
+import { ALL_QUESTS, REWARD_MAP, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
 // Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
@@ -44,34 +45,6 @@ function getTodayMonster(): MonstreDuJour {
   return { espece, humeur: espece.fem ? mood.f : mood.m };
 }
 
-// ── Données quêtes (panier_du_jour.html) — icône Ionicons plutôt qu'emoji ───────
-const ALL_QUESTS = [
-  { id:1,  type:'repos',   label:'Faire une sieste',                    cost:0,  reward:4, icon:'moon' },
-  { id:2,  type:'repos',   label:'Se relaxer',                          cost:0,  reward:2, icon:'leaf' },
-  { id:3,  type:'repos',   label:'Écouter de la musique',                cost:0,  reward:1, icon:'musical-notes' },
-  { id:4,  type:'repos',   label:'S\'autoriser une petite douceur',     cost:0,  reward:1, icon:'ice-cream', foodRelated:true },
-  { id:5,  type:'repos',   label:'Recharger sa batterie sociale',       cost:0,  reward:0, icon:'people' },
-  { id:6,  type:'repos',   label:'Regarder en boucle sa série préférée',cost:0,  reward:1, icon:'tv' },
-  { id:7,  type:'repos',   label:'Faire une pause',                    cost:0,  reward:1, icon:'pause-circle' },
-  { id:8,  type:'repos',   label:'Se servir un bon chocolat chaud',    cost:0,  reward:0, icon:'cafe', foodRelated:true },
-  { id:9,  type:'repos',   label:'Rester au lit',                      cost:0,  reward:0, icon:'bed' },
-  { id:10, type:'routine', label:'Se lever et s\'habiller',            cost:3,  icon:'shirt' },
-  { id:11, type:'routine', label:'Se brosser les dents',               cost:2,  icon:'happy' },
-  { id:12, type:'routine', label:'Prendre ses médicaments',            cost:1,  icon:'medkit' },
-  { id:13, type:'routine', label:'Manger un vrai repas',                cost:3,  icon:'restaurant', foodRelated:true },
-  { id:14, type:'routine', label:'Boire de l\'eau',                     cost:1,  icon:'water', foodRelated:true },
-  { id:15, type:'routine', label:'Faire son lit',                       cost:2,  icon:'bed' },
-  { id:16, type:'mission', label:'Répondre à un message',              cost:4,  icon:'chatbubble' },
-  { id:17, type:'mission', label:'Faire une corvée rapide',            cost:5,  icon:'sparkles' },
-  { id:18, type:'mission', label:'20 min de travail/études',           cost:6,  icon:'book' },
-  { id:19, type:'mission', label:'Sortir de chez soi',                 cost:5,  icon:'walk' },
-  { id:20, type:'mission', label:'Appeler quelqu\'un',                 cost:6,  icon:'call' },
-  { id:21, type:'attaque', label:'Faire du sport',                     cost:8,  icon:'fitness' },
-  { id:22, type:'attaque', label:'Gérer quelque chose de compliqué',   cost:10, icon:'flash' },
-  { id:23, type:'attaque', label:'Événement social',                   cost:9,  icon:'people' },
-  { id:24, type:'attaque', label:'Grosse journée productive',          cost:12, icon:'rocket' },
-];
-
 const ENERGIE_LEVELS = [
   { min:0,  max:3,  icon:'moon',     label:'Journée très douce',  color: colors.blueberry,      maxCost:5,  types:['repos'],                              maxQuests:3 },
   { min:4,  max:5,  icon:'flower',   label:'Journée légère',      color: colors.raspberry,      maxCost:8,  types:['repos','routine'],                    maxQuests:4 },
@@ -80,8 +53,6 @@ const ENERGIE_LEVELS = [
   { min:10, max:15, icon:'rocket',   label:'Grande journée !',    color: colors.chocolateKisses,maxCost:28, types:['repos','routine','mission','attaque'], maxQuests:7 },
 ];
 
-
-const REWARD_MAP: Record<string, number> = { repos:2, routine:2, mission:3, attaque:5 };
 
 // Quêtes douces spécifiques au Mode Règles
 const REGLES_QUESTS = [
@@ -95,11 +66,6 @@ const REGLES_QUESTS = [
 function getLevel(score: number) {
   return ENERGIE_LEVELS.find(l => score >= l.min && score <= l.max) || ENERGIE_LEVELS[2];
 }
-
-// Priorité par défaut suggérée selon le type de quête — reste modifiable par l'utilisateur.
-const DEFAULT_PRIORITY: Record<string, Priority> = { repos: 'neutre', routine: 'faible', mission: 'modere', attaque: 'importante' };
-const withPriority = <T extends { type: string }>(q: T): T & { priority: Priority } =>
-  ({ ...q, priority: DEFAULT_PRIORITY[q.type] || 'neutre' });
 
 // excludeFoodRelated : Mode Jeûne actif un jour de jeûne — aucune suggestion de repas/collation/eau
 // ne doit apparaître dans le panier généré ce jour-là (voir data/jeune.ts). N'affecte ni le score
@@ -160,7 +126,7 @@ export function QuetesScreen() {
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket,
-    setTodayBasket, markTodayQuestDone, unmarkTodayQuestDone,
+    setTodayBasket, setDerniereNuit, markTodayQuestDone, unmarkTodayQuestDone,
     addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
   } = useStore();
 
@@ -321,6 +287,7 @@ export function QuetesScreen() {
 
     const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
     setBonbons(bonbonsDebut, tailleBocal);
+    setDerniereNuit(sleepAnswer ? sleepMultiplier : null);
 
     // Plus d'énergie dès le matin (0 ou 1 bonbon) : la pause d'abord, puis des quêtes toutes douces.
     if (bonbonsDebut <= 1) setPause(true);
@@ -338,6 +305,7 @@ export function QuetesScreen() {
   // Sommeil + chips passés : moyenne des 7 derniers jours renseignés (repli "journée équilibrée"
   // si aucun historique) — jamais bloquant, jamais remis à zéro.
   const skipToBasket = () => {
+    setDerniereNuit(null);
     const s = getAverageScore();
     setBonbons(Math.max(0, Math.round((s / 15) * bonbonsReference)), bonbonsReference);
     setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase), s);
