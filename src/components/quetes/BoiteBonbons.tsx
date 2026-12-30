@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Image, PanResponder, Platform, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Image, ImageSourcePropType, PanResponder, Platform, StyleSheet, View, ViewStyle } from 'react-native';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { imageNette } from '../boutons/imageNette';
 import { BONBONS, COULEURS, DESSINS } from './dessins';
-import { Bonbon, pas, placer, rayonPour } from './physique';
+import { Bonbon, DANS_BOCAL, DANS_BOITE, Monde, pas, placer, poser } from './physique';
 
 export const BOITE = { l: 336, h: 254 };
-/** On attrape le bonbon le plus proche, jusqu'à cette distance de son centre. */
-const PRISE = 44;
 const ARRET = 0.12;
+/** Cinq secondes après le dernier geste, tout s'arrête, même un tas mal posé. */
+const REPOS = 300;
 const PAS_MS = 1000 / 60;
 
 interface Pose { place: Animated.ValueXY; angle: Animated.Value }
@@ -22,11 +22,22 @@ interface Props {
   onTenir: (tenu: boolean) => void;
 }
 
-/** La boîte : on attrape les bonbons, ils se poussent. Rien ne bouge sans qu'on y touche, et ça ne dépense rien. */
-export function BoiteBonbons({ nombre, label, onTenir }: Props) {
+const BOCAL = { l: 152, h: 192 };
+const DESSIN_BOCAL = require('../../../assets/chambre/bocal.webp');
+
+/** La boîte de la page Quêtes. */
+export const BoiteBonbons = (p: Props) => <Bonbons {...p} monde={DANS_BOITE} taille={BOITE} fond={imageNette(DESSINS.boite)} echelle={1} />;
+
+/** Le bocal de l'accueil : pareil, mais les bonbons retombent. La page défile encore quand on touche à côté d'un bonbon. */
+export const BocalBonbons = (p: Props & { echelle: number }) => <Bonbons {...p} monde={DANS_BOCAL} taille={BOCAL} fond={DESSIN_BOCAL} defile />;
+
+interface Dessin { monde: Monde; taille: { l: number; h: number }; fond: ImageSourcePropType; echelle: number; defile?: boolean }
+
+/** On attrape les bonbons, ils se poussent. Rien ne bouge sans qu'on y touche, et ça ne dépense rien. */
+function Bonbons({ nombre, label, onTenir, monde, taille, fond, echelle, defile }: Props & Dessin) {
   const reduit = useMouvementReduit();
-  const actuel = useRef({ reduit, onTenir });
-  actuel.current = { reduit, onTenir };
+  const actuel = useRef({ reduit, onTenir, echelle });
+  actuel.current = { reduit, onTenir, echelle };
   const bonbons = useRef<Bonbon[]>([]).current;
   const poses = useRef<Pose[]>([]).current;
 
@@ -34,51 +45,53 @@ export function BoiteBonbons({ nombre, label, onTenir }: Props) {
     let demande = 0;
     let dernier = 0;
     let calme = 0;
+    let depuis = 0;
     let tenu: Bonbon | null = null;
     let decalage = { x: 0, y: 0 };
-    const montrer = () => bonbons.forEach((b, i) => { poses[i]?.place.setValue({ x: b.x, y: b.y }); poses[i]?.angle.setValue(b.angle); });
+    const montrer = () => bonbons.forEach((b, i) => { poses[i]?.place.setValue({ x: b.x * actuel.current.echelle, y: b.y * actuel.current.echelle }); poses[i]?.angle.setValue(b.angle); });
     const tour = (temps: number) => {
       // Même vitesse sur un écran à 60 ou à 120 images par seconde.
       const n = Math.min(3, Math.floor((temps - dernier) / PAS_MS + 0.01));
       if (n > 0) {
         dernier = temps;
         let bouge = 0;
-        for (let i = 0; i < n; i++) bouge = Math.max(bouge, pas(bonbons, rayonPour(bonbons.length), !actuel.current.reduit));
+        for (let i = 0; i < n; i++) bouge = Math.max(bouge, pas(bonbons, monde.rayon(bonbons.length), !actuel.current.reduit, monde));
         montrer();
         calme = tenu || bouge > ARRET ? 0 : calme + n;
+        depuis = tenu ? 0 : depuis + n;
       }
-      demande = calme < 14 ? requestAnimationFrame(tour) : 0;
+      demande = calme < 14 && depuis < REPOS ? requestAnimationFrame(tour) : 0;
     };
-    const lancer = () => { calme = 0; if (!demande) { dernier = performance.now() - PAS_MS; demande = requestAnimationFrame(tour); } };
+    const lancer = () => { calme = 0; depuis = 0; if (!demande) { dernier = performance.now() - PAS_MS; demande = requestAnimationFrame(tour); } };
     return {
       montrer, lancer,
       arreter: () => { cancelAnimationFrame(demande); demande = 0; },
       proche: (x: number, y: number) => bonbons.reduce<Bonbon | null>((mieux, b) => {
         const d = Math.hypot(b.x - x, b.y - y);
-        return d < PRISE && (!mieux || d < Math.hypot(mieux.x - x, mieux.y - y)) ? b : mieux;
+        return d < monde.prise && (!mieux || d < Math.hypot(mieux.x - x, mieux.y - y)) ? b : mieux;
       }, null),
       prendre(b: Bonbon, x: number, y: number) { tenu = b; decalage = { x, y }; b.cible = { x, y }; actuel.current.onTenir(true); lancer(); },
       suivre(dx: number, dy: number) { if (tenu) { tenu.cible = { x: decalage.x + dx, y: decalage.y + dy }; lancer(); } },
-      lacher() { if (tenu) { tenu.cible = undefined; tenu = null; actuel.current.onTenir(false); lancer(); } },
+      lacher() { if (tenu) { tenu.cible = undefined; tenu = null; actuel.current.onTenir(false); if (actuel.current.reduit && monde.gravite) poser(bonbons, monde.rayon(bonbons.length), monde); lancer(); } },
     };
-  }, [bonbons, poses]);
+  }, [bonbons, poses, monde]);
   useEffect(() => moteur.arreter, [moteur]);
 
   // Quand le nombre change, seuls les bonbons en trop ou en plus bougent.
-  if (bonbons.length !== nombre) placer(bonbons, nombre);
+  if (bonbons.length !== nombre) placer(bonbons, nombre, monde);
   while (poses.length < nombre) {
     const b = bonbons[poses.length];
-    poses.push({ place: new Animated.ValueXY({ x: b.x, y: b.y }), angle: new Animated.Value(b.angle) });
+    poses.push({ place: new Animated.ValueXY({ x: b.x * echelle, y: b.y * echelle }), angle: new Animated.Value(b.angle) });
   }
-  useEffect(() => { moteur.montrer(); }, [nombre, moteur]);
+  useEffect(() => { moteur.montrer(); }, [nombre, moteur, echelle]);
 
   const gestes = useMemo(() => {
-    const point = (e: { nativeEvent: { locationX: number; locationY: number } }) => [e.nativeEvent.locationX, e.nativeEvent.locationY] as const;
+    const point = (e: { nativeEvent: { locationX: number; locationY: number } }) => [e.nativeEvent.locationX / actuel.current.echelle, e.nativeEvent.locationY / actuel.current.echelle] as const;
     return PanResponder.create({
       onStartShouldSetPanResponder: e => !!moteur.proche(...point(e)),
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: e => { const [x, y] = point(e); const b = moteur.proche(x, y); if (b) moteur.prendre(b, x, y); },
-      onPanResponderMove: (_, g) => moteur.suivre(g.dx, g.dy),
+      onPanResponderMove: (_, g) => moteur.suivre(g.dx / actuel.current.echelle, g.dy / actuel.current.echelle),
       onPanResponderRelease: moteur.lacher,
       onPanResponderTerminate: moteur.lacher,
     });
@@ -97,18 +110,19 @@ export function BoiteBonbons({ nombre, label, onTenir }: Props) {
     },
   } as object : {};
 
-  const cote = (rayonPour(nombre) * 62) / 27;
+  const cote = (monde.rayon(nombre) * echelle * 62) / 27;
+  const boite = { width: taille.l * echelle, height: taille.h * echelle };
   return (
-    <View {...gestes.panHandlers} {...clavier} accessible accessibilityRole="image" accessibilityLabel={label} style={[styles.boite, SANS_DEFILER]}>
+    <View {...gestes.panHandlers} {...clavier} accessible accessibilityRole="image" accessibilityLabel={label} style={[boite, defile ? PRENABLE : SANS_DEFILER]}>
       <View style={styles.dessin}>
-        <Image source={imageNette(DESSINS.boite)} style={styles.boite} accessible={false} />
+        <Image source={fond} resizeMode="stretch" style={boite} accessible={false} />
         {poses.slice(0, nombre).map(({ place, angle }, i) => (
           <Animated.View
             key={i}
-            style={{
+            style={[defile && Platform.OS === 'web' && SANS_DEFILER, {
               position: 'absolute', left: -cote / 2, top: -cote / 2, width: cote, height: cote,
               transform: [{ translateX: place.x }, { translateY: place.y }, { rotate: angle.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
-            }}
+            }]}
           >
             <Image source={imageNette(BONBONS[COULEURS[i % COULEURS.length]])} style={styles.plein} accessible={false} />
           </Animated.View>
@@ -118,10 +132,10 @@ export function BoiteBonbons({ nombre, label, onTenir }: Props) {
   );
 }
 
-const SANS_DEFILER = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none', cursor: 'grab' } : {}) as ViewStyle;
+const SANS_DEFILER = (Platform.OS === 'web' ? { touchAction: 'none', userSelect: 'none', cursor: 'grab', pointerEvents: 'auto' } : {}) as ViewStyle;
+const PRENABLE = (Platform.OS === 'web' ? { touchAction: 'pan-y', userSelect: 'none' } : {}) as ViewStyle;
 
 const styles = StyleSheet.create({
-  boite: { width: BOITE.l, height: BOITE.h },
   dessin: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
   plein: { width: '100%', height: '100%' },
 });

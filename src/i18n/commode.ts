@@ -17,7 +17,6 @@ interface Textes {
   remplis: string;
   bon: string;
   uneQuete: string;
-  fermer: string;
   /** Pourquoi ce nombre : ce qu'il reste ce soir, et ce que la nuit rend. */
   pourquoi: (reste: number, demain: number) => string;
   ilRestera: (combien: string) => string;
@@ -46,7 +45,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     question: 'Tu veux faire quoi demain\u00A0?', aide: 'Touche une cuillère pour choisir.', aideBonbons: 'Plus la cuillère est pleine, plus ça prend d’énergie.',
     choisir: 'Choisir', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'),
     ajouterNuit: '+ Nuit', enleverNuit: 'Enlever la nuit', pret: 'C’est prêt', remplis: 'Remplis pour moi',
-    bon: 'C’est bon', uneQuete: '+ Une quête', fermer: 'Refermer',
+    bon: 'C’est bon', uneQuete: '+ Une quête',
     pourquoi: (r, d) => `${r} ce soir, + ${d - r} cette nuit`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
     pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
@@ -61,7 +60,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     question: 'What do you want to do tomorrow?', aide: 'Tap a spoon to choose.', aideBonbons: 'The fuller the spoon, the more energy it takes.',
     choisir: 'Choose', autres: n => `and ${n} more`,
     ajouterNuit: '+ Night', enleverNuit: 'Remove night', pret: 'All set', remplis: 'Fill it for me',
-    bon: 'Done', uneQuete: '+ A quest', fermer: 'Close',
+    bon: 'Done', uneQuete: '+ A quest',
     pourquoi: (r, d) => `${r} tonight, + ${d - r} overnight`,
     ilRestera: q => `After your quests: ${q}`,
     pasEncore: 'No answer yet this morning', faireLePoint: 'Check in', maNuit: 'My night', jeCommence: 'I start with', doucement: 'gently',
@@ -76,7 +75,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     question: '¿Qué quieres hacer mañana?', aide: 'Toca una cuchara para elegir.', aideBonbons: 'Cuanto más llena está la cuchara, más energía cuesta.',
     choisir: 'Elegir', autres: n => `y ${n} más`,
     ajouterNuit: '+ Madrugada', enleverNuit: 'Quitar la madrugada', pret: 'Listo', remplis: 'Rellena por mí',
-    bon: 'Vale', uneQuete: '+ Una misión', fermer: 'Cerrar',
+    bon: 'Vale', uneQuete: '+ Una misión',
     pourquoi: (r, d) => `${r} esta noche, + ${d - r} al dormir`,
     ilRestera: q => `Después de tus misiones: ${q}`,
     pasEncore: 'Aún sin respuesta esta mañana', faireLePoint: 'Hacer balance', maNuit: 'Mi noche', jeCommence: 'Empiezo con', doucement: 'con calma',

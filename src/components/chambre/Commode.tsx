@@ -5,30 +5,26 @@ import { useTexteCommode } from '../../i18n/commode';
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
-import { BoutonImage } from '../boutons/BoutonImage';
+import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
 import { Compte } from '../commode/Compte';
 import { Demain } from '../commode/Demain';
-import { CALME, NORMAL, PILES } from '../commode/dessins';
+import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
 import { lavande, useMotBonbon } from '../quetes/bonbons';
-import { BONBONS } from '../quetes/dessins';
+import { BocalBonbons } from '../quetes/BoiteBonbons';
 
 const POUTRE = require('../../../assets/chambre/poutre.webp');
-const BOCAL = require('../../../assets/chambre/bocal.webp');
 const LAPIN = require('../../../assets/chambre/lapin.webp');
 const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
 
-const COULEURS = [BONBONS.bleu, BONBONS.rose, BONBONS.jaune, BONBONS.vert, BONBONS.lilas, BONBONS.peche];
-/** Places des étoiles dans le bocal. Au-delà de 12, il est plein : le nombre exact est écrit à côté. */
-const PLACES = [[20, 140], [50, 143], [80, 140], [104, 143], [34, 114], [64, 117], [94, 114], [20, 90], [50, 91], [80, 89], [104, 91], [62, 66]];
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
 /** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
-export function Commode({ k, largeur, haut, bas, refaire, montrer }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void }) {
+export function Commode({ k, largeur, haut, bas, refaire, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t } = useTexteCommode();
@@ -57,14 +53,8 @@ export function Commode({ k, largeur, haut, bas, refaire, montrer }: { k: number
       )}
       <View style={{ width: l }}>
         <View style={[styles.pose, etroit && styles.empile, { paddingHorizontal: 24 * k }]}>
-          <View
-            accessible accessibilityRole="image" accessibilityLabel={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`}
-            style={[{ width: 152 * k, height: 192 * k, marginBottom: -8 * k }, etroit && styles.dessous]}
-          >
-            <Image source={BOCAL} accessible={false} resizeMode="stretch" style={styles.plein} />
-            {PLACES.slice(0, Math.max(0, Math.min(12, reste))).map(([x, y], i) => (
-              <Image key={i} source={imageNette(COULEURS[i % 6])} accessible={false} style={{ position: 'absolute', left: (x - 4) * k, top: y * k, width: 34 * k, height: 34 * k }} />
-            ))}
+          <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
+            <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
           </View>
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
@@ -82,7 +72,7 @@ export function Commode({ k, largeur, haut, bas, refaire, montrer }: { k: number
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: 11 * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
-          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
+          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={(calm ? CALME : NORMAL).loupe} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
           <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
@@ -92,47 +82,36 @@ export function Commode({ k, largeur, haut, bas, refaire, montrer }: { k: number
   );
 }
 
-/** Fermé, tout le tiroir se touche. Ouvert, le bouton « Refermer » le range. Son contenu se déplie dessous, sans changer de page. */
+/** Tout le tiroir se touche, pour l'ouvrir et le refermer. Son contenu se déplie dessous, sans changer de page. */
 function Tiroir({ k, titre, phrase, dessin, lignes = [], montrer, children }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; lignes?: string[]; montrer: (tiroir: View) => void; children: (fermer: () => void) => React.ReactNode }) {
   const { text, calm } = useBerryStyle();
   // La poignée est dessinée dans le bas du fond, qui s'étire avec le texte : le texte s'arrête au-dessus.
   const [mots, setMots] = useState(0);
-  const { t } = useTexteCommode();
+  const [taille, setTaille] = useState<Taille>();
   const facade = useRef<View>(null);
   const [ouvert, setOuvert] = useState(false);
   const defiler = () => { if (facade.current) montrer(facade.current); };
   const basculer = () => { if (ouvert) defiler(); setOuvert(!ouvert); };
-  const forme = [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: Math.max(36 * k, (mots + 10) * 0.42) }];
-  const dedans = (
-    <>
-      {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
-      <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 62 * k }} />
-      <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
-        <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
-        {ouvert ? (
-          <BoutonImage label={`${t.fermer} : ${titre}`} onPress={basculer} visuels={(calm ? CALME : NORMAL).plusNuit} style={styles.fermer}>
-            <Text style={[text(17, berryFonts.bouton), { color: calm ? lavande.bouton : c.titre }]}>{t.fermer}</Text>
-          </BoutonImage>
-        ) : (
-          <>
-            <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{phrase}</Text>
-            {lignes.map(l => <Text key={l} numberOfLines={2} style={[text(15, berryFonts.bouton), { color: c.texte }]}>{l}</Text>)}
-          </>
-        )}
-      </View>
-    </>
-  );
+  const sousLeTexte = calm ? 10 : Math.max(40 * k, (mots + 10) * 0.48);
   return (
-    <View ref={facade}>
-      {ouvert ? <View style={forme}>{dedans}</View> : (
-        <Pressable
-          accessibilityState={{ expanded: false }} aria-expanded={false}
-          accessibilityRole="button" accessibilityLabel={[titre, phrase, ...lignes].join('. ')} onPress={basculer}
-          style={({ pressed }) => [forme, pressed && styles.appui]}
-        >
-          {dedans}
-        </Pressable>
-      )}
+    <View>
+      <Pressable
+        ref={facade} accessibilityState={{ expanded: ouvert }} aria-expanded={ouvert}
+        accessibilityRole="button" accessibilityLabel={[titre, phrase, ...lignes].join('. ')} onPress={basculer}
+        style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k, paddingBottom: sousLeTexte }, calm && styles.tiroirCalme, pressed && styles.appui]}
+      >
+        {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
+        {/* Au milieu de toute la façade, et pas seulement du texte. */}
+        <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 66 * k, transform: [{ translateY: (sousLeTexte - 10) / 2 }] }} />
+        <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
+          <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
+          <View style={styles.bouton} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
+            <FondImage visuels={(calm ? CALME : NORMAL).plusNuit} taille={taille} />
+            <Text style={[text(16, berryFonts.bouton), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{phrase}</Text>
+          </View>
+          {!ouvert && lignes.map(l => <Text key={l} numberOfLines={2} style={[text(15, berryFonts.bouton), { color: c.texte }]}>{l}</Text>)}
+        </View>
+      </Pressable>
       <Ouverture ouvert={ouvert} onPret={defiler}>{children(basculer)}</Ouverture>
     </View>
   );
@@ -156,9 +135,10 @@ const styles = StyleSheet.create({
   nombre: { color: c.titre, textAlign: 'center' },
   cartes: { marginTop: 14 },
   tiroir: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingTop: 10 },
-  tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc, paddingBottom: 10 },
+  tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   mots: { flex: 1, gap: 2 },
-  fermer: { alignSelf: 'flex-start', minWidth: 130, minHeight: 46, paddingHorizontal: 20, marginTop: 2 },
+  bouton: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', paddingHorizontal: 18, paddingVertical: 6 },
+  centre: { textAlign: 'center' },
   commode: { backgroundColor: c.blanc, borderRadius: 16, boxShadow: '0px 7px 0px #F0C6D8' },
 });

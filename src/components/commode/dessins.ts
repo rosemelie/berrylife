@@ -4,11 +4,11 @@ import { Visuel } from '../boutons/visuels';
 
 export const BOCAL = require('../../../assets/commode/bocal.webp');
 export const NAPPE = require('../../../assets/commode/fond_nappe.webp');
-export const PILES = require('../../../assets/pages/ic-piles.webp');
 /** Les couleurs se suivent d'une cuillère à l'autre. */
 export const COULEURS = [BONBONS.bleu, BONBONS.rose, BONBONS.jaune, BONBONS.lilas, BONBONS.vert, BONBONS.peche];
 
 interface Dessins {
+  loupe: ImageSourcePropType;
   cuillere: ImageSourcePropType;
   plus: ImageSourcePropType;
   etiquette: Visuel[];
@@ -22,6 +22,7 @@ interface Dessins {
 }
 
 export const NORMAL: Dessins = {
+  loupe: require('../../../assets/commode/loupe.webp'),
   cuillere: require('../../../assets/commode/cuillere.webp'),
   plus: require('../../../assets/commode/ajouter_rond.webp'),
   etiquette: [
@@ -38,6 +39,7 @@ export const NORMAL: Dessins = {
 };
 
 export const CALME: Dessins = {
+  loupe: require('../../../assets/commode/calme_loupe.webp'),
   cuillere: require('../../../assets/commode/calme_cuillere.webp'),
   plus: require('../../../assets/commode/calme_ajouter_rond.webp'),
   etiquette: [

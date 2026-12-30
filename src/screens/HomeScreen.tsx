@@ -18,6 +18,7 @@ export function HomeScreen() {
   const defile = useRef<ScrollView>(null);
   const vue = useRef<View>(null);
   const position = useRef(0);
+  const [tenu, setTenu] = useState(false);
   const [page, setPage] = useState({ l: 0, h: 0 });
 
   // Recharge les bonbons si c'est un nouveau jour
@@ -39,9 +40,9 @@ export function HomeScreen() {
   return (
     <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
-        <ScrollView ref={defile} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
           <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} />
-          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} montrer={montrer} />
+          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} montrer={montrer} onTenir={setTenu} />
         </ScrollView>
       )}
       <ReglagesPage />
