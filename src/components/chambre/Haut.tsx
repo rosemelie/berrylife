@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
@@ -13,6 +13,7 @@ import { ZoneCaresse } from '../entree/objets';
 const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
 const ROND = require('../../../assets/chambre/des.webp');
+const PENSER = require('../../../assets/chambre/penser.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
 const CHATOUILLES = ['Ça chatouille !', 'Hihi, arrête !', 'Haha !'];
 const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
@@ -34,8 +35,8 @@ export function Haut({ page, k, parler, descendre }: Props) {
   const { companion, userName } = useStore();
   const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
   const immobile = useSansAnimation();
-  const mouvement = !useMouvementReduit();
   const [taille, setTaille] = useState<Taille>();
+  const mouvement = !useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
   const [merci, setMerci] = useState<string | null>(null);
   const [coeurs, setCoeurs] = useState<number[]>([]);
@@ -115,21 +116,17 @@ export function Haut({ page, k, parler, descendre }: Props) {
         </>
       )}
 
+      {/* En bas au milieu ; la largeur est limitée pour ne pas toucher l'icône. */}
       <View
         accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, { alignSelf: 'center', bottom: (calm ? 74 : 88) * k }]}
+        style={[styles.bulle, { alignSelf: 'center', maxWidth: 196 * k, bottom: (calm ? 74 : 88) * k }]}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
         <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={[styles.parler, { left: Math.max(10, milieu - 185 * k), bottom: (calm ? 74 : 88) * k }]}>
-        <Svg width={68} height={66} viewBox="0 0 68 66">
-          <Ellipse cx={36} cy={27} rx={30} ry={24} fill={c.papier} stroke={c.titre} strokeWidth={3} />
-          <Circle cx={15} cy={52} r={6} fill={c.papier} stroke={c.titre} strokeWidth={3} />
-          <Circle cx={7} cy={61} r={3} fill={c.papier} stroke={c.titre} strokeWidth={2.5} />
-          {[23, 36, 49].map(x => <Circle key={x} cx={x} cy={27} r={4.5} fill={c.titre} />)}
-        </Svg>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={({ pressed }) => [cadre(296, 78, 84, 80), pressed && styles.appui]}>
+        <Image source={PENSER} accessible={false} resizeMode="stretch" style={styles.plein} />
       </Pressable>
 
       <View style={[styles.boutons, { bottom: (calm ? 14 : 28) * k }]}>
@@ -172,9 +169,9 @@ const styles = StyleSheet.create({
   dessin: { pointerEvents: 'none' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   ombre: { borderRadius: '50%', backgroundColor: 'rgba(70,21,28,0.2)', pointerEvents: 'none' },
-  bulle: { position: 'absolute', maxWidth: 260, minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
+  bulle: { position: 'absolute', minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
   texte: { textAlign: 'center', color: c.bulle },
   boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
-  parler: { position: 'absolute', width: 68, height: 66 },
+  appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   fleche: { width: 48, height: 50, paddingBottom: 5, alignItems: 'center', justifyContent: 'center' },
 });
