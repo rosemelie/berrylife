@@ -14,8 +14,8 @@ export const QUESTIONS: Question[] = [
     id: 'corps', titre: 'Ton corps', court: 'Corps', question: 'Et ton corps, ce matin ?', couleur: '#A8000C',
     mots: mots({
       fatiguee: 'fatigué·e', reposee: 'reposé·e', malade: 'malade', active: 'actif·ve', bloquee_au_lit: 'bloqué·e au lit',
-      vigoureuse: 'vigoureux·se', revigoree: 'revigoré·e', plein_denergie: 'plein·e d’énergie', tendue: 'tendu·e',
-      endolorie: 'endolori·e', affamee: 'affamé·e', menstruation: 'règles', souffrante: 'j’ai mal', shutdown: 'shutdown',
+      plein_denergie: 'plein·e d’énergie', tendue: 'tendu·e',
+      affamee: 'affamé·e', menstruation: 'règles', souffrante: 'j’ai mal', shutdown: 'shutdown',
       extenuee: 'exténué·e', rayonnante: 'rayonnant·e',
     }),
   },
@@ -31,7 +31,7 @@ export const QUESTIONS: Question[] = [
     id: 'coeur', titre: 'Ton cœur', court: 'Cœur', question: 'Et ton cœur ?', couleur: '#A92A72',
     mots: mots({
       en_colere: 'en colère', apaisee: 'apaisé·e', triste: 'triste', meurtrie: 'meurtri·e', euphorique: 'euphorique',
-      heureuse: 'heureux·se', legere: 'léger·ère', anxieuse: 'anxieux·se', degoutee: 'dégoûté·e', sous_le_choc: 'sous le choc',
+      heureuse: 'heureux·se', anxieuse: 'anxieux·se', degoutee: 'dégoûté·e', sous_le_choc: 'sous le choc',
       crise_panique: 'crise de panique', vide: 'vide', idee_noire: 'idées noires',
     }),
   },

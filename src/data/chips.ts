@@ -3,8 +3,8 @@
 // Contexte (noms en événements) + 11 chips spéciaux à action_prioritaire.
 //
 // Décisions actées avec Rose (session du 18/07/2026) sur les annotations manuscrites du
-// carnet : "endolori·e" et "souffrant·e" restent deux chips distincts (le mot "douloureux"
-// écrit à la main était un repère, pas un renommage) ; "paniqué·e" est conservé sous le nom
+// carnet : "endolori·e", "revigoré·e", "vigoureux·se" et "léger·ère" ont été retirés le 30/12/2026
+// (doublons, accord de Rose) ; "paniqué·e" est conservé sous le nom
 // "crise de panique" ; "embrumé·e"/"évitant·e" sont conservés sous "brouillard mentale" /
 // "procrastination" ; "énergique" est conservé sous "plein d'énergie" ; "choqué·e" est
 // conservé sous "sous le choc".
@@ -33,17 +33,14 @@ export const CATEGORY_LABEL: Record<ChipCategory, string> = {
 };
 
 export const REGULAR_CHIPS: RegularChip[] = [
-  // ── Corps (11) ──────────────────────────────────────────────────────────
+  // ── Corps (8) ──────────────────────────────────────────────────────────
   { id: 'fatiguee',        label: 'fatigué·e',        category: 'corps', effects: { bocal: -2, mental: -1, physique: -2 } },
   { id: 'reposee',         label: 'reposé·e',         category: 'corps', effects: { bocal: 2,  mental: 2,  physique: 1 } },
   { id: 'malade',          label: 'malade',           category: 'corps', effects: { bocal: -3, physique: -3, douleur: 2 } },
   { id: 'active',          label: 'actif·ve',         category: 'corps', effects: { physique: 2 } },
   { id: 'bloquee_au_lit',  label: 'bloqué·e au lit',  category: 'corps', effects: { bocal: -2, mental: -1, physique: -3, douleur: 1 } },
-  { id: 'vigoureuse',      label: 'vigoureux·se',     category: 'corps', effects: { bocal: 3,  mental: 1,  physique: 2 } },
-  { id: 'revigoree',       label: 'revigoré·e',       category: 'corps', effects: { bocal: 2,  physique: 2 } },
   { id: 'plein_denergie',  label: "plein·e d'énergie",category: 'corps', effects: { bocal: 2,  physique: 2 } },
   { id: 'tendue',          label: 'tendu·e',          category: 'corps', effects: { bocal: -1, physique: -1 } },
-  { id: 'endolorie',       label: 'endolori·e',       category: 'corps', effects: { bocal: -2, physique: -2, douleur: 2 } },
   { id: 'affamee',         label: 'affamé·e',         category: 'corps', effects: { bocal: -1, mental: -1 } },
 
   // ── Mental / cognitif (8) ───────────────────────────────────────────────
@@ -56,13 +53,12 @@ export const REGULAR_CHIPS: RegularChip[] = [
   { id: 'distraite',          label: 'distrait·e',         category: 'mental', effects: { bocal: -1, mental: -2 } },
   { id: 'indecise',           label: 'indécis·e',          category: 'mental', effects: { bocal: -1, mental: -2 } },
 
-  // ── Émotionnel (9 — euphorique est devenu un chip spécial) ──
+  // ── Émotionnel (8 — euphorique est devenu un chip spécial) ──
   { id: 'en_colere',   label: 'en colère',    category: 'emotionnel', effects: { mental: -1, physique: 1 } },
   { id: 'apaisee',     label: 'apaisé·e',     category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'triste',      label: 'triste',       category: 'emotionnel', effects: { bocal: -1, mental: -2 } },
   { id: 'meurtrie',    label: 'meurtri·e',    category: 'emotionnel', effects: { bocal: -2, mental: -2, physique: -1 } },
   { id: 'heureuse',    label: 'heureux·se',   category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
-  { id: 'legere',      label: 'léger·ère',    category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'anxieuse',    label: 'anxieux·se',   category: 'emotionnel', effects: { bocal: -1, mental: -2, physique: 1 } },
   { id: 'degoutee',    label: 'dégoûté·e',    category: 'emotionnel', effects: { bocal: -1, mental: -1 } },
   { id: 'sous_le_choc',label: 'sous le choc', category: 'emotionnel', effects: { bocal: -2, mental: -3, physique: -1 } },
@@ -110,7 +106,7 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
   {
     id: 'souffrante',
     label: 'souffrant·e',
-    effects: { bocal: -1, physique: -2, douleur: 3 },
+    effects: { bocal: -2, physique: -2, douleur: 3 },
     actions: [{ type: 'cout_multiplicateur', value: 1.3 }],
   },
   {
@@ -176,14 +172,14 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
 // ── Chips qui ne peuvent pas aller ensemble (notes de Rose, 30/12/2026) ──────
 // Chaque chip de gauche s'oppose à chaque chip de droite, dans les deux sens.
 const OPPOSITIONS: [string[], string[]][] = [
-  [['fatiguee', 'extenuee', 'bloquee_au_lit', 'shutdown'], ['reposee', 'vigoureuse', 'revigoree', 'plein_denergie', 'rayonnante']],
+  [['fatiguee', 'extenuee', 'bloquee_au_lit', 'shutdown'], ['reposee', 'plein_denergie', 'rayonnante']],
   [['active'], ['bloquee_au_lit', 'shutdown']],
-  [['malade', 'endolorie', 'souffrante'], ['revigoree', 'vigoureuse']],
+  [['malade', 'souffrante'], ['plein_denergie']],
   [['brouillard_mentale', 'indecise'], ['hyperfocalisee']],
   [['procrastination'], ['motivee']],
   [['confiante'], ['depersonnalisee']],
   [['apaisee'], ['en_colere', 'anxieuse', 'crise_panique', 'sous_le_choc']],
-  [['heureuse', 'legere'], ['triste', 'meurtrie', 'degoutee']],
+  [['heureuse'], ['triste', 'meurtrie', 'degoutee']],
 ];
 
 export function sOpposent(a: string, b: string): boolean {
