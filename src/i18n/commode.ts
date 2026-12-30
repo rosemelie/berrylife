@@ -3,11 +3,13 @@ import { AppLanguage, BonbonVocabulary, Moment, useStore } from '../store/useSto
 interface Textes {
   compte: [string, string];
   demain: [string, string];
-  tuAuras: string;
   aPeuPres: (combien: string) => string;
-  commeHier: string;
   moments: Record<Moment, string>;
-  rienEncore: string;
+  question: string;
+  aide: string;
+  /** Une fois des quêtes posées : ce que veulent dire les bonbons. */
+  aideBonbons: string;
+  choisir: string;
   autres: (n: number) => string;
   ajouterNuit: string;
   enleverNuit: string;
@@ -39,12 +41,13 @@ interface Textes {
 export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   fr: {
     compte: ['Ce qui a compté', 'Pourquoi ce chiffre\u00A0?'], demain: ['Demain', 'Préparer ma journée'],
-    tuAuras: 'Demain, tu auras', aPeuPres: q => `à peu près ${q}`, commeHier: 'si tu dors comme hier',
+    aPeuPres: q => `À peu près ${q}`,
     moments: { matin: 'Matin', apresMidi: 'Après-midi', soir: 'Soir', nuit: 'Nuit' },
-    rienEncore: 'Rien encore', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'),
+    question: 'Tu veux faire quoi demain\u00A0?', aide: 'Touche une cuillère pour choisir.', aideBonbons: 'Plus la cuillère est pleine, plus ça prend d’énergie.',
+    choisir: 'Choisir', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'),
     ajouterNuit: '+ Nuit', enleverNuit: 'Enlever la nuit', pret: 'C’est prêt', remplis: 'Remplis pour moi',
     bon: 'C’est bon', uneQuete: '+ Une quête', fermer: 'Refermer',
-    pourquoi: (r, d) => (d > r ? `Il t’en reste ${r}, la nuit t’en rend\u00A0${d - r}.` : d < r ? `Il t’en reste ${r}, mais ton bocal en tient ${d}.` : `Il t’en reste ${r} aujourd’hui.`),
+    pourquoi: (r, d) => `${r} ce soir, + ${d - r} cette nuit`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
     pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
     voirCalcul: 'Voir tout le calcul', cacherCalcul: 'Cacher le calcul', bocalHabituel: 'Mon bocal habituel', totalEffets: 'Total des effets',
@@ -53,12 +56,13 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   },
   en: {
     compte: ['What counted', 'Why this number?'], demain: ['Tomorrow', 'Plan my day'],
-    tuAuras: 'Tomorrow, you’ll have', aPeuPres: q => `about ${q}`, commeHier: 'if you sleep like last night',
+    aPeuPres: q => `About ${q}`,
     moments: { matin: 'Morning', apresMidi: 'Afternoon', soir: 'Evening', nuit: 'Night' },
-    rienEncore: 'Nothing yet', autres: n => `and ${n} more`,
+    question: 'What do you want to do tomorrow?', aide: 'Tap a spoon to choose.', aideBonbons: 'The fuller the spoon, the more energy it takes.',
+    choisir: 'Choose', autres: n => `and ${n} more`,
     ajouterNuit: '+ Night', enleverNuit: 'Remove night', pret: 'All set', remplis: 'Fill it for me',
     bon: 'Done', uneQuete: '+ A quest', fermer: 'Close',
-    pourquoi: (r, d) => (d > r ? `You have ${r} left, and the night gives back ${d - r}.` : d < r ? `You have ${r} left, but your jar holds ${d}.` : `You have ${r} left today.`),
+    pourquoi: (r, d) => `${r} tonight, + ${d - r} overnight`,
     ilRestera: q => `After your quests: ${q}`,
     pasEncore: 'No answer yet this morning', faireLePoint: 'Check in', maNuit: 'My night', jeCommence: 'I start with', doucement: 'gently',
     voirCalcul: 'See the full count', cacherCalcul: 'Hide the count', bocalHabituel: 'My usual jar', totalEffets: 'Total effects',
@@ -67,12 +71,13 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   },
   es: {
     compte: ['Lo que contó', '¿Por qué este número?'], demain: ['Mañana', 'Preparar mi día'],
-    tuAuras: 'Mañana tendrás', aPeuPres: q => `más o menos ${q}`, commeHier: 'si duermes como ayer',
+    aPeuPres: q => `Más o menos ${q}`,
     moments: { matin: 'Mañana', apresMidi: 'Tarde', soir: 'Noche', nuit: 'Madrugada' },
-    rienEncore: 'Nada aún', autres: n => `y ${n} más`,
+    question: '¿Qué quieres hacer mañana?', aide: 'Toca una cuchara para elegir.', aideBonbons: 'Cuanto más llena está la cuchara, más energía cuesta.',
+    choisir: 'Elegir', autres: n => `y ${n} más`,
     ajouterNuit: '+ Madrugada', enleverNuit: 'Quitar la madrugada', pret: 'Listo', remplis: 'Rellena por mí',
     bon: 'Vale', uneQuete: '+ Una misión', fermer: 'Cerrar',
-    pourquoi: (r, d) => (d > r ? `Te quedan ${r}, y la noche te devuelve ${d - r}.` : d < r ? `Te quedan ${r}, pero en tu tarro caben ${d}.` : `Hoy te quedan ${r}.`),
+    pourquoi: (r, d) => `${r} esta noche, + ${d - r} al dormir`,
     ilRestera: q => `Después de tus misiones: ${q}`,
     pasEncore: 'Aún sin respuesta esta mañana', faireLePoint: 'Hacer balance', maNuit: 'Mi noche', jeCommence: 'Empiezo con', doucement: 'con calma',
     voirCalcul: 'Ver todo el cálculo', cacherCalcul: 'Ocultar el cálculo', bocalHabituel: 'Mi tarro habitual', totalEffets: 'Total de efectos',

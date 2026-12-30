@@ -66,7 +66,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
   // Avec la nuit, ou si « Après-midi » ne tient pas sur l'étiquette : deux rangées, pour bien voir les cuillères et les noms.
   const police = text(17, berryFonts.titre).fontSize ?? 17;
   const motLong = police * (s.dyslexiaFont ? 8.2 : 5.3) + (s.letterSpacing ? 5 : 0);
-  const parRangee = moments.length === 3 && motLong + 16 <= (large - 20) / 3 ? 3 : 2;
+  const parRangee = moments.length === 3 && motLong + 8 <= (large - 28) / 3 ? 3 : 2;
   const largeur = 112 * k;
   const visible = largeur * 1.6;
   const rangees = Array.from({ length: Math.ceil(moments.length / parRangee) }, (_, i) => moments.slice(i * parRangee, (i + 1) * parRangee));
@@ -85,9 +85,13 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
     <View style={[styles.contenu, { width: large, backgroundColor: calm ? lavande.fond : '#F8BFC2' }]} onLayout={e => setHauteur(e.nativeEvent.layout.height)}>
       {!calm && <Nappe l={large} h={hauteur} />}
       <BocalDemain
-        nombre={bocal} nuitConnue={nuit !== undefined} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
+        nombre={bocal} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
         apres={posees.length ? Math.max(0, Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
       />
+      <View style={[styles.aide, !calm && styles.papier]}>
+        <Text style={[text(19, berryFonts.titre), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{t.question}</Text>
+        <Text style={[text(16, berryFonts.bouton), styles.centre, { color: lavande.texte }]}>{rang ? t.aideBonbons : t.aide}</Text>
+      </View>
       <View style={styles.cuilleres}>
         {rangees.map((rangee, i) => (
           <View key={i} style={[styles.rangee, rangee.length < parRangee && { width: '50%', alignSelf: 'center' }]}>
@@ -139,9 +143,12 @@ function Nappe({ l, h }: { l: number; h: number }) {
 const styles = StyleSheet.create({
   nappe: { overflow: 'hidden', pointerEvents: 'none' },
   morceau: { position: 'absolute', width: 393, height: 760 },
-  contenu: { alignItems: 'center', paddingHorizontal: 10, paddingTop: 12, paddingBottom: 16, borderRadius: 22, overflow: 'hidden' },
+  contenu: { alignItems: 'center', paddingHorizontal: 8, paddingTop: 10, paddingBottom: 16, borderRadius: 22, overflow: 'hidden' },
+  aide: { alignSelf: 'stretch', marginTop: 10, gap: 2, paddingHorizontal: 12 },
+  papier: { borderRadius: 20, paddingVertical: 10, backgroundColor: c.papier },
+  centre: { textAlign: 'center' },
   cuilleres: { alignSelf: 'stretch', marginTop: 14, gap: 14 },
-  rangee: { flexDirection: 'row', gap: 6 },
+  rangee: { flexDirection: 'row', gap: 4 },
   nuit: { minHeight: 60, justifyContent: 'center', marginTop: 6 },
   plusNuit: { minWidth: 150, minHeight: 46, paddingHorizontal: 20 },
   pret: { width: '78%', minHeight: 62 },

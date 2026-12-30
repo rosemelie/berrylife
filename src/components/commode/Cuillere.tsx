@@ -48,9 +48,9 @@ export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, ouvr
   const nombre = Math.min(6, cout);
   const bonbon = (nombre > 3 ? 27 : 37) * f;
   const plus = quetes.length - 2;
-  const texte = [text(15.5, berryFonts.bouton), styles.centre, { color: lavande.texte }];
+  const texte = [text(14, berryFonts.bouton), styles.centre, { color: lavande.texte }];
   const nom = t.moments[moment];
-  const lu = [nom, ...(quetes.length ? [...quetes.map(q => q.label), ...(cout ? [compter(cout)] : [])] : [t.rienEncore])].join(', ');
+  const lu = [nom, ...(quetes.length ? [...quetes.map(q => q.label), ...(cout ? [compter(cout)] : [])] : [t.choisir])].join(', ');
 
   return (
     <View style={styles.colonne}>
@@ -78,7 +78,7 @@ export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, ouvr
           {cout > 6 && <Text style={texte}>{compter(cout)}</Text>}
           {quetes.slice(0, 2).map(q => <Text key={q.id} numberOfLines={2} style={texte}>{q.label}</Text>)}
           {plus > 0 && <Text style={texte}>{t.autres(plus)}</Text>}
-          {!quetes.length && <Text style={texte}>{t.rienEncore}</Text>}
+          {!quetes.length && <Text style={texte}>{t.choisir}</Text>}
         </View>
       </Pressable>
       {/* Le web n'a pas d'actions pour le lecteur d'écran : un bouton lu, mais pas dessiné. */}
@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   touche: { flexGrow: 1, alignItems: 'center' },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   coupe: { height: '100%', overflow: 'hidden' },
-  etiquette: { alignSelf: 'stretch', flexGrow: 1, minHeight: 104, paddingHorizontal: 3, paddingTop: 10, paddingBottom: 14, gap: 2 },
+  etiquette: { alignSelf: 'stretch', flexGrow: 1, minHeight: 104, paddingHorizontal: 2, paddingTop: 10, paddingBottom: 14, gap: 2 },
   centre: { textAlign: 'center' },
   lu: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });
