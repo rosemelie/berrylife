@@ -482,7 +482,7 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
       {/* TABS */}
       <View style={[s.tabs, { backgroundColor: th.cardBg, borderBottomColor: th.cardBorder }]}>
         {([['emotions','Émotions'],['respiration','Respiration'],['crise','🆘 Crise']] as [Tab,string][]).map(([key,label]) => (
-          <TouchableOpacity key={key} style={[s.tab, tab===key && s.tabActive]} onPress={() => setTab(key)}>
+          <TouchableOpacity key={key} accessibilityRole="tab" accessibilityState={{ selected: tab === key }} aria-selected={tab === key} style={[s.tab, tab===key && s.tabActive]} onPress={() => setTab(key)}>
             <Text style={[s.tabTxt, { color: tab===key ? '#DE7CCB' : th.textSub, fontFamily: th.bodyBold, fontSize: th.fs(11) }, tab===key && s.tabTxtActive]}>{label}</Text>
           </TouchableOpacity>
         ))}
@@ -498,7 +498,7 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 4, gap: 6 }}>
                   <Ionicons name="color-palette-outline" size={18} color={th.textMain} />
                   <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading, marginBottom: 0, flex: 1 }]}>Roue des émotions</Text>
-                  <TouchableOpacity onPress={wReset} style={{ padding: 4 }}>
+                  <TouchableOpacity onPress={wReset} accessibilityRole="button" accessibilityLabel="Effacer la roue" style={{ minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', margin: -8 }}>
                     <Ionicons name="refresh-outline" size={18} color={th.textMain} />
                   </TouchableOpacity>
                 </View>
@@ -553,7 +553,7 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
                     </Text>
                     <View style={s.wheelIntBarRow}>
                       {[1, 2, 3, 4, 5].map(i => (
-                        <TouchableOpacity key={i} style={[s.wheelIntBar, { borderColor: '#F5AE0A' }, wInt1 >= i && { backgroundColor: '#F5AE0A' }]} onPress={() => setWInt1(i)} />
+                        <TouchableOpacity key={i} accessibilityRole="button" accessibilityLabel={`Intensité ${i} sur 5`} accessibilityState={{ selected: wInt1 === i }} aria-pressed={wInt1 === i} style={s.wheelIntTouche} onPress={() => setWInt1(i)}><View style={[s.wheelIntBar, { borderColor: '#F5AE0A' }, wInt1 >= i && { backgroundColor: '#F5AE0A' }]} /></TouchableOpacity>
                       ))}
                     </View>
                   </View>
@@ -565,7 +565,7 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
                     </Text>
                     <View style={s.wheelIntBarRow}>
                       {[1, 2, 3, 4, 5].map(i => (
-                        <TouchableOpacity key={i} style={[s.wheelIntBar, { borderColor: '#6240BF' }, wInt2 >= i && { backgroundColor: '#6240BF' }]} onPress={() => setWInt2(i)} />
+                        <TouchableOpacity key={i} accessibilityRole="button" accessibilityLabel={`Intensité ${i} sur 5`} accessibilityState={{ selected: wInt2 === i }} aria-pressed={wInt2 === i} style={s.wheelIntTouche} onPress={() => setWInt2(i)}><View style={[s.wheelIntBar, { borderColor: '#6240BF' }, wInt2 >= i && { backgroundColor: '#6240BF' }]} /></TouchableOpacity>
                       ))}
                     </View>
                   </View>
@@ -779,7 +779,7 @@ const s = StyleSheet.create({
   sub: { fontSize: 11, color: '#83216F', marginTop: 1 },
 
   tabs: { flexDirection: 'row', backgroundColor: '#FEEEFC', borderBottomWidth: 1.5, borderBottomColor: '#FCDAF8' },
-  tab: { flex: 1, paddingVertical: 9, alignItems: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
+  tab: { flex: 1, minHeight: 44, justifyContent: 'center', paddingVertical: 9, alignItems: 'center', borderBottomWidth: 2.5, borderBottomColor: 'transparent' },
   tabActive: { borderBottomColor: '#DE7CCB' },
   tabTxt: { fontFamily: fonts.bodyBold, fontSize: 11, color: '#DE7CCB' },
   tabTxtActive: { color: '#DE7CCB' },
@@ -846,7 +846,8 @@ const s = StyleSheet.create({
   wheelIntCompact: { marginBottom: 8 },
   wheelIntLabelCompact: { fontSize: 11, marginBottom: 4 },
   wheelIntBarRow: { flexDirection: 'row', gap: 4 },
-  wheelIntBar: { flex: 1, height: 10, borderRadius: 5, borderWidth: 1.5, backgroundColor: 'transparent' },
+  wheelIntTouche: { flex: 1, height: 44, justifyContent: 'center' },
+  wheelIntBar: { height: 10, borderRadius: 5, borderWidth: 1.5, backgroundColor: 'transparent' },
   wheelResultCard: { borderRadius: 16, padding: 14, alignItems: 'center', borderWidth: 1.5, borderColor: '#FCDAF8' },
   wheelEclipseBadge: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#1B1236', borderRadius: 20, paddingVertical: 3, paddingHorizontal: 12, marginBottom: 8 },
   wheelEclipseTxt: { fontSize: 10, color: '#FCDAF8', fontWeight: '700' },

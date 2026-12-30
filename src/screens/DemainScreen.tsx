@@ -51,8 +51,8 @@ export function DemainScreen() {
 
   const basculer = (moment: Moment) => (q: Quete) =>
     poser(posees.some(p => p.id === q.id) ? posees.filter(p => p.id !== q.id) : [...posees, { ...q, moment }]);
-  const creer = (moment: Moment) => ({ nom, cout = 1, importance = 'neutre' }: SaisieQuete) => {
-    const q: Quete = { id: Date.now(), type: 'routine', label: nom, icon: 'sparkles', cost: cout, priority: importance };
+  const creer = (moment: Moment) => ({ nom, cout = 1, importance = 'neutre', genre = 'routine' }: SaisieQuete) => {
+    const q: Quete = { id: Date.now(), type: genre, label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance };
     setCreees(avant => [q, ...avant]);
     poser([...posees, { ...q, moment }]);
   };
@@ -69,14 +69,13 @@ export function DemainScreen() {
   const k = Math.min(page.l / 393, 1.3);
   const large = 393 * k;
   const moments = s.nuitPreparee ? MOMENTS : MOMENTS.slice(0, 3);
-  // « Après-midi » doit tenir sur l'étiquette : sinon, deux rangées.
-  const police = text(moments.length > 3 ? 15 : 17, berryFonts.titre).fontSize ?? 17;
+  // Avec la nuit, ou si « Après-midi » ne tient pas sur l'étiquette : deux rangées, pour bien voir les cuillères et les noms.
+  const police = text(17, berryFonts.titre).fontSize ?? 17;
   const motLong = police * (s.dyslexiaFont ? 8.2 : 5.3) + (s.letterSpacing ? 5 : 0);
-  const parRangee = motLong + 16 <= (large - 20) / moments.length ? moments.length : 2;
-  const serree = parRangee === 4;
-  const largeur = (serree ? 88 : 112) * k;
+  const parRangee = moments.length === 3 && motLong + 16 <= (large - 20) / 3 ? 3 : 2;
+  const largeur = 112 * k;
   // Le manche raccourcit sur un petit écran, pour que les boutons restent en vue.
-  const visible = Math.max(largeur * 1.32, Math.min(largeur * 2.03, parRangee < moments.length ? 0 : page.h - top - bottom - 545));
+  const visible = parRangee === 2 ? largeur * 1.6 : Math.max(largeur * 1.6, Math.min(largeur * 2.03, page.h - top - bottom - 590));
   const rangees = Array.from({ length: Math.ceil(moments.length / parRangee) }, (_, i) => moments.slice(i * parRangee, (i + 1) * parRangee));
 
   const debut: Record<string, number> = {};
@@ -94,14 +93,17 @@ export function DemainScreen() {
       {page.l > 0 && !calm && <Nappe {...page} />}
       {page.l > 0 && (
         <ScrollView contentContainerStyle={[styles.contenu, { width: large, minHeight: page.h, paddingTop: top + 68, paddingBottom: bottom + 18 }]}>
-          <BocalDemain nombre={bocal} nuitConnue={nuit !== undefined} />
+          <BocalDemain
+            nombre={bocal} nuitConnue={nuit !== undefined} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
+            apres={posees.length ? Math.max(0, Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
+          />
           <View style={styles.cuilleres}>
             {rangees.map((rangee, i) => (
               <View key={i} style={[styles.rangee, rangee.length < parRangee && { width: '50%', alignSelf: 'center' }]}>
                 {rangee.map(m => (
                   <Cuillere
                     key={m} moment={m} quetes={posees.filter(q => q.moment === m)} cout={couts[m]} couleur={debut[m]}
-                    largeur={largeur} visible={visible} serree={serree} ouvrir={() => setOuvert(m)}
+                    largeur={largeur} visible={visible} ouvrir={() => setOuvert(m)}
                     enlever={m === 'nuit' ? enleverNuit : undefined} confirmer={m === 'nuit' ? () => setNuitTenue(true) : undefined}
                   />
                 ))}
@@ -120,6 +122,8 @@ export function DemainScreen() {
         </ScrollView>
       )}
 
+      {/* Sans fond, les cuillères passeraient derrière le titre en défilant. */}
+      {calm && <View style={[styles.bandeau, { height: top + 60 }]} />}
       <View style={[styles.haut, { top: top + 9 }]}>
         <Fleche sens="gauche" forme="trait" label={t.retour} onPress={() => nav.goBack()} style={[styles.fleche, !calm && styles.blanc]} />
         <View style={[styles.titre, !calm && styles.blanc]}>
@@ -165,6 +169,7 @@ const styles = StyleSheet.create({
   pret: { width: '78%', minHeight: 62 },
   pilule: { marginTop: 8, borderRadius: 24, paddingHorizontal: 16, backgroundColor: c.papier },
   haut: { position: 'absolute', left: 8, right: 66, flexDirection: 'row', gap: 8, zIndex: 7 },
+  bandeau: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 6, backgroundColor: lavande.fond },
   fleche: { width: 46, height: 46 },
   titre: { flex: 1, height: 46, alignItems: 'center', justifyContent: 'center' },
   blanc: { borderRadius: 23, backgroundColor: c.papier },

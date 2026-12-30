@@ -1,12 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
-import { useStore } from '../../store/useStore';
+import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
 import { imageNette } from '../boutons/imageNette';
 import { CALME, NORMAL, PILES } from '../commode/dessins';
+import { MOMENTS } from '../commode/preparation';
 import { useMotBonbon } from '../quetes/bonbons';
 import { BONBONS } from '../quetes/dessins';
 
@@ -23,11 +24,18 @@ const PLACES = [[20, 140], [50, 143], [80, 140], [104, 143], [34, 114], [64, 117
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
 /** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
-export function Commode({ k, largeur, haut, bas, refaire, ouvrirDemain }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; ouvrirDemain: () => void }) {
+export function Commode({ k, largeur, haut, bas, refaire, ouvrirCompte, ouvrirDemain }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; ouvrirCompte: () => void; ouvrirDemain: () => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t } = useTexteCommode();
-  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, todayBasket } = useStore();
+  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, todayBasket, preparations, bonbonResetHour } = useStore();
+  // Une fois demain préparé, le tiroir montre ce qu'il contient.
+  const pour = effectiveDateStr(bonbonResetHour, 1);
+  const posees = preparations.find(p => p.pour === pour)?.quetes ?? [];
+  const prevu = MOMENTS.flatMap(m => {
+    const noms = posees.filter(q => q.moment === m).map(q => q.label);
+    return noms.length ? [`${t.moments[m]}\u00A0: ${noms.join(', ')}`] : [];
+  });
   const cache = hideIfLow && reste <= 2;
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);
@@ -36,6 +44,7 @@ export function Commode({ k, largeur, haut, bas, refaire, ouvrirDemain }: { k: n
 
   return (
     <View style={[styles.bas, { paddingTop: haut + Math.max(74, Math.min(96, 58 * k + 32)), paddingBottom: bas + 40, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
+      {calm && <View style={styles.separation} />}
       {!calm && (
         <>
           <View style={styles.rayures}>{RAYURES.map(i => <View key={i} style={[styles.rayure, { left: (14 + i * 40) * k, width: 20 * k }]} />)}</View>
@@ -69,8 +78,8 @@ export function Commode({ k, largeur, haut, bas, refaire, ouvrirDemain }: { k: n
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: 11 * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
-          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} />
-          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} onPress={ouvrirDemain} />
+          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} onPress={ouvrirCompte} />
+          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} onPress={ouvrirDemain} />
         </View>
       </View>
     </View>
@@ -78,18 +87,21 @@ export function Commode({ k, largeur, haut, bas, refaire, ouvrirDemain }: { k: n
 }
 
 /** Tout le tiroir se touche, pas seulement la poignée. */
-function Tiroir({ k, titre, phrase, dessin, onPress }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; onPress?: () => void }) {
+function Tiroir({ k, titre, phrase, dessin, lignes = [], onPress }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; lignes?: string[]; onPress: () => void }) {
   const { text, calm } = useBerryStyle();
+  // La poignée est dessinée dans le bas du fond, qui s'étire avec le texte : le texte s'arrête au-dessus.
+  const [mots, setMots] = useState(0);
   return (
     <Pressable
-      accessibilityRole="button" accessibilityLabel={`${titre}. ${phrase}`} accessibilityState={{ disabled: !onPress }} disabled={!onPress} onPress={onPress}
-      style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: 36 * k }, pressed && styles.appui]}
+      accessibilityRole="button" accessibilityLabel={[titre, phrase, ...lignes].join('. ')} onPress={onPress}
+      style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: Math.max(36 * k, (mots + 10) * 0.42) }, pressed && styles.appui]}
     >
       {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
       <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 62 * k }} />
-      <View style={styles.mots}>
+      <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
         <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
         <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{phrase}</Text>
+        {lignes.map(l => <Text key={l} numberOfLines={2} style={[text(15, berryFonts.bouton), { color: c.texte }]}>{l}</Text>)}
       </View>
     </Pressable>
   );
@@ -100,6 +112,7 @@ const styles = StyleSheet.create({
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   rayures: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },
   rayure: { position: 'absolute', top: 0, bottom: 0, backgroundColor: '#FFD0E1' },
+  separation: { position: 'absolute', left: 0, right: 0, top: 0, height: 14, backgroundColor: c.blanc, borderBottomWidth: 3, borderColor: '#DDD2EA' },
   poutre: { position: 'absolute', left: 0, top: 0 },
   pose: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, zIndex: 1 },
   empile: { flexDirection: 'column-reverse', alignItems: 'center' },

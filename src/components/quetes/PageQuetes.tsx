@@ -8,13 +8,15 @@ import { PageCalme } from './PageCalme';
 import { PageNormale } from './PageNormale';
 import { MonstreDuJour } from './SceneMonstre';
 import { ProprietesSupplements } from './Supplements';
-import { importanceDe, Listes, Onglet, Quete, ranger, SaisieQuete } from './types';
+import { Genre, importanceDe, Listes, Onglet, Quete, ranger, SaisieQuete } from './types';
 import { useGlisser } from './useGlisser';
 
 type Ecran = 'Paramètres' | 'Shop' | 'ZeroEnergie';
 
 interface Props {
   monstre: MonstreDuJour;
+  /** Coups portés au monstre en plus des quêtes du panier. */
+  coups: number;
   quetes: Quete[];
   /** Ce que la quête change dans les bonbons. */
   variation: (q: Quete) => number;
@@ -31,7 +33,7 @@ interface Props {
 }
 
 /** Ce que reçoivent la page Normale et la page Overstimulated. */
-export interface ProprietesPage extends Pick<Props, 'monstre' | 'variation' | 'message' | 'aller' | 'supplements'> {
+export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'variation' | 'message' | 'aller' | 'supplements'> {
   listes: Listes;
   glissement: ReturnType<typeof useGlisser>;
   deposer: (q: Quete, depuis: Onglet, vers: Onglet) => void;
@@ -83,7 +85,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
 
       {saisie && (
         <FenetreQuete
-          depart={modifiee ? { nom: modifiee.label, cout: modifiee.cost, importance: importanceDe(modifiee), repos: modifiee.type === 'repos' } : undefined}
+          depart={modifiee ? { nom: modifiee.label, cout: modifiee.cost, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
           coutDuJour={coutDuJour}
           onFermer={fermer}
           onValider={s => { if (modifiee) changer(modifiee, s); else creer(s); fermer(); }}

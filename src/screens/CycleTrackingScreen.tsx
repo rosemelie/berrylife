@@ -60,6 +60,7 @@ export function CycleTrackingScreen() {
           key={key}
           style={[s.calDay, { backgroundColor: bg, borderColor: th.cardBorder }, isToday && s.calToday]}
           onPress={() => toggleCycleDay(key)}
+          accessibilityRole="button" accessibilityLabel={`${d} ${MONTHS_FULL[month]}, ${type === 'rules' ? 'règles' : type === 'fertile' ? 'période fertile' : type === 'luteal' ? 'phase lutéale' : 'rien de noté'}`}
           activeOpacity={0.7}
         >
           <Text style={[s.calDayText, { color: textC }]}>{d}</Text>
@@ -74,7 +75,7 @@ export function CycleTrackingScreen() {
     <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7}>
+          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Retour">
             <Ionicons name="arrow-back" size={20} color={th.textMain} />
           </TouchableOpacity>
           <Text style={[s.title, { color: th.textMain, fontFamily: th.heading }]}>💧 Cycle & contraception</Text>
@@ -117,7 +118,7 @@ export function CycleTrackingScreen() {
           </View>
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-            <TouchableOpacity style={[s.calNav, { borderColor: th.cardBorder }]} onPress={() => {
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mois précédent" style={[s.calNav, { borderColor: th.cardBorder }]} onPress={() => {
               if (month === 0) { setMonth(11); setYear(y => y - 1); }
               else setMonth(m => m - 1);
             }}>
@@ -126,7 +127,7 @@ export function CycleTrackingScreen() {
             <Text style={{ fontFamily: th.heading, fontSize: 15, color: th.textMain }}>
               {MONTHS_FULL[month]} {year}
             </Text>
-            <TouchableOpacity style={[s.calNav, { borderColor: th.cardBorder }]} onPress={() => {
+            <TouchableOpacity accessibilityRole="button" accessibilityLabel="Mois suivant" style={[s.calNav, { borderColor: th.cardBorder }]} onPress={() => {
               if (month === 11) { setMonth(0); setYear(y => y + 1); }
               else setMonth(m => m + 1);
             }}>
@@ -149,7 +150,7 @@ export function CycleTrackingScreen() {
 const s = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backBtn: { padding: 2 },
+  backBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 20 },
 
   card: { margin: spacing.md, borderRadius: 18, padding: 16, borderWidth: 1.5 },
@@ -163,7 +164,7 @@ const s = StyleSheet.create({
   streakTxt: { fontSize: 18 },
   streakLbl: { fontSize: 12 },
 
-  calNav: { backgroundColor: 'transparent', borderWidth: 1.5, borderRadius: 10, width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  calNav: { backgroundColor: 'transparent', borderWidth: 1.5, borderRadius: 14, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   calWeek: { flexDirection: 'row', marginBottom: 4 },
   calWeekDay: { flex: 1, textAlign: 'center', fontSize: 9, fontWeight: '700' },
   calGrid: { flexDirection: 'row', flexWrap: 'wrap' },

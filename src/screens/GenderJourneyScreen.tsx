@@ -54,7 +54,7 @@ export function GenderJourneyScreen() {
     <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
       <ScrollView contentContainerStyle={{ paddingBottom: 60 }}>
         <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7}>
+          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Retour">
             <Ionicons name="arrow-back" size={20} color={th.textMain} />
           </TouchableOpacity>
           <Text style={[s.title, { color: th.textMain, fontFamily: th.heading }]}>🌈 Transition & genre</Text>
@@ -190,7 +190,7 @@ export function GenderJourneyScreen() {
 const s = StyleSheet.create({
   root: { flex: 1 },
   header: { paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backBtn: { padding: 2 },
+  backBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   title: { fontSize: 20 },
   introTxt: { fontSize: 12, lineHeight: 17, marginHorizontal: spacing.lg, marginBottom: 4 },
 

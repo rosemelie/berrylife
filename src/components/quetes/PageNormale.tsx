@@ -23,10 +23,11 @@ export function PageNormale(p: ProprietesPage) {
   const th = useTheme();
   const { darkMode, bonbonsCurrent } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('faire');
+  const [tenu, setTenu] = useState(false);
   const [ouverte, setOuverte] = useState<number | null>(null);
 
   const total = listes.faire.length + listes.coince.length + listes.finies.length;
-  const reste = total - listes.finies.length;
+  const reste = Math.max(0, total - listes.finies.length - p.coups);
   const titre = darkMode ? th.textMain : c.titre;
   const doux = darkMode ? th.textSub : c.secondaire;
 
@@ -39,18 +40,25 @@ export function PageNormale(p: ProprietesPage) {
     setOnglet('faire');
     setOuverte(choix[(choix.findIndex(q => q.id === ouverte) + 1) % choix.length].id);
   };
-  const dessous = (q: Quete) => q.id === ouverte && <BoutonPrincipal label="C’est fait !" onPress={() => finir(q)} style={styles.fait} />;
+  // Le lien fait comme le glissement, pour qui ne peut pas maintenir et glisser.
+  const ailleurs = onglet === 'coince' ? 'faire' : 'coince';
+  const dessous = (q: Quete) => q.id === ouverte && (
+    <>
+      <BoutonPrincipal label="C’est fait !" onPress={() => finir(q)} style={styles.fait} />
+      <LienDiscret label={ailleurs === 'coince' ? 'Ça coince' : 'Remettre dans « À faire »'} onPress={() => { setOuverte(null); p.deposer(q, onglet, ailleurs); }} />
+    </>
+  );
 
   return (
     <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: darkMode ? th.bg : '#FDEFF3' }]}>
       <View ref={geste.page} collapsable={false} style={styles.page}>
-        <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain} contentContainerStyle={styles.contenu}>
+        <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>
             <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
           </View>
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
-          <BandeBonbons />
+          <BandeBonbons onTenir={setTenu} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
           {seule ? (

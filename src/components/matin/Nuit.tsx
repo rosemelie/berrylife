@@ -45,7 +45,7 @@ export function NuitNormale({ page, haut, nuit, choisir, suite, passer }: Props)
   return (
     <View style={styles.plein}>
       <DecorPiqueNique page={page} nuit />
-      <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + Math.min(78, page.h * 0.075), paddingBottom: 8 }]}>
+      <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + 78, paddingBottom: 8 }]}>
         <Bulle titre="Ta nuit" texte={nom(nuit) ?? 'Touche une lanterne'} />
         <View style={[styles.espace, { maxHeight: page.h * 0.14 }]} />
         <View style={{ width: page.l, height: 166 * k }}>

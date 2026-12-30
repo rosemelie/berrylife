@@ -14,7 +14,13 @@ const COULEURS = [BONBONS.rose, BONBONS.bleu, BONBONS.jaune, BONBONS.lilas, BONB
 const PLACES = [[20, 78], [37, 79], [54, 78], [20, 61], [37, 61], [54, 61], [28, 44], [46, 44], [37, 53], [37, 70]];
 
 /** « Demain, tu auras à peu près 7 bonbons ». */
-export function BocalDemain({ nombre, nuitConnue }: { nombre: number; nuitConnue: boolean }) {
+export function BocalDemain({ nombre, nuitConnue, reste, apres }: {
+  nombre: number; nuitConnue: boolean;
+  /** Les bonbons d'aujourd'hui. Vide si la personne préfère ne pas voir un nombre bas. */
+  reste?: number;
+  /** Ce qu'il restera après les quêtes posées. Vide s'il n'y en a pas. */
+  apres?: number;
+}) {
   const { text, calm } = useBerryStyle();
   const { t, compter } = useTexteCommode();
   const [taille, setTaille] = useState<Taille>();
@@ -31,6 +37,8 @@ export function BocalDemain({ nombre, nuitConnue }: { nombre: number; nuitConnue
         <Text style={[text(16.5, berryFonts.bouton), { color: lavande.doux }]}>{t.tuAuras}</Text>
         <Text style={[text(22, berryFonts.titre), { color: calm ? lavande.bouton : c.titre }]}>{t.aPeuPres(compter(nombre))}</Text>
         {nuitConnue && <Text style={[text(16.5, berryFonts.bouton), { color: lavande.doux }]}>{t.commeHier}</Text>}
+        {reste !== undefined && <Text style={[text(15, berryFonts.bouton), { color: lavande.doux }]}>{t.pourquoi(reste, nombre)}</Text>}
+        {apres !== undefined && <Text style={[text(16.5, berryFonts.bouton), { color: lavande.texte }]}>{t.ilRestera(compter(apres))}</Text>}
       </View>
     </View>
   );

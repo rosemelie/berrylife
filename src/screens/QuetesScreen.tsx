@@ -9,7 +9,7 @@ import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
 import { Quete, SaisieQuete } from '../components/quetes/types';
 import {
-  sumRegularEffects, computeDailyBocal, findSpecialChip, basculerChip,
+  sumRegularEffects, computeDailyBocal, findRegularChip, findSpecialChip, basculerChip,
   SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
 } from '../data/chips';
 import {
@@ -126,8 +126,8 @@ export function QuetesScreen() {
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket,
-    setTodayBasket, setDerniereNuit, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, getAverageScore, scoreHistory,
+    setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
+    addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, updateQuestType, getAverageScore, scoreHistory,
   } = useStore();
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
@@ -160,11 +160,26 @@ export function QuetesScreen() {
   const { refaire, carnet } = (useRoute().params ?? {}) as { refaire?: boolean; carnet?: boolean };
   useEffect(() => { if (carnet !== (phase === 'basket')) nav.setParams({ carnet: phase === 'basket' }); }, [nav, phase, carnet]);
 
-  const refaireLeTest = () => { setSelectedRegular([]); setSelectedSpecial([]); setSleepAnswer(null); setPhase('sleep'); };
+  // « malade » et « règles » restent cochés tant que leur mode est actif : sinon, les toucher éteindrait le mode.
+  const refaireLeTest = () => {
+    depuisAccueil.current = false;
+    setSelectedRegular(sickModeActive ? ['malade'] : []);
+    setSelectedSpecial(reglesModeActive ? ['menstruation'] : []);
+    setSleepAnswer(null);
+    setPhase('sleep');
+  };
+  const depuisAccueil = useRef(false);
+  // Quitter le point du matin sans répondre. Les quêtes du jour, s'il y en a, ne changent pas.
+  const quitterLePoint = () => {
+    const accueil = depuisAccueil.current || !todayBasket.length;
+    if (todayBasket.length) setPhase('basket');
+    if (accueil) nav.navigate('Accueil');
+  };
   // « Refaire le point », depuis l'accueil.
   useEffect(() => {
     if (!refaire) return;
     refaireLeTest();
+    depuisAccueil.current = true;
     nav.setParams({ refaire: undefined });
   }, [refaire]);
 
@@ -289,6 +304,11 @@ export function QuetesScreen() {
     const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
     setBonbons(bonbonsDebut, tailleBocal);
     setDerniereNuit(sleepAnswer ? sleepMultiplier : null);
+    setMatin({
+      effets: choisis.map(id => ({ id, effet: (findRegularChip(id) ?? findSpecialChip(id))?.effects.bocal ?? 0 })),
+      force: override, nuit: sleepAnswer, multiplicateur: sleepMultiplier,
+      reference: bonbonsReference, restait: bonbonsCurrent, tailleBocal, bonbonsDebut,
+    });
 
     // Plus d'énergie dès le matin (0 ou 1 bonbon) : la pause d'abord, puis des quêtes toutes douces.
     if (bonbonsDebut <= 1) setPause(true);
@@ -307,6 +327,7 @@ export function QuetesScreen() {
   // si aucun historique) — jamais bloquant, jamais remis à zéro.
   const skipToBasket = () => {
     setDerniereNuit(null);
+    setMatin(null);
     const s = getAverageScore();
     setBonbons(Math.max(0, Math.round((s / 15) * bonbonsReference)), bonbonsReference);
     setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase), s);
@@ -349,13 +370,14 @@ export function QuetesScreen() {
   // Ce que la quête change dans la bonbonnière : négatif si elle en demande, positif si elle en rend.
   const variation = (q: Quete) => (q.type === 'repos' ? getReward(q) * rewardMultiplier : -getCost(q));
 
-  const creerQuete = ({ nom, cout = 1, importance = 'neutre' }: SaisieQuete) =>
-    addCustomQuest({ label: nom, icon: 'sparkles', cost: cout, priority: importance });
+  const creerQuete = ({ nom, cout = 1, importance = 'neutre', genre = 'routine' }: SaisieQuete) =>
+    addCustomQuest({ label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, type: genre });
 
   // On ne change que ce qui a été touché.
-  const changerQuete = (q: Quete, { nom, cout, importance }: SaisieQuete) => {
+  const changerQuete = (q: Quete, { nom, cout, importance, genre }: SaisieQuete) => {
     if (nom !== q.label) updateQuestLabel(q.id, nom);
     if (cout) updateQuestCost(q.id, cout);
+    if (genre) updateQuestType(q.id, genre);
     if (importance) updateQuestPriority(q.id, importance);
   };
 
@@ -374,6 +396,7 @@ export function QuetesScreen() {
         choisis={choisis}
         basculer={basculer}
         valider={valider}
+        quitter={quitterLePoint}
         bocal={phase === 'bocal'}
         voirQuetes={() => setPhase('basket')}
         proposer={suggestionModalOpen}
@@ -390,10 +413,16 @@ export function QuetesScreen() {
     </>);
   }
 
+  // Tout ce qui rend de l'énergie attaque aussi le monstre : les quêtes de repos sont déjà dans le panier,
+  // on ajoute les défis et les quêtes du jeûne qui en rendent.
+  const coups = suggestedDefis.filter(d => defiDoneIds.includes(d.id) && (d.category === 'contemplatif' || d.coutNet > 0)).length
+    + visibleJeuneQuests.filter(q => doneJeune.includes(q.id) && q.value > 0).length;
+
   // ── LA PAGE DES QUÊTES ────────────────────────────────────────────────────
   return (<>
     <PageQuetes
       monstre={getTodayMonster()}
+      coups={coups}
       quetes={todayBasket}
       variation={variation}
       fini={handleDone}

@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 
+import { CompteScreen } from './src/screens/CompteScreen';
 import { DemainScreen } from './src/screens/DemainScreen';
 import { JourScreen } from './src/screens/JourScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -61,12 +62,12 @@ function MainTabs() {
 
 const DOUX = {
   AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
-  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), DemainScreen: enDouceur(DemainScreen), SettingsScreen: enDouceur(SettingsScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), DemainScreen: enDouceur(DemainScreen), CompteScreen: enDouceur(CompteScreen), SettingsScreen: enDouceur(SettingsScreen),
   JournalEntryScreen: enDouceur(JournalEntryScreen), CycleTrackingScreen: enDouceur(CycleTrackingScreen), GenderJourneyScreen: enDouceur(GenderJourneyScreen),
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Demain', 'Compte'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
@@ -103,6 +104,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
           <>
             <Stack.Screen name="Main" component={DOUX.MainTabs} />
             <Stack.Screen name="Jour" component={DOUX.JourScreen} />
+            <Stack.Screen name="Compte" component={DOUX.CompteScreen} />
             <Stack.Screen name="Demain" component={DOUX.DemainScreen} />
             <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
@@ -125,14 +127,16 @@ function GlobalTopIcons() {
   return (
     <>
       <TouchableOpacity
-        style={[fab.iconBtn, { top: insets.top + 8, right: 56 }]}
+        style={[fab.iconBtn, { top: insets.top + 2, right: 52 }]}
+        accessibilityRole="button" accessibilityLabel="Mode Overstimulated" accessibilityState={{ selected: overstimulatedMode }}
         onPress={changerMode}
         activeOpacity={0.7}
       >
         <Ionicons name={overstimulatedMode ? 'pulse' : 'pulse-outline'} size={20} color={overstimulatedMode ? '#c060c0' : th.textMain} />
       </TouchableOpacity>
       <TouchableOpacity
-        style={[fab.iconBtn, { top: insets.top + 8, right: 16 }]}
+        style={[fab.iconBtn, { top: insets.top + 2, right: 6 }]}
+        accessibilityRole="button" accessibilityLabel="Paramètres"
         onPress={() => { if (navRef.isReady()) navRef.navigate('Paramètres' as never); }}
         activeOpacity={0.7}
       >
@@ -145,7 +149,10 @@ function GlobalTopIcons() {
 const fab = StyleSheet.create({
   iconBtn: {
     position: 'absolute',
-    padding: 6,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
     zIndex: 10,
   },
 });

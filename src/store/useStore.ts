@@ -10,7 +10,7 @@ export interface JournalEntry {
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
-import { computeDailyBocal } from '../data/chips';
+import { computeDailyBocal, SleepAnswer } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
@@ -35,6 +35,19 @@ export interface JardinPlantInstance {
 export type Moment = 'matin' | 'apresMidi' | 'soir' | 'nuit';
 /** Une quête posée sur une cuillère. `auto` : choisie par « Remplis pour moi ». */
 export type QuetePreparee = BerryState['todayBasket'][number] & { reward?: number; moment: Moment; auto?: boolean };
+
+/** Le point du matin, pour le tiroir « Ce qui a compté ». Reste sur l'appareil. */
+export interface Matin {
+  date: string; // 'YYYY-MM-DD'
+  effets: { id: string; effet: number }[]; // les ressentis choisis et leur effet sur la taille du bocal
+  force?: 'force_minimum' | 'force_maximum'; // « exténué·e » ou « rayonnant·e » décide seul de la taille
+  nuit: SleepAnswer | null;
+  multiplicateur: number;
+  reference: number;
+  restait: number; // les bonbons juste avant le point
+  tailleBocal: number;
+  bonbonsDebut: number;
+}
 
 export interface BerryState {
   // true une fois la réhydratation AsyncStorage terminée — évite un flash de l'écran
@@ -156,6 +169,7 @@ export interface BerryState {
   preparations: { pour: string; quetes: QuetePreparee[] }[];
   nuitPreparee: boolean; // la 4e cuillère, gardée d'un soir à l'autre
   derniereNuit: { date: string; multiplicateur: number } | null; // vide si la question du sommeil a été passée
+  matin: Matin | null; // vide si le point du matin a été passé
   // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
   // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
   scoreHistory: { date: string; score: number }[];
@@ -238,6 +252,7 @@ export interface BerryState {
   preparer: (pour: string, quetes: QuetePreparee[]) => void;
   setNuitPreparee: (v: boolean) => void;
   setDerniereNuit: (multiplicateur: number | null) => void;
+  setMatin: (matin: Omit<Matin, 'date'> | null) => void;
   setTodayBasket: (basket: BerryState['todayBasket'], score: number) => void;
   recordDailyScore: (date: string, score: number) => void;
   getAverageScore: () => number;
@@ -245,10 +260,11 @@ export interface BerryState {
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
   unmarkTodayQuestSkipped: (id: number) => void;
-  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority }) => void;
+  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority; type?: string }) => void;
   removeQuestFromBasket: (id: number) => void;
   updateQuestCost: (id: number, cost: number) => void;
   updateQuestLabel: (id: number, label: string) => void;
+  updateQuestType: (id: number, type: string) => void;
   updateQuestPriority: (id: number, priority: Priority) => void;
 
   addStatXp: (stat: StatKey, amount: number) => void;
@@ -361,6 +377,7 @@ const INITIAL_STATE = {
   preparations: [] as BerryState['preparations'],
   nuitPreparee: false,
   derniereNuit: null as BerryState['derniereNuit'],
+  matin: null as BerryState['matin'],
   scoreHistory: [] as any[],
   todayDoneIds: [] as number[],
   todaySkippedIds: [] as number[],
@@ -603,6 +620,8 @@ export const useStore = create<BerryState>()(
         derniereNuit: multiplicateur === null ? null : { date: effectiveDateStr(s.bonbonResetHour), multiplicateur },
       })),
 
+      setMatin: (matin) => set((s) => ({ matin: matin && { ...matin, date: effectiveDateStr(s.bonbonResetHour) } })),
+
       setTodayBasket: (todayBasket, todayScore) => {
         get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);
         set({ todayBasket, todayScore, todayDoneIds: [], todaySkippedIds: [] });
@@ -678,6 +697,9 @@ export const useStore = create<BerryState>()(
       })),
       updateQuestLabel: (id, label) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, label } : q),
+      })),
+      updateQuestType: (id, type) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, type } : q),
       })),
       updateQuestPriority: (id, priority) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, priority } : q),

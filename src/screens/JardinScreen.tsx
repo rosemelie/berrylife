@@ -176,7 +176,7 @@ export function JardinScreen() {
           <View style={s.tipHeaderRow}>
             <Text style={s.tipEmoji}>💡</Text>
             <Text style={[s.tipHash, { color: th.textSub }]}>CONSEIL DU JOUR</Text>
-            <TouchableOpacity onPress={() => setTipIdx(i => (i + 1) % TIPS.length)} activeOpacity={0.6} style={s.tipRefreshBtn}>
+            <TouchableOpacity onPress={() => setTipIdx(i => (i + 1) % TIPS.length)} activeOpacity={0.6} style={s.tipRefreshBtn} accessibilityRole="button" accessibilityLabel="Un autre conseil">
               <Ionicons name="refresh-outline" size={16} color={th.textSub} />
             </TouchableOpacity>
           </View>
@@ -191,6 +191,7 @@ export function JardinScreen() {
             return (
               <TouchableOpacity
                 key={w.label}
+                accessibilityRole="checkbox" accessibilityLabel={w.label} accessibilityState={{ checked: done }} aria-checked={done}
                 style={[s.wellbeingChip, { backgroundColor: done ? '#D9EEC9' : th.cardBg, borderColor: done ? '#77C23D' : th.cardBorder }]}
                 onPress={() => { toggleWellbeing(w.label); if ('screen' in w && w.screen) nav.navigate(w.screen as never); }}
                 activeOpacity={0.8}
@@ -218,7 +219,7 @@ const s = StyleSheet.create({
   crisisBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 16, padding: 16, zIndex: 1 },
   crisisTextWrap: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1, marginRight: 10 },
   crisisTxt: { color: '#FEEEFC', fontSize: 13.5, fontWeight: '600', flex: 1, fontFamily: 'Quicksand_700Bold' },
-  crisisBtn: { backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 18 },
+  crisisBtn: { minHeight: 44, justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.92)', borderRadius: 14, paddingVertical: 9, paddingHorizontal: 18 },
   crisisBtnTxt: { color: colors.raspberry, fontSize: 12.5, fontFamily: 'Quicksand_700Bold' },
 
   statsCard: { backgroundColor: 'rgba(138,90,122,0.92)', marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 20, padding: 16, paddingTop: 22, marginBottom: 14, zIndex: 1, alignItems: 'center' },
@@ -235,11 +236,11 @@ const s = StyleSheet.create({
   tipHeaderRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   tipEmoji: { fontSize: 15 },
   tipHash: { fontSize: 10, fontWeight: '700', letterSpacing: 1, flex: 1 },
-  tipRefreshBtn: { padding: 2 },
+  tipRefreshBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -12, marginRight: -12 },
   tipTxt: { fontSize: 12.5, lineHeight: 19 },
 
   wellbeingRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: spacing.lg, zIndex: 1 },
-  wellbeingChip: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 1.5, paddingVertical: 9, paddingHorizontal: 12 },
+  wellbeingChip: { minHeight: 44, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: 14, borderWidth: 1.5, paddingVertical: 9, paddingHorizontal: 12 },
   wellbeingLabel: { fontSize: 11.5 },
 
   widgetTitle: { fontFamily: 'Fredoka_400Regular', fontSize: 16, color: colors.chocolateKisses, marginLeft: spacing.lg, marginTop: spacing.lg, marginBottom: 10, zIndex: 1 },

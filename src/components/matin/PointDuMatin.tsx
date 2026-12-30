@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SleepAnswer } from '../../data/chips';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useStore } from '../../store/useStore';
-import { BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
+import { BoutonPrincipal, BoutonRond, BoutonSecondaire, Fleche, LienDiscret } from '../boutons';
 import { Fenetre } from '../entree/Fenetre';
 import { FenetreReglages } from '../entree/FenetreReglages';
 import { Passage } from '../Passage';
@@ -25,6 +25,8 @@ interface Props {
   choisis: string[];
   basculer: (id: string) => void;
   valider: () => void;
+  /** Partir sans répondre, depuis la première question. */
+  quitter: () => void;
   /** Le bocal est calculé : on le montre. */
   bocal: boolean;
   voirQuetes: () => void;
@@ -37,7 +39,7 @@ interface Props {
 
 /** Le point du matin : ma nuit, ce que je ressens, puis le bocal du jour. */
 export function PointDuMatin(p: Props) {
-  const { nuit, setNuit, choisis, valider } = p;
+  const { nuit, setNuit, choisis, valider, quitter } = p;
   const { overstimulatedMode: calme, bonbonVocabulary, accalmieModeActive, tracksPeriods, companion } = useStore();
   const { top: haut, bottom: bas } = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
@@ -51,10 +53,10 @@ export function PointDuMatin(p: Props) {
 
   const retour = useCallback(() => setEtape(e => Math.max(0, e - 1)), []);
   useEffect(() => {
-    if (!etape || p.bocal) return;
-    const abonnement = BackHandler.addEventListener('hardwareBackPress', () => { retour(); return true; });
+    if (p.bocal) return;
+    const abonnement = BackHandler.addEventListener('hardwareBackPress', () => { if (etape) retour(); else quitter(); return true; });
     return () => abonnement.remove();
-  }, [etape, p.bocal, retour]);
+  }, [etape, p.bocal, retour, quitter]);
 
   const questions = QUESTIONS.map(q => (tracksPeriods ? q : { ...q, mots: q.mots.filter(m => m.id !== 'menstruation') }));
   const nomDe = (id: string) => questions.flatMap(q => q.mots).find(m => m.id === id)?.mot ?? id;
@@ -84,6 +86,7 @@ export function PointDuMatin(p: Props) {
           {[0, 1].map(i => <View key={i} style={[styles.etape, i > etape && styles.apres]} />)}
         </View>
       )}
+      {!etape && !p.bocal && <Fleche sens="gauche" label="Retour" onPress={quitter} style={[styles.retour, { top: haut + 6 }]} />}
       <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={() => setReglages(true)} style={[styles.reglages, { top: haut + 8 }]} />
 
       <FenetreReglages visible={reglages} onFermer={() => setReglages(false)}>
@@ -107,6 +110,7 @@ export function PointDuMatin(p: Props) {
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#FFF6F1' },
   reglages: { position: 'absolute', right: 12, zIndex: 8 },
+  retour: { position: 'absolute', left: 10, zIndex: 8, width: 48, height: 52 },
   etapes: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, pointerEvents: 'none' },
   etape: { width: 28, height: 9, borderRadius: 5, backgroundColor: '#CF424E' },
   apres: { backgroundColor: '#F2D5D3' },

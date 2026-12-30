@@ -177,7 +177,8 @@ export function GardenGreenhouse() {
 
           <View style={s.gardenFooterRow}>
             <TouchableOpacity
-              style={s.gardenUtilBtn}
+              style={s.gardenUtilBtn} hitSlop={10}
+              accessibilityRole="button" accessibilityLabel="Réglages du jardin"
               onPress={() => { setGardenNameInput(gardenName); setGardenSettingsOpen(true); }}
               activeOpacity={0.7}
             >

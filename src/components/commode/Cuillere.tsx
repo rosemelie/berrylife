@@ -10,14 +10,16 @@ import { lavande } from '../quetes/bonbons';
 import { Quete } from '../quetes/types';
 import { CALME, COULEURS, NORMAL } from './dessins';
 
+/** Comme versés à la main : chacun un peu de travers. */
+const PENCHES = [-14, 19, 8, -24, 27, -6];
 /** Centres des bonbons, autour du milieu de la cuillère, pour une cuillère de 112 de large. */
 const PLACES: Record<number, number[][]> = {
   1: [[0, 0]],
-  2: [[-17, 3], [17, -3]],
-  3: [[0, -22], [-18, 12], [18, 12]],
-  4: [[-13, -16], [13, -16], [-13, 12], [13, 12]],
-  5: [[-13, -20], [13, -20], [0, 0], [-13, 20], [13, 20]],
-  6: [[-13, -25], [13, -25], [-13, 0], [13, 0], [-13, 25], [13, 25]],
+  2: [[-16, 7], [15, -9]],
+  3: [[5, -23], [-17, 6], [15, 15]],
+  4: [[-12, -20], [15, -13], [-15, 10], [9, 19]],
+  5: [[-9, -27], [17, -17], [-18, 0], [9, 10], [-9, 26]],
+  6: [[-14, -23], [12, -29], [-20, 4], [7, -2], [-7, 28], [19, 21]],
 };
 
 interface Props {
@@ -30,7 +32,6 @@ interface Props {
   largeur: number;
   /** Hauteur de la cuillère au-dessus de l'étiquette. */
   visible: number;
-  serree: boolean;
   ouvrir: () => void;
   /** Seulement pour la nuit : appui long. */
   enlever?: () => void;
@@ -38,7 +39,7 @@ interface Props {
 }
 
 /** Une cuillère et son étiquette. Toucher l'une ou l'autre ouvre le choix. */
-export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, serree, ouvrir, enlever, confirmer }: Props) {
+export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, ouvrir, enlever, confirmer }: Props) {
   const { text, calm } = useBerryStyle();
   const { t, compter } = useTexteCommode();
   const [taille, setTaille] = useState<Taille>();
@@ -47,7 +48,7 @@ export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, serr
   const nombre = Math.min(6, cout);
   const bonbon = (nombre > 3 ? 27 : 37) * f;
   const plus = quetes.length - 2;
-  const texte = [text(serree ? 14.5 : 15.5, berryFonts.bouton), styles.centre, { color: lavande.texte }];
+  const texte = [text(15.5, berryFonts.bouton), styles.centre, { color: lavande.texte }];
   const nom = t.moments[moment];
   const lu = [nom, ...(quetes.length ? [...quetes.map(q => q.label), ...(cout ? [compter(cout)] : [])] : [t.rienEncore])].join(', ');
 
@@ -67,17 +68,17 @@ export function Cuillere({ moment, quetes, cout, couleur, largeur, visible, serr
           {nombre ? PLACES[nombre].map(([x, y], i) => (
             <Image
               key={i} source={imageNette(COULEURS[(couleur + i) % COULEURS.length])} accessible={false}
-              style={{ position: 'absolute', width: bonbon, height: bonbon, left: (CENTRE.x + x) * f - bonbon / 2, top: (CENTRE.y + y) * f - bonbon / 2 }}
+              style={{ position: 'absolute', width: bonbon, height: bonbon, left: (CENTRE.x + x) * f - bonbon / 2, top: (CENTRE.y + y) * f - bonbon / 2, transform: [{ rotate: `${PENCHES[(couleur + i) % 6]}deg` }] }}
             />
           )) : <Image source={imageNette(d.plus)} accessible={false} style={{ position: 'absolute', width: 48 * f, height: 48 * f, left: (CENTRE.x - 24) * f, top: (CENTRE.y - 24) * f }} />}
         </View>
-        <View style={[styles.etiquette, serree && styles.serree]} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
+        <View style={styles.etiquette} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
           <FondImage visuels={d.etiquette} taille={taille} />
-          <Text style={[text(serree ? 15 : 17, berryFonts.titre), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{nom}</Text>
+          <Text style={[text(17, berryFonts.titre), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{nom}</Text>
           {cout > 6 && <Text style={texte}>{compter(cout)}</Text>}
-          {quetes.slice(0, 2).map(q => <Text key={q.id} numberOfLines={1} style={texte}>{q.label}</Text>)}
+          {quetes.slice(0, 2).map(q => <Text key={q.id} numberOfLines={2} style={texte}>{q.label}</Text>)}
           {plus > 0 && <Text style={texte}>{t.autres(plus)}</Text>}
-          {!quetes.length && <Text style={texte}>{serree ? t.rien : t.rienEncore}</Text>}
+          {!quetes.length && <Text style={texte}>{t.rienEncore}</Text>}
         </View>
       </Pressable>
       {/* Le web n'a pas d'actions pour le lecteur d'écran : un bouton lu, mais pas dessiné. */}
@@ -95,7 +96,6 @@ const styles = StyleSheet.create({
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   coupe: { height: '100%', overflow: 'hidden' },
   etiquette: { alignSelf: 'stretch', flexGrow: 1, minHeight: 104, paddingHorizontal: 9, paddingTop: 10, paddingBottom: 14, gap: 2 },
-  serree: { paddingHorizontal: 6 },
   centre: { textAlign: 'center' },
   lu: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

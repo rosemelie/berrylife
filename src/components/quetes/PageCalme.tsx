@@ -71,6 +71,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
           {quete && <BoutonLavande label="Je la fais" onPress={() => p.deposer(quete, 'faire', 'finies')} style={styles.faire} />}
           <View style={styles.liens}>
             {p.listes.faire.length > 1 && <LienDiscret label="Une autre" onPress={p.autre} vague={CALME.vague} couleur={lavande.lien} />}
+            {quete && <LienDiscret label="Ça coince" onPress={() => p.deposer(quete, 'faire', 'coince')} vague={CALME.vague} couleur={lavande.lien} />}
             <LienDiscret label="Toutes mes quêtes" onPress={p.voirListe} vague={CALME.vague} couleur={lavande.lien} />
           </View>
         </View>

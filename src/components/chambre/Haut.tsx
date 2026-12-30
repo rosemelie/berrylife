@@ -15,6 +15,7 @@ const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
 const ROND = require('../../../assets/chambre/des.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
+const CHATOUILLES = ['Ça chatouille !', 'Hihi, arrête !', 'Haha !'];
 const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
 
 /** Le dessin fait 560 sur 1084. On en montre `h` de haut, en laissant `bas` sous l'écran. */
@@ -40,6 +41,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
   const [merci, setMerci] = useState<string | null>(null);
   const [coeurs, setCoeurs] = useState<number[]>([]);
   const bond = useRef(new Animated.Value(0)).current;
+  const tortille = useRef(new Animated.Value(0)).current;
   const fleche = useRef(new Animated.Value(0)).current;
   const suite = useRef({ n: 0, quand: 0 }).current;
 
@@ -69,6 +71,15 @@ export function Haut({ page, k, parler, descendre }: Props) {
     Animated.timing(bond, { toValue: 1, duration: 330, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
   };
 
+  /** Toucher le ventre : le compagnon se tortille. */
+  const chatouiller = () => {
+    setMerci(m => CHATOUILLES[(CHATOUILLES.indexOf(m ?? '') + 1) % CHATOUILLES.length]);
+    setCaresses(n => n + 1);
+    if (!mouvement) return;
+    tortille.setValue(0);
+    Animated.timing(tortille, { toValue: 1, duration: 620, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  };
+
   // On recule assez pour voir la fenêtre entière. Le lit part du bord gauche : si l'écran est large, c'est le mur de droite qui s'allonge.
   const kMur = Math.max(page.h / MUR_VU.h, page.l / MUR_VU.l);
   const gaucheMur = Math.min(0, (page.l - 390 * kMur) / 2);
@@ -90,6 +101,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
             style={[cadre(45, 64, 300, 400), styles.dessin, {
               transformOrigin: '50% 100%',
               transform: [
+                { rotate: tortille.interpolate({ inputRange: [0, 0.15, 0.35, 0.55, 0.75, 1], outputRange: ['0deg', '-4deg', '4deg', '-3deg', '2deg', '0deg'] }) },
                 { scaleX: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.04, 1] }) },
                 { scaleY: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.94, 1] }) },
               ],
@@ -99,6 +111,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
             {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
           </Animated.View>
           <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * k} onCaresse={caresser} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Chatouiller le ventre de ${nom}`} onPress={chatouiller} style={cadre(120, 146, 150, 100)} />
           {coeurs.map((id, i) => <Coeur key={id} rang={i} k={k} cadre={cadre(180, 400, 30, 28)} fini={() => setCoeurs(l => l.filter(x => x !== id))} />)}
         </>
       )}

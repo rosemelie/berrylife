@@ -2,8 +2,16 @@ import { BerryState, Priority } from '../../store/useStore';
 
 export type Quete = BerryState['todayBasket'][number] & { reward?: number };
 export type Importance = Extract<Priority, 'neutre' | 'importante' | 'urgente'>;
-/** `cout` et `importance` sont vides quand on n'y a pas touché : la valeur d'avant reste. */
-export interface SaisieQuete { nom: string; /** En bonbons, de 1 à 10. */ cout?: number; importance?: Importance }
+/** Les quatre genres de quêtes. Le repos rend des bonbons, les autres en demandent. */
+export type Genre = 'mission' | 'routine' | 'attaque' | 'repos';
+export const GENRES: { id: Genre; label: string }[] = [
+  { id: 'mission', label: 'Mission' },
+  { id: 'routine', label: 'Routine' },
+  { id: 'attaque', label: 'Attaque' },
+  { id: 'repos', label: 'Repos' },
+];
+/** Ce qui est vide n'a pas été touché : la valeur d'avant reste. */
+export interface SaisieQuete { nom: string; genre?: Genre; /** En bonbons, de 1 à 10. */ cout?: number; importance?: Importance }
 
 export type Onglet = 'faire' | 'coince' | 'finies';
 export type Listes = Record<Onglet, Quete[]>;

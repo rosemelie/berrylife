@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { BackHandler, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { BONBON_WORDS } from '../../data/bonbonStades';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -9,7 +10,7 @@ import { Fenetre } from '../entree/Fenetre';
 import { lavande, useMotBonbon } from './bonbons';
 import { BoutonLavande, ReponseLavande } from './BoutonsLavande';
 import { CALME } from './dessins';
-import { Importance, SaisieQuete } from './types';
+import { Genre, GENRES, Importance, SaisieQuete } from './types';
 
 const IMPORTANCES: { id: Importance; label: string }[] = [
   { id: 'neutre', label: 'Tranquille' },
@@ -19,7 +20,7 @@ const IMPORTANCES: { id: Importance; label: string }[] = [
 
 interface Props {
   /** La quête à modifier. Sans elle : une nouvelle quête. */
-  depart?: { nom: string; cout: number; importance: Importance; repos: boolean };
+  depart?: { nom: string; cout: number; importance: Importance; genre: Genre };
   coutDuJour: (cout: number) => number;
   onValider: (saisie: SaisieQuete) => void;
   onSupprimer?: () => void;
@@ -30,6 +31,7 @@ interface Props {
 export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFermer }: Props) {
   const { calm, text } = useBerryStyle();
   const motBonbon = useMotBonbon();
+  const mots = BONBON_WORDS[useStore(s => s.bonbonVocabulary)];
   const dyslexie = useStore(s => s.dyslexiaFont);
   const [saisie, setSaisie] = useState<SaisieQuete>({ nom: depart?.nom ?? '' });
   const [vise, setVise] = useState(false);
@@ -38,6 +40,7 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
   const brut = saisie.cout ?? depart?.cout ?? 1;
   const cout = Math.max(1, Math.min(10, Math.round(brut)));
   const vrai = coutDuJour(brut);
+  const genre = saisie.genre ?? depart?.genre ?? 'routine';
   const importance = saisie.importance ?? depart?.importance ?? 'neutre';
 
   useEffect(() => {
@@ -49,7 +52,9 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
   const valider = () => {
     const nom = saisie.nom.trim();
     if (!nom) return setVide(true);
-    onValider({ ...saisie, nom });
+    // Une quête de repos n'avait pas de coût : on garde celui qui est montré.
+    const plusRepos = depart?.genre === 'repos' && genre !== 'repos';
+    onValider({ ...saisie, nom, ...(plusRepos && { cout }) });
   };
   const titre = depart ? 'Modifier la quête' : 'Une nouvelle quête';
   const Reponse = calm ? ReponseLavande : ReponseSecondaire;
@@ -81,7 +86,16 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
       />
       {vide && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), { color: c.titre }]}>Écris d’abord un nom.</Text>}
 
-      {!depart?.repos && (
+      <Text style={question}>C’est quel genre de quête ?</Text>
+      <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Genre de quête">
+        {GENRES.map(g => (
+          <Reponse key={g.id} compact label={g.label} selected={genre === g.id} onPress={() => setSaisie(s => ({ ...s, genre: g.id }))} style={[styles.reponse, styles.genre]} />
+        ))}
+      </View>
+
+      {genre === 'repos' ? (
+        <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.question, styles.centre]}>Elle rend des {mots.plural}, elle n’en prend pas.</Text>
+      ) : (
         <>
           <Text style={question}>Ça demande combien d’énergie ?</Text>
           <Echelle
@@ -164,6 +178,7 @@ const styles = StyleSheet.create({
   question: { color: c.texte },
   ligne: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   reponse: { flexGrow: 1, paddingHorizontal: 4 },
+  genre: { flexBasis: '45%' },
   valider: { flexGrow: 3, flexBasis: 150 },
   annuler: { flexGrow: 2, flexBasis: 110 },
   confirme: { gap: 8 },
