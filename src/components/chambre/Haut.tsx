@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -35,7 +34,6 @@ export function Haut({ page, k, parler, descendre }: Props) {
   const { text, calm } = useBerryStyle();
   const { companion, userName } = useStore();
   const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
-  const { top: encoche } = useSafeAreaInsets();
   const immobile = useSansAnimation();
   const [taille, setTaille] = useState<Taille>();
   const mouvement = !useMouvementReduit();
@@ -118,10 +116,10 @@ export function Haut({ page, k, parler, descendre }: Props) {
         </>
       )}
 
-      {/* La bulle est dans le coin vide, près de la capuche : elle ne cache ni le visage, ni la fenêtre. */}
+      {/* En bas au milieu ; la largeur est limitée pour ne pas toucher l'icône. */}
       <View
         accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, { left: Math.max(10, milieu - 180 * k), bottom: Math.min(480 * k, page.h - encoche - 100 * k) }]}
+        style={[styles.bulle, { alignSelf: 'center', maxWidth: 196 * k, bottom: (calm ? 74 : 88) * k }]}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
         <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
@@ -171,7 +169,7 @@ const styles = StyleSheet.create({
   dessin: { pointerEvents: 'none' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   ombre: { borderRadius: '50%', backgroundColor: 'rgba(70,21,28,0.2)', pointerEvents: 'none' },
-  bulle: { position: 'absolute', maxWidth: 260, minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
+  bulle: { position: 'absolute', minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
   texte: { textAlign: 'center', color: c.bulle },
   boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
