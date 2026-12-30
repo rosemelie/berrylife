@@ -73,7 +73,7 @@ const DOUX = {
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();

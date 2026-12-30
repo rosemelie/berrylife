@@ -47,7 +47,7 @@ export function OngletsCarnet<T extends string>({ label, options, actif, onChang
 const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }];
 
 /** 7 bis. Pastille : petit choix entre deux ou trois options. */
-export function Pastille<T extends string>({ label, options, actif, onChange, style }: Props<T>) {
+export function Pastille<T extends string>({ label, options, actif, onChange, egales, style }: Props<T> & { /** Des cases de même largeur. */ egales?: boolean }) {
   const { text } = useBerryStyle();
   const [taille, setTaille] = useState<Taille>();
   return (
@@ -69,7 +69,7 @@ export function Pastille<T extends string>({ label, options, actif, onChange, st
             onPress={() => onChange(o.id)}
             visuels={RIEN}
             visuelsChoisis={VISUELS.pastilleCurseur}
-            style={styles.option}
+            style={[styles.option, egales && styles.egale]}
           >
             <Text style={[text(15.5, berryFonts.bouton), styles.texte, { color: selected ? c.titre : c.secondaire }]}>{o.label}</Text>
           </BoutonImage>
@@ -89,5 +89,6 @@ const styles = StyleSheet.create({
     boxShadow: `0px 5px 0px ${c.ombre}`,
   },
   pastille: { flexDirection: 'row', minHeight: 54, paddingHorizontal: 5, paddingTop: 3, paddingBottom: 7 },
+  egale: { flexBasis: 0 },
   option: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', paddingHorizontal: 4, paddingTop: 5, paddingBottom: 8 },
 });
