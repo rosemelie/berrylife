@@ -40,7 +40,7 @@ interface Props {
 /** Le point du matin : ma nuit, ce que je ressens, puis le bocal du jour. */
 export function PointDuMatin(p: Props) {
   const { nuit, setNuit, choisis, valider, quitter } = p;
-  const { overstimulatedMode: calme, bonbonVocabulary, accalmieModeActive, tracksPeriods, companion } = useStore();
+  const { overstimulatedMode: calme, bonbonVocabulary, accalmieModeActive, tcaModeDepuis, tracksPeriods, companion } = useStore();
   const { top: haut, bottom: bas } = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
   /** 0 : la nuit. Ensuite, les questions du bento. */
@@ -71,7 +71,7 @@ export function PointDuMatin(p: Props) {
     p.basculer(id);
   };
   // Qui a choisi « étoiles » ne veut pas voir de nourriture : les mots sont alors de simples étiquettes.
-  const sansNourriture = bonbonVocabulary === 'etoiles' || accalmieModeActive;
+  const sansNourriture = bonbonVocabulary === 'etoiles' || accalmieModeActive || !!tcaModeDepuis;
   const { corps, content } = DESSINS_COMPAGNONS[companion];
   const puis = (suite: () => void) => () => { setReglages(false); suite(); };
   const nuitProps = { page, haut, nuit, choisir: setNuit, suite: () => setEtape(1), passer: () => { setNuit(null); setEtape(1); } };

@@ -11,6 +11,7 @@ import { FenetreCgu } from '../components/parcours/Accord';
 import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
 import { Bande, TeteSeule, DESSINS_CONFORT } from '../components/parcours/Confort';
 import { LAINE, LigneDeFil } from '../components/parcours/Fil';
+import { Mure3D } from '../components/Mure3D';
 import { COMPANIONS } from '../data/companions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
 import type { Confort } from '../data/questionnaire';
@@ -23,7 +24,7 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 const NAPPE = require('../../assets/dessins/pn-nappe.webp');
 const TAILLES = ['S', 'M', 'L', 'XL'] as const;
 const BOCAUX = ['Petit', 'Moyen', 'Grand'];
-const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'];
+const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive', 'aline', 'aki'];
 const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
 
 type Page = 'affichage' | 'lecture' | 'rappels' | 'quotidien' | 'compagnon' | 'compte';
@@ -177,6 +178,14 @@ export function SettingsScreen() {
         </Carte>
         <Carte titre="Sujets sensibles">
           <Ligne label="Suivre mes hauts et mes bas" aide="Quand l’énergie ou l’humeur change beaucoup." actif={store.accalmieModeActive} onChange={avec(() => store.setAccalmieOverride(store.accalmieModeActive ? 'off' : 'on'))} />
+          <Ligne
+            label="Sans parler de nourriture" aide="Des étoiles à la place des bonbons, et ton compagnon ne parle ni de repas ni de poids."
+            actif={!!store.tcaModeDepuis}
+            onChange={avec(() => {
+              if (!store.tcaModeDepuis) store.activerModeTca();
+              else confirmer('Revenir comme avant ?', 'Les bonbons reviennent, et ton compagnon pourra reparler de repas. Tu peux remettre ce réglage quand tu veux.', 'Revenir', store.desactiverModeTca);
+            })}
+          />
         </Carte>
       </>
     ),
@@ -204,6 +213,7 @@ export function SettingsScreen() {
                 );
               })}
             </View>
+            {store.companion === 'mure' && <Mure3D />}
             <Note>{libre ? 'Tu pourras changer une fois par jour.' : 'Tu as déjà changé aujourd’hui. Reviens demain !'}</Note>
             <Note>Ton compagnon est une IA, il peut se tromper.</Note>
           </Carte>

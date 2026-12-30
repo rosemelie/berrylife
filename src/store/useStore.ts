@@ -14,7 +14,7 @@ import { computeDailyBocal, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART }
 import { shouldAutoDeactivate } from '../data/accalmie';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
-export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
+export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive' | 'aline' | 'aki';
 
 export type AppLanguage = 'fr' | 'en' | 'es';
 
@@ -130,6 +130,9 @@ export interface BerryState {
   // accalmieOverride permet de le forcer depuis Réglages → Sujets sensibles indépendamment
   // du score du questionnaire.
   accalmieModeActive: boolean;
+  // Mode TCA, en version minimale : date d'activation ('' = éteint). Activé en silence par le
+  // questionnaire ; son nom n'est jamais affiché. Le renouvellement à 3 mois n'est pas codé.
+  tcaModeDepuis: string;
   moodFluctuationScore: number; // 0 (pas répondu) à 5 — seuil d'activation auto : ≥4
   accalmieOverride: 'auto' | 'on' | 'off';
   accalmieLastVariationDate: string; // 'YYYY-MM-DD' — dernière variation >40% détectée, base de la désactivation silencieuse à ~60 jours
@@ -230,6 +233,8 @@ export interface BerryState {
   setTextSize: (s: 'S' | 'M' | 'L' | 'XL') => void;
   toggle: (key: 'alertAt75' | 'hideIfLow' | 'morningQuiz' | 'notifMatin' | 'notifSoir' | 'letterSpacing' | 'reglesModeActive' | 'zeroEnergieMode' | 'reduceAnimations' | 'hapticFeedback' | 'tracksPeriods' | 'pageCycle' | 'pageGenre' | 'sickModeActive' | 'gardenEffectsEnabled' | 'separateGaugesEnabled' | 'defiModeActive' | 'jeuneModeActive' | 'isPremium') => void;
   setReglesDayNum: (n: number) => void;
+  activerModeTca: () => void;
+  desactiverModeTca: () => void;
   setMoodFluctuationScore: (score: number) => void;
   setAccalmieOverride: (v: 'auto' | 'on' | 'off') => void;
   recordAccalmieVariationDetected: () => void;
@@ -359,6 +364,7 @@ const INITIAL_STATE = {
   sickModeActive: false,
 
   accalmieModeActive: false,
+  tcaModeDepuis: '',
   moodFluctuationScore: 0,
   accalmieOverride: 'auto' as const,
   accalmieLastVariationDate: '',
@@ -477,6 +483,9 @@ export const useStore = create<BerryState>()(
           : s.moodFluctuationScore >= 4;
         return { accalmieOverride, accalmieModeActive };
       }),
+      // Étoiles à la place des bonbons, et pas de jeûne. Les repas ne sont jamais retirés.
+      activerModeTca: () => set((s) => ({ tcaModeDepuis: s.tcaModeDepuis || today(), bonbonVocabulary: 'etoiles', jeuneModeActive: false })),
+      desactiverModeTca: () => set({ tcaModeDepuis: '', bonbonVocabulary: 'bonbons' }),
       recordAccalmieVariationDetected: () => set({ accalmieLastVariationDate: today() }),
       setJeunePractice: (jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime) =>
         set({ jeuneModeActive: true, jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime }),

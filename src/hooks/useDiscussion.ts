@@ -67,7 +67,7 @@ export function useDiscussion() {
       const res = await fetch(`${API_BASE_URL}/api/chat`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ companion, isPremium, userName, messages: history.map(({ from, text }) => ({ from, text })) }),
+        body: JSON.stringify({ companion, isPremium, userName, sansNourriture: !!useStore.getState().tcaModeDepuis, messages: history.map(({ from, text }) => ({ from, text })) }),
         signal: abandon.signal,
       });
       // Le serveur de dev Metro (npm run web) n'exécute pas les fonctions serverless Vercel :
