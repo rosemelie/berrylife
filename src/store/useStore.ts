@@ -10,7 +10,7 @@ export interface JournalEntry {
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
-import { computeDailyBocal, SleepAnswer } from '../data/chips';
+import { computeDailyBocal, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
@@ -103,11 +103,14 @@ export interface BerryState {
   pageGenre: boolean;
   separateGaugesEnabled: boolean;
 
-  // Jauges séparées physique / douleur — check-in du jour, échelle 0-10.
+  // Jauges séparées physique (0 à 10) et douleur (0 à 4 pansements), calculées au point du matin
+  // puis réglables à la main. La douleur est une donnée de santé : elle reste sur l'appareil.
   // La jauge "mentale" n'est pas un état distinct : c'est la bonbonnière elle-même
   // (bonbonsCurrent/bonbonsMax), affichée sous une autre forme dans ce mode.
   energyPhysical: number;
   energyPain: number;
+  /** Le jour où les jauges ont été calculées ou réglées. */
+  energyGaugesDate: string;
 
   // Mode Règles
   reglesModeActive: boolean;
@@ -232,6 +235,8 @@ export interface BerryState {
   setJeuneTimes: (wakeTime: string, breakTime: string) => void;
   addQuestCompleted: (count?: number) => void;
   setEnergyGauge: (key: 'energyPhysical' | 'energyPain', value: number) => void;
+  /** Le point du matin remplace les deux jauges d'un coup. */
+  setJauges: (jauges: { corps: number; douleur: number }) => void;
   // Recharge les bonbons au début d'une nouvelle journée
   newDayRefill: () => void;
   addGrowthPoints: (amount: number) => void;
@@ -338,8 +343,9 @@ const INITIAL_STATE = {
   pageCycle: true,
   pageGenre: true,
   separateGaugesEnabled: false,
-  energyPhysical: 6,
-  energyPain: 0,
+  energyPhysical: JAUGES_DEPART.corps,
+  energyPain: JAUGES_DEPART.douleur,
+  energyGaugesDate: '',
 
   reglesModeActive: false,
   reglesDayNum: 1,
@@ -464,7 +470,13 @@ export const useStore = create<BerryState>()(
         set({ jeuneModeActive: true, jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime }),
       setJeuneDates: (jeuneStartDate, jeuneEndDate) => set({ jeuneStartDate, jeuneEndDate }),
       setJeuneTimes: (jeuneWakeTime, jeuneBreakTime) => set({ jeuneWakeTime, jeuneBreakTime }),
-      setEnergyGauge: (key, value) => set({ [key]: Math.max(0, Math.min(10, value)) }),
+      setEnergyGauge: (key, value) => set((s) => ({
+        [key]: Math.max(0, Math.min(key === 'energyPain' ? DOULEUR_MAX : CORPS_MAX, value)),
+        energyGaugesDate: effectiveDateStr(s.bonbonResetHour),
+      })),
+      setJauges: ({ corps, douleur }) => set((s) => ({
+        energyPhysical: corps, energyPain: douleur, energyGaugesDate: effectiveDateStr(s.bonbonResetHour),
+      })),
       addQuestCompleted: (count = 1) =>
         set((s) => ({ totalQuestsCompleted: s.totalQuestsCompleted + count })),
 
@@ -600,7 +612,9 @@ export const useStore = create<BerryState>()(
           accalmieModeActive = s.moodFluctuationScore >= 4
             && !(s.accalmieLastVariationDate && shouldAutoDeactivate(s.accalmieLastVariationDate));
         }
-        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive });
+        // Les jauges repartent aussi, sauf si le point du jour ou un réglage est déjà passé.
+        const jauges = s.energyGaugesDate === todayStr ? {} : { energyPhysical: JAUGES_DEPART.corps, energyPain: JAUGES_DEPART.douleur };
+        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
 
       applyDailyBocal: (effectsBocal, sleepMultiplier, override) => {

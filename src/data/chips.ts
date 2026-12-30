@@ -35,13 +35,13 @@ export const CATEGORY_LABEL: Record<ChipCategory, string> = {
 export const REGULAR_CHIPS: RegularChip[] = [
   // ── Corps (8) ──────────────────────────────────────────────────────────
   { id: 'fatiguee',        label: 'fatigué·e',        category: 'corps', effects: { bocal: -2, mental: -1, physique: -2 } },
-  { id: 'reposee',         label: 'reposé·e',         category: 'corps', effects: { bocal: 2,  mental: 2,  physique: 1 } },
-  { id: 'malade',          label: 'malade',           category: 'corps', effects: { bocal: -3, physique: -3, douleur: 2 } },
+  { id: 'reposee',         label: 'reposé·e',         category: 'corps', effects: { bocal: 2, mental: 2, physique: 2 } },
+  { id: 'malade',          label: 'malade',           category: 'corps', effects: { bocal: -3, physique: -3, douleur: 1 } },
   { id: 'active',          label: 'actif·ve',         category: 'corps', effects: { physique: 2 } },
-  { id: 'bloquee_au_lit',  label: 'bloqué·e au lit',  category: 'corps', effects: { bocal: -2, mental: -1, physique: -3, douleur: 1 } },
+  { id: 'bloquee_au_lit',  label: 'bloqué·e au lit',  category: 'corps', effects: { bocal: -2, mental: -1, physique: -3 } },
   { id: 'plein_denergie',  label: "plein·e d'énergie",category: 'corps', effects: { bocal: 2,  physique: 2 } },
-  { id: 'tendue',          label: 'tendu·e',          category: 'corps', effects: { bocal: -1, physique: -1 } },
-  { id: 'affamee',         label: 'affamé·e',         category: 'corps', effects: { bocal: -1, mental: -1 } },
+  { id: 'tendue',          label: 'tendu·e',          category: 'corps', effects: { bocal: -1, physique: -1, douleur: 1 } },
+  { id: 'affamee',         label: 'affamé·e',         category: 'corps', effects: { bocal: -1, mental: -1, physique: -1 } },
 
   // ── Mental / cognitif (8) ───────────────────────────────────────────────
   { id: 'brouillard_mentale', label: 'brouillard mentale', category: 'mental', effects: { bocal: -1, mental: -3 } },
@@ -54,12 +54,12 @@ export const REGULAR_CHIPS: RegularChip[] = [
   { id: 'indecise',           label: 'indécis·e',          category: 'mental', effects: { bocal: -1, mental: -2 } },
 
   // ── Émotionnel (8 — euphorique est devenu un chip spécial) ──
-  { id: 'en_colere',   label: 'en colère',    category: 'emotionnel', effects: { mental: -1, physique: 1 } },
+  { id: 'en_colere',   label: 'en colère',    category: 'emotionnel', effects: { mental: -1 } },
   { id: 'apaisee',     label: 'apaisé·e',     category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'triste',      label: 'triste',       category: 'emotionnel', effects: { bocal: -1, mental: -2 } },
   { id: 'meurtrie',    label: 'meurtri·e',    category: 'emotionnel', effects: { bocal: -2, mental: -2, physique: -1 } },
   { id: 'heureuse',    label: 'heureux·se',   category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
-  { id: 'anxieuse',    label: 'anxieux·se',   category: 'emotionnel', effects: { bocal: -1, mental: -2, physique: 1 } },
+  { id: 'anxieuse',    label: 'anxieux·se',   category: 'emotionnel', effects: { bocal: -1, mental: -2 } },
   { id: 'degoutee',    label: 'dégoûté·e',    category: 'emotionnel', effects: { bocal: -1, mental: -1 } },
   { id: 'sous_le_choc',label: 'sous le choc', category: 'emotionnel', effects: { bocal: -2, mental: -3, physique: -1 } },
 
@@ -67,7 +67,7 @@ export const REGULAR_CHIPS: RegularChip[] = [
   { id: 'examen_deadline',       label: 'examen / deadline',      category: 'contexte', effects: { bocal: -1, mental: -2 } },
   { id: 'conflit_relationnel',   label: 'conflit relationnel',    category: 'contexte', effects: { bocal: -1, mental: -2 } },
   { id: 'deuil_recent',          label: 'deuil récent',           category: 'contexte', effects: { bocal: -2, mental: -2, physique: -1 } },
-  { id: 'surcharge_sensorielle', label: 'surcharge sensorielle',  category: 'contexte', effects: { bocal: -2, mental: -2, douleur: 1 } },
+  { id: 'surcharge_sensorielle', label: 'surcharge sensorielle',  category: 'contexte', effects: { bocal: -2, mental: -2, physique: -1, douleur: 1 } },
   { id: 'stress_financier',      label: 'stress financier',       category: 'contexte', effects: { bocal: -1, mental: -2 } },
   { id: 'proche_affecte',        label: 'proche affecté',         category: 'contexte', effects: { bocal: -1, mental: -2 } },
   { id: 'reussite',              label: 'réussite',                category: 'contexte', effects: { bocal: 2,  mental: 2 } },
@@ -118,13 +118,13 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
   {
     id: 'crise_panique',
     label: 'crise de panique',
-    effects: { bocal: -2, mental: -3 },
+    effects: { bocal: -2, mental: -3, physique: -1 },
     actions: [{ type: 'suggestion_avant_panier', text: 'Respiration en priorité haute, avant le panier' }],
   },
   {
     id: 'extenuee',
     label: 'exténué·e',
-    effects: {}, // aucun effet chiffré propre — écrase les autres chips sur l'axe bocal
+    effects: { physique: -3 }, // un effet sur le corps, toujours aucun sur le bocal : force_minimum y écrase les autres chips
     actions: [{ type: 'force_minimum' }],
   },
   {
@@ -142,7 +142,7 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
   {
     id: 'shutdown',
     label: 'shutdown',
-    effects: { bocal: -3, mental: -3 },
+    effects: { bocal: -3, mental: -3, physique: -2 },
     actions: [{ type: 'suggestion_avant_panier', text: 'Safe Place / un environnement calme avant de générer le panier' }],
   },
   {
@@ -164,7 +164,7 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
   {
     id: 'vide',
     label: 'vide',
-    effects: { bocal: -2, mental: -2 },
+    effects: { bocal: -2, mental: -2, physique: -1 },
     actions: [{ type: 'suggestion_avant_panier', text: 'Safe Place / un environnement calme avant de générer le panier' }],
   },
 ];
@@ -256,4 +256,21 @@ export function computeDailyBocal(
     bonbonsDebut = Math.max(bonbonsDebut, Math.round(tailleBocal * RECOVERY_FLOOR_RATIO));
   }
   return { tailleBocal, bonbonsDebut };
+}
+
+// Jauges séparées — le corps et la douleur au point du matin. Le bocal n'y entre pas.
+// Chips normaux et spéciaux comptent. Le corps ne descend pas sous 1 ici (à la main, il va jusqu'à 0).
+export const CORPS_MAX = 10;
+export const DOULEUR_MAX = 4;
+/** Un jour sans rien de particulier. */
+export const JAUGES_DEPART = { corps: 6, douleur: 0 };
+
+export function computeJauges(selectedIds: string[]): { corps: number; douleur: number } {
+  let { corps, douleur } = JAUGES_DEPART;
+  for (const id of selectedIds) {
+    const effects = (findRegularChip(id) ?? findSpecialChip(id))?.effects;
+    corps += effects?.physique ?? 0;
+    douleur += effects?.douleur ?? 0;
+  }
+  return { corps: Math.max(1, Math.min(CORPS_MAX, corps)), douleur: Math.max(0, Math.min(DOULEUR_MAX, douleur)) };
 }

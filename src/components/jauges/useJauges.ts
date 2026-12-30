@@ -1,5 +1,6 @@
 import { useStore } from '../../store/useStore';
-import { CORPS_EXEMPLE, CORPS_MAX, DOULEUR_EXEMPLE, DOULEURS } from './exemples';
+import { CORPS_MAX, DOULEUR_MAX } from '../../data/chips';
+import { DOULEURS } from './textes';
 
 export type NomJauge = 'tete' | 'corps' | 'douleur';
 export const NOMS: Record<NomJauge, string> = { tete: 'Ma tête', corps: 'Mon corps', douleur: 'Ma douleur' };
@@ -25,13 +26,16 @@ function jaugeTete(reste: number, max: number, masquer: boolean): EtatJauge {
   return { nom: 'tete', valeur: cache ? 'doucement' : sur(reste, max), pleines, total, cache };
 }
 
-export function useJauges(corps = CORPS_EXEMPLE, douleur = DOULEUR_EXEMPLE): Record<NomJauge, EtatJauge> {
+/** Les trois jauges du store. `corps` : la valeur montrée pendant qu'on glisse le curseur. */
+export function useJauges(corps: number): Record<NomJauge, EtatJauge> {
   const reste = useStore(s => s.bonbonsCurrent);
   const max = useStore(s => s.bonbonsMax);
   const masquer = useStore(s => s.hideIfLow);
+  // Les anciennes valeurs allaient jusqu'à 10.
+  const douleur = useStore(s => Math.max(0, Math.min(DOULEUR_MAX, Math.round(s.energyPain))));
   return {
     tete: jaugeTete(reste, max, masquer),
     corps: { nom: 'corps', valeur: sur(corps, CORPS_MAX), pleines: corps, total: CORPS_MAX },
-    douleur: { nom: 'douleur', valeur: DOULEURS[douleur], pleines: douleur, total: DOULEURS.length - 1 },
+    douleur: { nom: 'douleur', valeur: DOULEURS[douleur], pleines: douleur, total: DOULEUR_MAX },
   };
 }

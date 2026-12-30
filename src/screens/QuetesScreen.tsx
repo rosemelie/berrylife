@@ -9,7 +9,7 @@ import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
 import { Quete, SaisieQuete } from '../components/quetes/types';
 import {
-  sumRegularEffects, computeDailyBocal, findRegularChip, findSpecialChip, basculerChip,
+  sumRegularEffects, computeDailyBocal, computeJauges, findRegularChip, findSpecialChip, basculerChip,
   SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
 } from '../data/chips';
 import {
@@ -121,7 +121,7 @@ type Phase = 'sleep' | 'bocal' | 'basket';
 export function QuetesScreen() {
   const nav = useNavigation() as any;
   const {
-    bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons,
+    bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons, setJauges,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
@@ -303,6 +303,8 @@ export function QuetesScreen() {
 
     const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
     setBonbons(bonbonsDebut, tailleBocal);
+    // Même si les jauges sont éteintes : elles seront justes si on les allume en cours de journée.
+    setJauges(computeJauges(choisis));
     setDerniereNuit(sleepAnswer ? sleepMultiplier : null);
     setMatin({
       effets: choisis.map(id => ({ id, effet: (findRegularChip(id) ?? findSpecialChip(id))?.effects.bocal ?? 0 })),

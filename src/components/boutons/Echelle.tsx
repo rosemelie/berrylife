@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, ImageSourcePropType, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import React, { useState } from 'react';
+import { Image, ImageSourcePropType, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
-import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { COULEUR_NOMBRE, DESSINS_ECHELLE } from './dessinsEchelle';
 import { imageNette } from './imageNette';
+import { useCurseur } from './useCurseur';
 
 const MAX = 10;
 const LARGEUR = 345;
@@ -13,8 +12,6 @@ const DEBUT = 17;
 const PAS = 25.7;
 /** Place laissée au curseur entre deux barres. */
 const PLACE = 54;
-
-const borner = (v: number, min: number) => Math.max(min, Math.min(MAX, v));
 
 interface Props {
   /** Jusqu'à 10. */
@@ -45,86 +42,13 @@ function Dessin({ source, x, y, l, h, visible = true }: { source: ImageSourcePro
 /** L'échelle jusqu'à 10 : on glisse le curseur, ou on touche un endroit de la ligne. */
 export function Echelle({ valeur, min = 0, onChange, question, gauche, droite, couleurNombre, couleurMots }: Props) {
   const { calm, text } = useBerryStyle();
-  const vibre = useStore(s => s.hapticFeedback) && !calm && Platform.OS !== 'web';
   const mode = calm ? 'overstimulated' : 'normal';
   const dessins = DESSINS_ECHELLE[mode];
   const [large, setLarge] = useState(0);
-  // Pendant le geste, on montre la valeur visée. Elle n'est enregistrée qu'à la fin.
-  const [visee, setVisee] = useState<number | null>(null);
-  const v = borner(Math.round(visee ?? valeur), min);
   const k = Math.min(1, large / LARGEUR);
-
-  const ligne = useRef<View>(null);
-  const actuel = useRef({ valeur: v, min, k, vibre, onChange });
-  actuel.current = { ...actuel.current, min, k, vibre, onChange };
-  if (visee === null) actuel.current.valeur = v;
-
-  const { geste, toucher, regler } = useMemo(() => {
-    // `bord` : le bord gauche de la ligne dans la fenêtre, mesuré au début de chaque geste.
-    let bord: number | null = null;
-    let doigt = 0;
-    let glisse = false;
-    let finGlisse = 0;
-
-    const viser = (n: number) => {
-      if (n === actuel.current.valeur) return;
-      actuel.current.valeur = n;
-      setVisee(n);
-      if (actuel.current.vibre) Haptics.selectionAsync();
-    };
-    const suivre = () => {
-      if (bord !== null) viser(borner(Math.round(((doigt - bord) / (actuel.current.k || 1) - DEBUT - PLACE / 2) / PAS), actuel.current.min));
-    };
-    const enregistrer = () => {
-      actuel.current.onChange(actuel.current.valeur);
-      setVisee(null);
-    };
-    const mesurer = (ensuite: () => void) => {
-      bord = null;
-      ligne.current?.measureInWindow(x => { bord = x; suivre(); ensuite(); });
-    };
-    const finir = () => {
-      glisse = false;
-      finGlisse = Date.now();
-      // Geste si rapide que la mesure n'est pas encore revenue : elle enregistrera elle-même.
-      if (bord !== null) enregistrer();
-    };
-
-    const horizontal = (dx: number, dy: number) => Math.abs(dx) > 4 && Math.abs(dx) > Math.abs(dy);
-    return {
-      geste: PanResponder.create({
-        // Un geste vertical reste à la page, qui défile. Un geste horizontal est pour le curseur.
-        onMoveShouldSetPanResponder: (_, g) => horizontal(g.dx, g.dy),
-        onMoveShouldSetPanResponderCapture: (_, g) => horizontal(g.dx, g.dy),
-        onPanResponderGrant: (_, g) => {
-          glisse = true;
-          doigt = g.moveX || g.x0;
-          mesurer(() => { if (!glisse) enregistrer(); });
-        },
-        onPanResponderMove: (_, g) => { doigt = g.moveX; suivre(); },
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderRelease: finir,
-        onPanResponderTerminate: finir,
-      }).panHandlers,
-      toucher: (x: number | undefined) => {
-        // Le clavier et les lecteurs d'écran « touchent » sans position : ils ont leurs propres gestes.
-        // Le navigateur envoie aussi un clic à la fin d'un glissement à la souris.
-        if (!x || Date.now() - finGlisse < 300) return;
-        doigt = x;
-        mesurer(enregistrer);
-      },
-      regler: (n: number) => { viser(borner(n, actuel.current.min)); enregistrer(); },
-    };
-  }, []);
-
-  // Sur le web, la page ne doit pas défiler non plus si le doigt descend en cours de route.
-  const enGeste = visee !== null;
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !enGeste) return;
-    const bloquer = (e: Event) => { if (e.cancelable) e.preventDefault(); };
-    document.addEventListener('touchmove', bloquer, { passive: false });
-    return () => document.removeEventListener('touchmove', bloquer);
-  }, [enGeste]);
+  const { v, ligne, geste, toucher, regler } = useCurseur({
+    valeur, min, max: MAX, onChange, enValeur: x => (x / (k || 1) - DEBUT - PLACE / 2) / PAS,
+  });
 
   const x = DEBUT + PAS * v + PLACE / 2;
   const curseur = { x: (x - 24) * k, y: 8 * k, l: 48 * k, h: 70 * k };

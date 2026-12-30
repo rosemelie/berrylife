@@ -9,7 +9,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useStore } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing } from '../theme';
-import { EnergyGauges } from '../components';
 import { GardenGreenhouse } from '../components/Garden';
 import { isJeuneDay, isWithinFastingHours } from '../data/jeune';
 
@@ -62,7 +61,6 @@ export function JardinScreen() {
     bonbonsCurrent, bonbonsMax, userName, totalQuestsCompleted,
     overstimulatedMode,
     todayBasket, todayDoneIds, todaySkippedIds, hideIfLow,
-    separateGaugesEnabled,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
   } = useStore();
   const th = useTheme();
@@ -109,10 +107,7 @@ export function JardinScreen() {
             superposent naturellement ici puisque le Jardin est désormais le tout premier bloc. */}
         <GardenGreenhouse />
 
-        {/* 2. Jauges séparées mental / physique / douleur — masquées si l'option est désactivée */}
-        {separateGaugesEnabled && <EnergyGauges />}
-
-        {/* 3. Bloc statut — titre + résumé du jour */}
+        {/* 2. Bloc statut — titre + résumé du jour */}
         <View style={[s.statusBlock, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
           <Text style={[s.statusTitle, { color: th.textMain, fontFamily: th.heading, fontSize: th.fs(22) }]}>Bonjour {userName || 'toi'} !</Text>
           <Text style={[s.statusLine, { color: th.textSub, fontFamily: th.body }]}>{questSummary}</Text>
@@ -121,7 +116,7 @@ export function JardinScreen() {
           )}
         </View>
 
-        {/* 4. Bannière Crise — raccourci vers l'onglet Crise de la Safe Place */}
+        {/* 3. Bannière Crise — raccourci vers l'onglet Crise de la Safe Place */}
         {!th.dark ? (
           <LinearGradient colors={['#DE7CCB', '#A72A8E']} style={s.crisisBanner}>
             <View style={s.crisisTextWrap}>
