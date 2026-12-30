@@ -14,7 +14,7 @@ const ONGLETS = [
   { route: 'Safe Place', nom: 'Safe Place', image: require('../../../assets/menu/safe-place.webp') },
   { route: 'Quête', nom: 'Quêtes', image: require('../../../assets/menu/quetes.webp') },
   { route: 'Accueil', nom: 'Accueil', image: require('../../../assets/menu/accueil.webp') },
-  { route: 'Jardin', nom: 'Jardin', image: require('../../../assets/menu/jardin.webp') },
+  { route: 'Jardin', nom: 'Terrarium', image: require('../../../assets/menu/terrarium.webp') },
   { route: 'Journal', nom: 'Journal', image: require('../../../assets/menu/journal.webp') },
 ];
 
@@ -35,7 +35,7 @@ export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
   const fontSize = Math.min(police.fontSize ?? 13, (Math.min(width, 620) / 5 - 4) / (police.fontFamily === berryFonts.dyslexia ? 6 : 4.4));
   // Le bord arrondi de la nappe passe par-dessus la page.
   const bord = sombre || calm ? 0 : 16 * k;
-  const ici = active.name === 'Parcours' ? 'Journal' : ['Mondes', 'Monde', 'Collection'].includes(active.name) ? 'Jardin' : active.name;
+  const ici = active.name === 'Parcours' ? 'Journal' : ['Mondes', 'Monde', 'Collection', 'AncienJardin'].includes(active.name) ? 'Jardin' : active.name;
 
   return (
     <View onLayout={({ nativeEvent: { layout } }) => setMesure(layout.width)} style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>

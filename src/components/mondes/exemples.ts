@@ -32,6 +32,27 @@ export const trouverMonde = (id?: string) => MONDES.find(m => m.id === id) ?? MO
 /** « 2 leçons finies sur 5 » */
 export const avancee = ({ finies, total }: Monde) => `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}`;
 
+export type IdPartie = 'sol' | 'plante' | 'moi' | 'coccinelle' | 'herbe' | 'couvercle';
+interface Explication { bulle: string; titre: string; phrase: string }
+export interface Partie extends Explication {
+  id: IdPartie; nom: string;
+  /** Dans le cadre du bocal, 270 x 302. */
+  zone: { x: number; y: number; l: number; h: number };
+}
+/** Ce que dit le terrarium avant qu'on touche une partie. */
+export const ACCUEIL_TERRARIUM: Explication = {
+  bulle: 'Coucou\u00A0! Tout ce qui pousse ici, c’est grâce à toi. Touche pour découvrir.', titre: MONDES[0].nom, phrase: avancee(MONDES[0]),
+};
+/** Dans l'ordre de « Explique-moi ». */
+export const PARTIES: Partie[] = [
+  { id: 'sol', nom: 'Le sol', zone: { x: 26, y: 226, l: 218, h: 54 }, bulle: 'Le sol, c’est ton repos. Tu as pris 3\u00A0pauses cette semaine\u00A0: il a épaissi\u00A0!', titre: 'Le sol, c’est ton repos', phrase: '3 pauses cette semaine' },
+  { id: 'plante', nom: 'La plante', zone: { x: 100, y: 112, l: 112, h: 112 }, bulle: 'La plante, c’est ton parcours. Elle pousse quand tu finis une leçon.', titre: 'La plante, c’est ton parcours', phrase: 'Elle pousse avec tes leçons' },
+  { id: 'moi', nom: 'Moi', zone: { x: 38, y: 134, l: 60, h: 92 }, bulle: 'Là, c’est toi\u00A0! Tu grandis à ton rythme.', titre: 'Là, c’est toi', phrase: 'Tu grandis à ton rythme' },
+  { id: 'coccinelle', nom: 'La coccinelle', zone: { x: 156, y: 111, l: 44, h: 44 }, bulle: 'Une coccinelle est venue te voir. Elle passe quand elle veut.', titre: 'Une coccinelle', phrase: 'Elle est venue te voir' },
+  { id: 'herbe', nom: 'La petite herbe', zone: { x: 202, y: 184, l: 44, h: 44 }, bulle: 'Une petite herbe a poussé pendant ton absence. Tu n’as rien perdu.', titre: 'Une petite herbe', phrase: 'Tu n’as rien perdu' },
+  { id: 'couvercle', nom: 'Le couvercle', zone: { x: 14, y: 10, l: 242, h: 66 }, bulle: 'Le couvercle, c’est juste pour faire joli.', titre: 'Le couvercle', phrase: 'Juste pour faire joli' },
+];
+
 export interface Lecon { id: keyof typeof CARTES_LECONS; nom: string }
 /** Seul « Mon énergie » a déjà ses leçons. */
 export const LECONS: Partial<Record<IdMonde, Lecon[]>> = {

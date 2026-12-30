@@ -54,3 +54,25 @@ export const DECOR = {
   cherie: require('../../../assets/entree/cherie-normal.webp'),
   cherieContente: require('../../../assets/entree/cherie-saut-3.webp'),
 };
+
+export const TERRARIUM = {
+  fond: require('../../../assets/mondes/terrarium-fond.webp'),
+  sol: require('../../../assets/mondes/terrarium-sol.webp'),
+  plante: require('../../../assets/mondes/terrarium-plante.webp'),
+  moi: require('../../../assets/mondes/terrarium-moi.webp'),
+  herbe: require('../../../assets/mondes/terrarium-herbe.webp'),
+  coccinelle: require('../../../assets/mondes/terrarium-coccinelle.webp'),
+  devant: require('../../../assets/mondes/terrarium-devant.webp'),
+  mains: require('../../../assets/mondes/terrarium-mains.webp'),
+  choisi: {
+    sol: require('../../../assets/mondes/terrarium-choisi-sol.webp'),
+    plante: require('../../../assets/mondes/terrarium-choisi-plante.webp'),
+    moi: require('../../../assets/mondes/terrarium-choisi-moi.webp'),
+    coccinelle: require('../../../assets/mondes/terrarium-choisi-coccinelle.webp'),
+    herbe: require('../../../assets/mondes/terrarium-choisi-herbe.webp'),
+    couvercle: require('../../../assets/mondes/terrarium-choisi-couvercle.webp'),
+  },
+  decor: require('../../../assets/entree/fond-jour.webp'),
+  cherie: require('../../../assets/entree/cherie-pat.webp'),
+  vichy: require('../../../assets/couture/nappe.webp'),
+};

@@ -10,8 +10,14 @@ import { FenetreReglages } from '../entree/FenetreReglages';
 const Page = createContext({ ouvrirReglages: () => {}, bientot: () => {} });
 export const usePage = () => useContext(Page);
 
+interface Props {
+  children: React.ReactNode;
+  /** Les réglages propres à une page. `fermer` ferme la fenêtre. */
+  options?: (fermer: () => void) => React.ReactNode;
+}
+
 /** Autour de chaque écran : les réglages et le message « Bientôt » restent quand on change de mode. */
-export function Cadre({ children }: { children: React.ReactNode }) {
+export function Cadre({ children, options }: Props) {
   const [reglages, setReglages] = useState(false);
   const [message, setMessage] = useState(false);
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -25,12 +31,13 @@ export function Cadre({ children }: { children: React.ReactNode }) {
       minuteur.current = setTimeout(() => setMessage(false), 2500);
     },
   }), []);
+  const fermer = () => setReglages(false);
   return (
     <Page.Provider value={page}>
       <View style={styles.page}>
         {children}
         {message && <View style={[styles.message, { bottom: bottom + 24 }]}><PetitMessage type="info">Bientôt</PetitMessage></View>}
-        <FenetreReglages visible={reglages} onFermer={() => setReglages(false)} />
+        <FenetreReglages visible={reglages} onFermer={fermer}>{options?.(fermer)}</FenetreReglages>
       </View>
     </Page.Provider>
   );
