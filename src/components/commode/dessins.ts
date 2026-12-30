@@ -4,7 +4,6 @@ import { Visuel } from '../boutons/visuels';
 
 export const BOCAL = require('../../../assets/commode/bocal.webp');
 export const NAPPE = require('../../../assets/commode/fond_nappe.webp');
-export const TIROIR_OUVERT = require('../../../assets/commode/fond_tiroir.webp');
 export const PILES = require('../../../assets/pages/ic-piles.webp');
 /** Les couleurs se suivent d'une cuillère à l'autre. */
 export const COULEURS = [BONBONS.bleu, BONBONS.rose, BONBONS.jaune, BONBONS.lilas, BONBONS.vert, BONBONS.peche];

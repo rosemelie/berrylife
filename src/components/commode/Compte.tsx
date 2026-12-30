@@ -1,21 +1,18 @@
 import React, { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BoutonPrincipal, Fleche, LienDiscret } from '../components/boutons';
-import { FondImage, Taille } from '../components/boutons/FondImage';
-import { imageNette } from '../components/boutons/imageNette';
-import { CALME, COULEURS, NORMAL, TIROIR_OUVERT } from '../components/commode/dessins';
-import { ReglagesPage } from '../components/entree';
-import { NUITS, QUESTIONS } from '../components/matin/ressentis';
-import { lavande } from '../components/quetes/bonbons';
-import { BoutonLavande } from '../components/quetes/BoutonsLavande';
-import { CALME as LAVANDE } from '../components/quetes/dessins';
-import { findSpecialChip } from '../data/chips';
-import { useBerryStyle } from '../hooks/useBerryStyle';
-import { useTexteCommode } from '../i18n/commode';
-import { effectiveDateStr, Matin, useStore } from '../store/useStore';
-import { berryFonts, couleursBoutons as c } from '../theme/berry';
+import { Image, StyleSheet, Text, View } from 'react-native';
+import { BoutonPrincipal, LienDiscret } from '../boutons';
+import { FondImage, Taille } from '../boutons/FondImage';
+import { imageNette } from '../boutons/imageNette';
+import { CALME, COULEURS, NORMAL } from './dessins';
+import { NUITS, QUESTIONS } from '../matin/ressentis';
+import { lavande } from '../quetes/bonbons';
+import { BoutonLavande } from '../quetes/BoutonsLavande';
+import { CALME as LAVANDE } from '../quetes/dessins';
+import { findSpecialChip } from '../../data/chips';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useTexteCommode } from '../../i18n/commode';
+import { effectiveDateStr, Matin, useStore } from '../../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
 const MAX = 4;
 const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
@@ -26,40 +23,20 @@ const motDe = (id: string) => {
 /** Idées noires, crise de panique, shutdown… : jamais montrés ici. */
 const sensible = (id: string) => !!findSpecialChip(id)?.actions.some(a => a.type === 'suggestion_avant_panier' || a.type === 'redirect_crise');
 
-/** Le tiroir « Ce qui a compté » : ce qui a changé le bocal ce matin. Aucun conseil, aucun commentaire. */
-export function CompteScreen() {
-  const nav = useNavigation() as any;
+/** Dans le tiroir « Ce qui a compté » : ce qui a changé le bocal ce matin. Aucun conseil, aucun commentaire. */
+export function Compte({ faireLePoint }: { faireLePoint: () => void }) {
   const { text, calm } = useBerryStyle();
   const { t } = useTexteCommode();
-  const { top, bottom } = useSafeAreaInsets();
   const { matin, bonbonResetHour } = useStore();
-  const [page, setPage] = useState({ l: 0, h: 0 });
-  const [titre, setTitre] = useState(46);
   const duJour = matin?.date === effectiveDateStr(bonbonResetHour) ? matin : null;
-  const k = Math.min(page.l / 393, 1.3);
-  const faireLePoint = () => nav.navigate('Main', { screen: 'Quête', params: { refaire: true } });
-
   return (
-    <View style={[styles.page, { backgroundColor: calm ? lavande.fond : '#F9CFE0' }]} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
-      {page.l > 0 && !calm && <Tiroir {...page} k={k} />}
-      {page.l > 0 && (
-        <ScrollView
-          style={{ marginTop: top + 9 + titre, marginBottom: calm ? 0 : 96 * k }}
-          contentContainerStyle={[styles.contenu, { width: 393 * k, paddingTop: Math.max(12, 120 * k - top - 9 - titre), paddingHorizontal: 32 * k, paddingBottom: bottom + 24 }]}
-        >
-          {duJour ? <Calcul matin={duJour} /> : (
-            <>
-              <Carte><Text style={[text(19, berryFonts.bouton), styles.centre, { color: c.texte }]}>{t.pasEncore}</Text></Carte>
-              {calm ? <BoutonLavande label={t.faireLePoint} onPress={faireLePoint} style={styles.bouton} /> : <BoutonPrincipal label={t.faireLePoint} onPress={faireLePoint} style={styles.bouton} />}
-            </>
-          )}
-        </ScrollView>
+    <View style={styles.contenu}>
+      {duJour ? <Calcul matin={duJour} /> : (
+        <>
+          <Carte><Text style={[text(19, berryFonts.bouton), styles.centre, { color: c.texte }]}>{t.pasEncore}</Text></Carte>
+          {calm ? <BoutonLavande label={t.faireLePoint} onPress={faireLePoint} style={styles.bouton} /> : <BoutonPrincipal label={t.faireLePoint} onPress={faireLePoint} style={styles.bouton} />}
+        </>
       )}
-      <View onLayout={e => setTitre(e.nativeEvent.layout.height)} style={[styles.haut, { top: top + 9 }]}>
-        <Fleche sens="gauche" forme="trait" label={t.retour} onPress={() => nav.goBack()} style={styles.fleche} />
-        <Text accessibilityRole="header" style={[text(23, berryFonts.titre), styles.titre]}>{t.compte[0]}</Text>
-      </View>
-      <ReglagesPage />
     </View>
   );
 }
@@ -135,24 +112,8 @@ function Carte({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** Le tiroir ouvert, sans l'étirer : le fond part du haut, la façade reste en bas. */
-function Tiroir({ l, h, k }: { l: number; h: number; k: number }) {
-  const image = { position: 'absolute', width: 393 * k, height: 760 * k, left: (l - 393 * k) / 2 } as const;
-  return (
-    <View aria-hidden style={[StyleSheet.absoluteFill, styles.tiroir]}>
-      <Image source={imageNette(TIROIR_OUVERT)} accessible={false} style={[image, { bottom: 0 }]} />
-      <View style={[styles.coupe, { height: Math.min(h - 100 * k, 640 * k) }]}>
-        <Image source={imageNette(TIROIR_OUVERT)} accessible={false} style={[image, { top: 0 }]} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  tiroir: { overflow: 'hidden', pointerEvents: 'none' },
-  coupe: { position: 'absolute', left: 0, right: 0, top: 0, overflow: 'hidden' },
-  contenu: { alignSelf: 'center', alignItems: 'center', gap: 20 },
+  contenu: { alignItems: 'center', gap: 16, paddingTop: 10, paddingBottom: 8 },
   carte: { alignSelf: 'stretch', paddingHorizontal: 20, paddingTop: 18, paddingBottom: 26, gap: 14 },
   rang: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   nom: { flexShrink: 1, color: c.texte },
@@ -163,7 +124,4 @@ const styles = StyleSheet.create({
   etoile: { width: 40, height: 40 },
   pilule: { borderRadius: 24, paddingHorizontal: 16, backgroundColor: c.papier },
   bouton: { alignSelf: 'stretch' },
-  haut: { position: 'absolute', left: 8, right: 66, flexDirection: 'row', alignItems: 'center', gap: 8, zIndex: 7 },
-  fleche: { width: 46, height: 46 },
-  titre: { flex: 1, textAlign: 'center', color: c.titre },
 });

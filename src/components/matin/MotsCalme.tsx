@@ -3,6 +3,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonsPage, Etiquette } from '../boutons';
+import { Avis } from './Avis';
 import { Question } from './ressentis';
 
 interface Props {
@@ -32,7 +33,7 @@ export function MotsCalme({ haut, questions, choisis, avis, toucher, finir, pass
           </View>
         ))}
       </ScrollView>
-      {avis && <Text accessibilityLiveRegion="polite" style={[text(16, berryFonts.bouton), styles.avis]}>{avis}</Text>}
+      {avis && <Avis>{avis}</Avis>}
       <BoutonsPage gauche={{ label: 'Retour', onPress: retour }} droite={choisis.length ? { label: 'C’est prêt', onPress: finir } : { label: 'Je passe', onPress: passer }} />
     </View>
   );
@@ -41,7 +42,6 @@ export function MotsCalme({ haut, questions, choisis, avis, toucher, finir, pass
 const styles = StyleSheet.create({
   page: { flex: 1 },
   colonne: { width: '100%', maxWidth: 560, alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 18, gap: 14 },
-  avis: { marginHorizontal: 14, marginTop: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 18, textAlign: 'center', color: c.texte, backgroundColor: c.papier, borderWidth: 2, borderColor: '#DDD2EA' },
   groupe: { gap: 8 },
   mots: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
 });

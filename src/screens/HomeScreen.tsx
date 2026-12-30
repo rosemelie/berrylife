@@ -16,6 +16,8 @@ export function HomeScreen() {
   const insets = useSafeAreaInsets();
   const sansAnimation = useSansAnimation();
   const defile = useRef<ScrollView>(null);
+  const vue = useRef<View>(null);
+  const position = useRef(0);
   const [page, setPage] = useState({ l: 0, h: 0 });
 
   // Recharge les bonbons si c'est un nouveau jour
@@ -29,12 +31,17 @@ export function HomeScreen() {
   // Le compagnon et sa bulle tiennent toujours sous les boutons du haut.
   const k = Math.min(page.l / 390, (page.h - insets.top) / 540, 1.6);
 
+  /** Amène la façade d'un tiroir juste sous le bouton des réglages. */
+  const montrer = (tiroir: View) => vue.current?.measureInWindow((_, haut) => tiroir.measureInWindow((_x, y) => {
+    defile.current?.scrollTo({ y: Math.max(0, position.current + y - haut - insets.top - 66), animated: !sansAnimation });
+  }));
+
   return (
-    <View style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
+    <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
-        <ScrollView ref={defile} showsVerticalScrollIndicator={false}>
+        <ScrollView ref={defile} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
           <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} />
-          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} ouvrirCompte={() => nav.navigate('Compte')} ouvrirDemain={() => nav.navigate('Demain')} />
+          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} montrer={montrer} />
         </ScrollView>
       )}
       <ReglagesPage />

@@ -67,7 +67,7 @@ export function PointDuMatin(p: Props) {
   const toucher = (id: string) => {
     if (id === MOT_AIDE) return p.aider();
     const retires = choisis.includes(id) ? [] : choisis.filter(x => sOpposent(x, id));
-    setAvis(retires.length ? `« ${nomDe(id)} » remplace ${retires.map(x => `« ${nomDe(x)} »`).join(' et ')} : ce sont des contraires, je compte le dernier choisi.` : null);
+    setAvis(retires.length > 1 ? 'J’ai enlevé les mots contraires.' : retires.length ? `« ${nomDe(retires[0])} » enlevé : c’est le contraire.` : null);
     p.basculer(id);
   };
   // Qui a choisi « étoiles » ne veut pas voir de nourriture : les mots sont alors de simples étiquettes.

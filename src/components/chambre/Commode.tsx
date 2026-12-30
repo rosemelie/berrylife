@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
@@ -6,7 +6,10 @@ import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
 import { imageNette } from '../boutons/imageNette';
+import { Compte } from '../commode/Compte';
+import { Demain } from '../commode/Demain';
 import { CALME, NORMAL, PILES } from '../commode/dessins';
+import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
 import { useMotBonbon } from '../quetes/bonbons';
 import { BONBONS } from '../quetes/dessins';
@@ -24,7 +27,7 @@ const PLACES = [[20, 140], [50, 143], [80, 140], [104, 143], [34, 114], [64, 117
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
 /** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
-export function Commode({ k, largeur, haut, bas, refaire, ouvrirCompte, ouvrirDemain }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; ouvrirCompte: () => void; ouvrirDemain: () => void }) {
+export function Commode({ k, largeur, haut, bas, refaire, montrer }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t } = useTexteCommode();
@@ -78,32 +81,43 @@ export function Commode({ k, largeur, haut, bas, refaire, ouvrirCompte, ouvrirDe
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: 11 * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
-          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} onPress={ouvrirCompte} />
-          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} onPress={ouvrirDemain} />
+          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={PILES} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
+          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} montrer={montrer}>
+            {fermer => <View style={{ marginHorizontal: (calm ? -9 : -20) * k }}><Demain large={380 * k} fermer={fermer} /></View>}
+          </Tiroir>
         </View>
       </View>
     </View>
   );
 }
 
-/** Tout le tiroir se touche, pas seulement la poignée. */
-function Tiroir({ k, titre, phrase, dessin, lignes = [], onPress }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; lignes?: string[]; onPress: () => void }) {
+/** Tout le tiroir se touche, pas seulement la poignée. Son contenu se déplie dessous, sans changer de page. */
+function Tiroir({ k, titre, phrase, dessin, lignes = [], montrer, children }: { k: number; titre: string; phrase: string; dessin: ImageSourcePropType; lignes?: string[]; montrer: (tiroir: View) => void; children: (fermer: () => void) => React.ReactNode }) {
   const { text, calm } = useBerryStyle();
   // La poignée est dessinée dans le bas du fond, qui s'étire avec le texte : le texte s'arrête au-dessus.
   const [mots, setMots] = useState(0);
+  const { t } = useTexteCommode();
+  const facade = useRef<View>(null);
+  const [ouvert, setOuvert] = useState(false);
+  const defiler = () => { if (facade.current) montrer(facade.current); };
+  const basculer = () => { if (ouvert) defiler(); setOuvert(!ouvert); };
   return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel={[titre, phrase, ...lignes].join('. ')} onPress={onPress}
-      style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: Math.max(36 * k, (mots + 10) * 0.42) }, pressed && styles.appui]}
-    >
-      {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
-      <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 62 * k }} />
-      <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
-        <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
-        <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{phrase}</Text>
-        {lignes.map(l => <Text key={l} numberOfLines={2} style={[text(15, berryFonts.bouton), { color: c.texte }]}>{l}</Text>)}
-      </View>
-    </Pressable>
+    <View>
+      <Pressable
+        ref={facade} accessibilityState={{ expanded: ouvert }} aria-expanded={ouvert}
+        accessibilityRole="button" accessibilityLabel={[titre, phrase, ...lignes].join('. ')} onPress={basculer}
+        style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k }, calm ? styles.tiroirCalme : { paddingBottom: Math.max(36 * k, (mots + 10) * 0.42) }, pressed && styles.appui]}
+      >
+        {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
+        <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: 58 * k, height: 62 * k }} />
+        <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
+          <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
+          <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{ouvert ? t.fermer : phrase}</Text>
+          {!ouvert && lignes.map(l => <Text key={l} numberOfLines={2} style={[text(15, berryFonts.bouton), { color: c.texte }]}>{l}</Text>)}
+        </View>
+      </Pressable>
+      <Ouverture ouvert={ouvert} onPret={defiler}>{children(basculer)}</Ouverture>
+    </View>
   );
 }
 

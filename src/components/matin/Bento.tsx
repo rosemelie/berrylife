@@ -10,6 +10,7 @@ import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonsPage } from '../boutons';
 import { clavierWeb } from '../entree/ObjetAGlisser';
+import { Avis } from './Avis';
 import { Page } from './DecorPiqueNique';
 import { ALIMENTS, DECORS } from './dessins';
 import { deposer, Place, Plateau } from './rangement';
@@ -169,14 +170,15 @@ export function Bento(p: Props) {
         ))}
       </ScrollView>
 
+      {p.avis && <Avis>{p.avis}</Avis>}
       <BoutonsPage
         gauche={derniere ? undefined : { label: choisis.length ? 'J’ai fini' : 'Je passe', onPress: p.finir }}
         droite={derniere ? { label: choisis.length ? 'C’est tout' : 'Rien de tout ça', onPress: p.finir } : { label: 'Suite', onPress: p.suite }}
       />
 
-      {(montre || p.avis || pleins) && !enMain && (
+      {(montre || pleins) && !enMain && (
         <View accessibilityLiveRegion="polite" style={[styles.info, { top: plaque.y + plaque.h - 26 }]}>
-          <Text style={[text(16, berryFonts.bouton), styles.mot]}>{montre ? nomDe(montre) : p.avis ?? 'Le bento est plein, mais c’est compté.'}</Text>
+          <Text style={[text(16, berryFonts.bouton), styles.mot]}>{montre ? nomDe(montre) : 'Le bento est plein, mais c’est compté.'}</Text>
           {montre && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Retirer : ${nomDe(montre)}`} onPress={() => { toucher(montre); setMontre(null); }} style={styles.retirer}>
               <Text style={[text(15, berryFonts.bouton), { color: c.blanc }]}>Retirer</Text>
