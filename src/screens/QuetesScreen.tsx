@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useStore } from '../store/useStore';
+import { useStore, estPerso } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { Pause } from '../components/entree/Pause';
@@ -75,7 +75,8 @@ function getLevel(score: number) {
 // annoncé à l'utilisateur (pas de bandeau, pas de mention). Les quêtes intenses/lourdes de la
 // phase en cours sont simplement absentes du pool proposé, et une quête douce recommandée est
 // glissée dans le panier au même titre que les autres (voir data/accalmie.ts).
-function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean = false, accalmiePhase: AccalmiePhase = null) {
+// bonbons : ce qui reste pour les propositions ; elles n'en demandent jamais plus. prix : le coût du jour d'une quête.
+function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean, accalmiePhase: AccalmiePhase, bonbons: number, prix: (cost: number) => number) {
   const withoutFood = <T extends { foodRelated?: boolean }>(list: T[]) =>
     excludeFoodRelated ? list.filter(q => !q.foodRelated) : list;
 
@@ -92,26 +93,28 @@ function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: 
       const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
       basket = [pick, ...basket.filter(b => b.label !== pick.label)].slice(0, 4);
     }
-    return basket.map(withPriority);
+    let reste = bonbons;
+    return basket.filter(q => { if (prix(q.cost) > reste && q.cost > 0) return false; reste -= prix(q.cost); return true; }).map(withPriority);
   }
   const lvl = getLevel(score);
   const pool = [...withoutAccalmieBanned(withoutFood(ALL_QUESTS)).filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
   const basket: (typeof ALL_QUESTS[number])[] = [];
   let totalCost = 0;
+  const maxCost = Math.max(0, Math.min(lvl.maxCost, bonbons));
   // Quête recommandée Mode Accalmie — même mécanique que la quête "repos" garantie ci-dessous :
   // ni signalée, ni distinguable des autres quêtes du panier.
   if (recommended.length > 0) {
     const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
-    if (pick.cost <= lvl.maxCost) { basket.push(pick as any); totalCost += pick.cost; }
+    if (prix(pick.cost) <= maxCost) { basket.push(pick as any); totalCost += prix(pick.cost); }
   }
   const repos = pool.find(q => q.type === 'repos');
-  if (repos && !basket.find(b => b.label === repos.label)) { basket.push(repos); totalCost += repos.cost; }
+  if (repos && !basket.find(b => b.label === repos.label)) { basket.push(repos); totalCost += prix(repos.cost); }
   for (const q of pool) {
     if (basket.find(b => b.id === q.id)) continue;
     if (basket.length >= lvl.maxQuests) break;
-    if (totalCost + q.cost > lvl.maxCost) continue;
+    if (totalCost + prix(q.cost) > maxCost) continue;
     basket.push(q);
-    totalCost += q.cost;
+    totalCost += prix(q.cost);
   }
   return basket.map(withPriority);
 }
@@ -277,6 +280,12 @@ export function QuetesScreen() {
     .filter((c): c is NonNullable<typeof c> => !!c)
     .flatMap(c => c.actions.filter((a): a is { type: 'suggestion_avant_panier'; text: string } => a.type === 'suggestion_avant_panier'));
 
+  // Les quêtes de la personne qui restent à faire passent avant les propositions.
+  const pourPropositions = (dispo: number) => {
+    const { todayBasket: panier, todayDoneIds } = useStore.getState();
+    return dispo - panier.filter(q => estPerso(q) && q.type !== 'repos' && !todayDoneIds.includes(q.id)).reduce((somme, q) => somme + getCost(q), 0);
+  };
+
   // Formule complète (carnet p.34) : combine la question de sommeil (récupération nocturne) et
   // les chips cochés (taille du bocal du jour) pour calculer bonbonsCurrent/bonbonsMax, puis fait
   // le pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS) pour générer le panier.
@@ -321,7 +330,7 @@ export function QuetesScreen() {
     // mauvais jours en haut de l'échelle (ex. "exténué·e" à taille plancher générait le palier le
     // plus exigeant). Avec la référence fixe, le score reflète la quantité récupérée dans l'absolu.
     const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbonsDebut / bonbonsReference) * 15))) : 7;
-    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase), score);
+    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase, pourPropositions(bonbonsDebut), c => getCost({ cost: c })), score);
     setPhase('bocal');
   };
 
@@ -331,8 +340,9 @@ export function QuetesScreen() {
     setDerniereNuit(null);
     setMatin(null);
     const s = getAverageScore();
-    setBonbons(Math.max(0, Math.round((s / 15) * bonbonsReference)), bonbonsReference);
-    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase), s);
+    const dispo = Math.max(0, Math.round((s / 15) * bonbonsReference));
+    setBonbons(dispo, bonbonsReference);
+    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase, pourPropositions(dispo), c => getCost({ cost: c })), s);
     setPhase('basket');
   };
 

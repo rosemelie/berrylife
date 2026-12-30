@@ -305,6 +305,9 @@ export const effectiveDateStr = (resetHour: number, dans = 0) => {
   return `${y}-${m}-${day}`;
 };
 
+/** Une quête écrite par la personne : son numéro est une date, bien plus grand que ceux de l'application. */
+export const estPerso = (q: { id: number }) => q.id >= 1e12;
+
 // Valeurs par défaut d'un compte tout neuf — utilisées à la création du store ET par
 // resetAll() (Réglages > Compte & données > Réinitialiser). hasHydrated n'en fait pas
 // partie : géré à part, jamais remis à false après le premier chargement (voir plus bas).
@@ -660,7 +663,12 @@ export const useStore = create<BerryState>()(
 
       setTodayBasket: (todayBasket, todayScore) => {
         get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);
-        set({ todayBasket, todayScore, todayDoneIds: [], todaySkippedIds: [] });
+        // Refaire le point ne change que les propositions : les quêtes de la personne restent, cochées ou non.
+        set((s) => {
+          const siennes = s.todayBasket.filter(estPerso);
+          const gardee = (id: number) => siennes.some(q => q.id === id);
+          return { todayBasket: [...siennes, ...todayBasket], todayScore, todayDoneIds: s.todayDoneIds.filter(gardee), todaySkippedIds: s.todaySkippedIds.filter(gardee) };
+        });
       },
       recordDailyScore: (date, score) =>
         set((s) => {
