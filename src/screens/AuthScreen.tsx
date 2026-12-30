@@ -10,7 +10,7 @@ import { useStore } from '../store/useStore';
 import { berryPalettes } from '../theme/berry';
 
 const NUIT = require('../../assets/fonds/fond-nuit-maximalist.png');
-const LOGO = require('../../assets/entree/logo.webp');
+const LOGO = require('../../assets/entree/logo_nuit.webp');
 const CHERIE = require('../../assets/entree/cherie-normal.webp');
 
 // Tailles de la mise en page sombre.
@@ -95,7 +95,7 @@ export function AuthScreen() {
       {simple && page.l > 0 && bas > 0 && (
         <>
           <Image source={NUIT} accessible={false} resizeMode="cover" style={[StyleSheet.absoluteFill, styles.nuit]} />
-          <Image source={LOGO} accessibilityLabel="Berry Life" resizeMode="contain" style={cadre(100, 62, 190, 146)} />
+          <Image source={LOGO} accessibilityLabel="Berry Life" resizeMode="contain" style={cadre(71, 84, 248, 120)} />
           <View style={[cadre(116, 558, 160, 22), styles.ombre]} />
           <Image source={CHERIE} accessibilityLabel="Chérie" resizeMode="stretch" style={cadre(82, 254, 226, 322)} />
         </>

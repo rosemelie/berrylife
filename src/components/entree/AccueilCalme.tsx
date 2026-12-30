@@ -11,7 +11,7 @@ import { Dessin, ZoneCaresse } from './objets';
 import { ObjetAGlisser, Point } from './ObjetAGlisser';
 import { useSoins } from './useSoins';
 
-const LOGO = require('../../../assets/accueil-calme/logo.webp');
+const LOGO = require('../../../assets/entree/logo.webp');
 const TABLE = require('../../../assets/accueil-calme/table.webp');
 const CUILLERE_VIDE = require('../../../assets/accueil-calme/cuillere.webp');
 const CUILLERE_PLEINE = require('../../../assets/accueil-calme/cuillere-pleine.webp');
@@ -70,9 +70,9 @@ export function AccueilCalme({ page, phrase, reserve, children }: Props) {
   const bord = page.h - insets.bottom - Math.max(tablette ? 330 : petit ? 0 : reserve + 0.16 * Math.max(0, utile - 760), ecart + contenu);
   const fond = bord - NAPPE.bord * z;
 
-  const logo = tablette ? { l: 210, haut: 34 } : petit ? { l: 104, haut: 10 } : utile >= 800 ? { l: 150, haut: 34 } : { l: 124, haut: 12 };
+  const logo = tablette ? { l: 336, haut: 34 } : petit ? { l: 166, haut: 10 } : utile >= 800 ? { l: 240, haut: 34 } : { l: 198, haut: 12 };
   const hautLogo = logo.haut + insets.top;
-  const hauteurLogo = (logo.l * 319) / 420;
+  const hauteurLogo = (logo.l * 590) / 1219;
   const l = Math.min((fond - hautLogo - hauteurLogo - 1) / EPAULES, page.l, 640);
   const h = l * FORME;
   const avecCherie = l >= CHERIE_MIN;
