@@ -26,9 +26,19 @@ export function quetesConnues(siennes: Quete[], phase: AccalmiePhase, sansRepas:
 }
 
 const COUT_FACILE = 3;
+const COUT_MAX = 6;
+const QUETES_MAX = 5;
+
+/** Les moments qui ont du sens pour les quêtes connues. Les autres vont n'importe quand dans la journée. */
+const QUAND: Record<number, Moment[]> = {
+  1: ['apresMidi'], 4: ['apresMidi', 'soir'], 6: ['soir'], 8: ['apresMidi', 'soir'], 9: ['matin'],
+  10: ['matin'], 11: ['matin', 'soir'], 12: ['matin', 'soir'], 15: ['matin'],
+  16: ['apresMidi', 'soir'], 17: ['matin', 'apresMidi'], 18: ['matin', 'apresMidi'], 19: ['matin', 'apresMidi'], 20: ['apresMidi', 'soir'],
+};
 
 /**
- * « Remplis pour moi » : 3 quêtes faciles au plus et une pause, sans dépasser la moitié du bocal estimé.
+ * « Remplis pour moi » : une mission, des quêtes faciles et une pause. On utilise les trois quarts du bocal estimé
+ * (la moitié s'il est petit), pour qu'il reste de quoi souffler.
  * Ce que la personne a mis reste. `dejaVues` : les propositions d'avant, pour en montrer d'autres.
  */
 export function remplir({ posees, quetes, bocal, variation, dejaVues }: {
@@ -40,22 +50,27 @@ export function remplir({ posees, quetes, bocal, variation, dejaVues }: {
   // Les nouvelles d'abord ; le tri garde l'ordre, donc les quêtes de la personne restent devant.
   const dansLOrdre = [...libres].sort((a, b) => Number(dejaVues.includes(a.id)) - Number(dejaVues.includes(b.id)));
 
-  let reste = Math.floor(bocal / 2) - gardees.reduce((somme, q) => somme + cout(q), 0);
+  let reste = Math.floor(bocal * (bocal >= 6 ? 0.75 : 0.5)) - gardees.reduce((somme, q) => somme + cout(q), 0);
   const choix: Quete[] = [];
+  const prendre = (q: Quete) => { choix.push(q); reste -= cout(q); };
+  // D'abord une plus grosse, si le bocal le permet et s'il reste de la place pour une petite.
+  const grosse = dansLOrdre.find(q => q.type === 'mission' && cout(q) > COUT_FACILE && cout(q) <= Math.min(COUT_MAX, reste - 2));
+  if (grosse) prendre(grosse);
   for (const q of dansLOrdre) {
-    if (choix.length === 3) break;
-    if (q.type === 'repos' || cout(q) > COUT_FACILE || cout(q) > reste) continue;
-    choix.push(q);
-    reste -= cout(q);
+    if (choix.length === QUETES_MAX) break;
+    if (q.type === 'repos' || choix.includes(q) || cout(q) > COUT_FACILE || cout(q) > reste) continue;
+    prendre(q);
   }
   const pause = gardees.some(q => q.type === 'repos') ? undefined : dansLOrdre.find(q => q.type === 'repos');
   if (pause) choix.push(pause);
 
   // Chaque quête va dans la cuillère la moins remplie de la journée, jamais la nuit.
   const resultat = [...gardees];
-  for (const q of choix) {
+  // Les quêtes qui n'ont qu'un moment possible se placent en premier.
+  const quand = (q: Quete) => QUAND[q.id] ?? MOMENTS.slice(0, 3);
+  for (const q of [...choix].sort((a, b) => quand(a).length - quand(b).length)) {
     const nombre = (m: Moment) => resultat.filter(r => r.moment === m).length;
-    const moment = MOMENTS.slice(0, 3).reduce((a, b) => (nombre(b) < nombre(a) ? b : a));
+    const moment = quand(q).reduce((a, b) => (nombre(b) < nombre(a) ? b : a));
     resultat.push({ ...q, moment, auto: true });
   }
   return resultat;

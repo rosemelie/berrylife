@@ -1,12 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { VISUELS } from '../boutons/visuels';
 import { ZoneCaresse } from '../entree/objets';
@@ -118,14 +117,22 @@ export function Haut({ page, k, parler, descendre }: Props) {
 
       <View
         accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, corps ? { left: milieu - 4 * k, bottom: Math.max(440 * k, Math.min(476 * k, page.h - 150)) } : { alignSelf: 'center', bottom: 300 * k }]}
+        style={[styles.bulle, { alignSelf: 'center', bottom: (calm ? 74 : 88) * k }]}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
         <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
       </View>
 
+      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={[styles.parler, { left: Math.max(10, milieu - 185 * k), bottom: (calm ? 74 : 88) * k }]}>
+        <Svg width={68} height={66} viewBox="0 0 68 66">
+          <Ellipse cx={36} cy={27} rx={30} ry={24} fill={c.papier} stroke={c.titre} strokeWidth={3} />
+          <Circle cx={15} cy={52} r={6} fill={c.papier} stroke={c.titre} strokeWidth={3} />
+          <Circle cx={7} cy={61} r={3} fill={c.papier} stroke={c.titre} strokeWidth={2.5} />
+          {[23, 36, 49].map(x => <Circle key={x} cx={x} cy={27} r={4.5} fill={c.titre} />)}
+        </Svg>
+      </Pressable>
+
       <View style={[styles.boutons, { bottom: (calm ? 14 : 28) * k }]}>
-        <BoutonPrincipal label={`Parler à ${nom}`} onPress={parler} style={styles.parler} />
         <Animated.View style={{ transform: [{ translateY: fleche.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Descendre à la commode" onPress={descendre} style={styles.fleche}>
             <Image source={ROND} accessible={false} resizeMode="stretch" style={styles.plein} />
@@ -168,6 +175,6 @@ const styles = StyleSheet.create({
   bulle: { position: 'absolute', maxWidth: 260, minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
   texte: { textAlign: 'center', color: c.bulle },
   boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
-  parler: { width: 234, maxWidth: '92%' },
+  parler: { position: 'absolute', width: 68, height: 66 },
   fleche: { width: 48, height: 50, paddingBottom: 5, alignItems: 'center', justifyContent: 'center' },
 });

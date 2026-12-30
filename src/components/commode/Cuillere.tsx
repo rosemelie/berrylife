@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   touche: { flexGrow: 1, alignItems: 'center' },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   coupe: { height: '100%', overflow: 'hidden' },
-  etiquette: { alignSelf: 'stretch', flexGrow: 1, minHeight: 104, paddingHorizontal: 9, paddingTop: 10, paddingBottom: 14, gap: 2 },
+  etiquette: { alignSelf: 'stretch', flexGrow: 1, minHeight: 104, paddingHorizontal: 3, paddingTop: 10, paddingBottom: 14, gap: 2 },
   centre: { textAlign: 'center' },
   lu: { position: 'absolute', width: 1, height: 1, overflow: 'hidden', opacity: 0 },
 });

@@ -34,6 +34,7 @@ interface Props {
   choisis: string[];
   plateau: Plateau;
   nomDe: (id: string) => string;
+  avis: string | null;
   toucher: (id: string) => void;
   placer: (id: string, place: Place) => void;
   retour: () => void;
@@ -173,9 +174,9 @@ export function Bento(p: Props) {
         droite={derniere ? { label: choisis.length ? 'C’est tout' : 'Rien de tout ça', onPress: p.finir } : { label: 'Suite', onPress: p.suite }}
       />
 
-      {(montre || pleins) && !enMain && (
+      {(montre || p.avis || pleins) && !enMain && (
         <View accessibilityLiveRegion="polite" style={[styles.info, { top: plaque.y + plaque.h - 26 }]}>
-          <Text style={[text(16, berryFonts.bouton), styles.mot]}>{montre ? nomDe(montre) : 'Le bento est plein, mais c’est compté.'}</Text>
+          <Text style={[text(16, berryFonts.bouton), styles.mot]}>{montre ? nomDe(montre) : p.avis ?? 'Le bento est plein, mais c’est compté.'}</Text>
           {montre && (
             <Pressable accessibilityRole="button" accessibilityLabel={`Retirer : ${nomDe(montre)}`} onPress={() => { toucher(montre); setMontre(null); }} style={styles.retirer}>
               <Text style={[text(15, berryFonts.bouton), { color: c.blanc }]}>Retirer</Text>
@@ -300,7 +301,7 @@ const styles = StyleSheet.create({
   nomChoisi: { borderColor: '#D93A50' },
   info: {
     position: 'absolute', alignSelf: 'center', maxWidth: '94%', zIndex: 5, minHeight: 50, flexDirection: 'row', alignItems: 'center', gap: 10,
-    paddingHorizontal: 5, borderRadius: 25, backgroundColor: c.papier, boxShadow: '0px 4px 0px #E9A9BE',
+    paddingHorizontal: 5, paddingVertical: 4, borderRadius: 25, backgroundColor: c.papier, boxShadow: '0px 4px 0px #E9A9BE',
   },
   mot: { flexShrink: 1, color: c.texte, paddingHorizontal: 12 },
   retirer: { minHeight: 44, borderRadius: 22, paddingHorizontal: 16, justifyContent: 'center', backgroundColor: '#CF1733' },

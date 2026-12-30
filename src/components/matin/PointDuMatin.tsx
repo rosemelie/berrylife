@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SleepAnswer } from '../../data/chips';
+import { SleepAnswer, sOpposent } from '../../data/chips';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useStore } from '../../store/useStore';
 import { BoutonPrincipal, BoutonRond, BoutonSecondaire, Fleche, LienDiscret } from '../boutons';
@@ -48,6 +48,10 @@ export function PointDuMatin(p: Props) {
   const [reglages, setReglages] = useState(false);
   const [plateau, setPlateau] = useState<Plateau>({});
 
+  /** Pourquoi un ressenti vient de disparaître : son contraire a été choisi. */
+  const [avis, setAvis] = useState<string | null>(null);
+  useEffect(() => setAvis(null), [etape]);
+
   const cle = choisis.join();
   useEffect(() => setPlateau(avant => accorder(avant, cle ? cle.split(',') : [])), [cle]);
 
@@ -60,7 +64,12 @@ export function PointDuMatin(p: Props) {
 
   const questions = QUESTIONS.map(q => (tracksPeriods ? q : { ...q, mots: q.mots.filter(m => m.id !== 'menstruation') }));
   const nomDe = (id: string) => questions.flatMap(q => q.mots).find(m => m.id === id)?.mot ?? id;
-  const toucher = (id: string) => (id === MOT_AIDE ? p.aider() : p.basculer(id));
+  const toucher = (id: string) => {
+    if (id === MOT_AIDE) return p.aider();
+    const retires = choisis.includes(id) ? [] : choisis.filter(x => sOpposent(x, id));
+    setAvis(retires.length ? `« ${nomDe(id)} » remplace ${retires.map(x => `« ${nomDe(x)} »`).join(' et ')} : ce sont des contraires, je compte le dernier choisi.` : null);
+    p.basculer(id);
+  };
   // Qui a choisi « étoiles » ne veut pas voir de nourriture : les mots sont alors de simples étiquettes.
   const sansNourriture = bonbonVocabulary === 'etoiles' || accalmieModeActive;
   const { corps, content } = DESSINS_COMPAGNONS[companion];
@@ -71,11 +80,12 @@ export function PointDuMatin(p: Props) {
     <View style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && <Passage cle={p.bocal ? 'bocal' : String(etape)} transparent={calme}>{p.bocal ? <Bocal page={page} haut={haut} bas={bas} calme={calme} choisis={choisis} suite={p.voirQuetes} />
         : etape === 0 ? (calme ? <NuitCalme {...nuitProps} /> : <NuitNormale {...nuitProps} />)
-        : calme || sansNourriture ? <MotsCalme haut={haut} questions={questions} choisis={choisis} toucher={toucher} finir={valider} passer={valider} retour={() => setEtape(0)} />
+        : calme || sansNourriture ? <MotsCalme haut={haut} questions={questions} choisis={choisis} avis={avis} toucher={toucher} finir={valider} passer={valider} retour={() => setEtape(0)} />
         : (
           <Bento
             page={page} haut={haut} bas={bas} question={questions[etape - 1]} derniere={etape === questions.length} choisis={choisis}
-            plateau={plateau} nomDe={nomDe} toucher={toucher} compagnon={corps} compagnonContent={content}
+            // Placé tout de suite : sinon, le temps d'un instant, le bento paraît plein.
+            avis={avis} plateau={accorder(plateau, choisis)} nomDe={nomDe} toucher={toucher} compagnon={corps} compagnonContent={content}
             placer={(id, place) => { setPlateau(avant => deposer(avant, id, place) ?? avant); if (!choisis.includes(id)) toucher(id); }}
             retour={retour} suite={() => setEtape(etape + 1)} finir={valider}
           />
