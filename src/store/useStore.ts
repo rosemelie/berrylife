@@ -78,6 +78,8 @@ export interface BerryState {
 
   bonbonVocabulary: BonbonVocabulary; // choisi à la création de profil, modifiable ensuite dans Paramètres
   bonbonsReference: number; // taille de base choisie dans Paramètres — le "référence" de la formule
+  taillesBocaux: number[]; // le nombre gardé pour le petit, le moyen et le grand bocal
+  bocalChoisi: number; // 0, 1 ou 2 ; -1 tant qu'aucun n'a été choisi
   bonbonsMax: number; // taille_bocal_aujourdhui — recalculée chaque jour à partir de bonbonsReference + Σ(effets)
   bonbonsCurrent: number;
   bonbonResetHour: number; // heure locale (0-8) à laquelle la bonbonnière se recharge chaque jour
@@ -212,6 +214,8 @@ export interface BerryState {
   setBonbonVocabulary: (v: BonbonVocabulary) => void;
   setBonbons: (current: number, max?: number) => void;
   setBonbonsReference: (value: number) => void;
+  /** Choisit un bocal. Avec `taille` : change aussi le nombre gardé pour lui. */
+  reglerBocal: (bocal: number, taille?: number) => void;
   consumeBonbons: (amount: number) => void;
   restoreBonbons: (amount: number) => void;
   setBonbonResetHour: (hour: number) => void;
@@ -321,6 +325,8 @@ const INITIAL_STATE = {
 
   bonbonVocabulary: 'bonbons' as BonbonVocabulary,
   bonbonsReference: 10,
+  taillesBocaux: [10, 20, 25],
+  bocalChoisi: -1,
   bonbonsMax: 10,
   bonbonsCurrent: 10,
   bonbonResetHour: 0,
@@ -435,6 +441,12 @@ export const useStore = create<BerryState>()(
           // référence choisie en cours de journée), on garde bonbonsMax aligné sur la référence.
           return { bonbonsReference, bonbonsMax: bonbonsReference, bonbonsCurrent: Math.min(s.bonbonsCurrent, bonbonsReference) };
         }),
+      reglerBocal: (bocal, taille) => {
+        const tailles = [...get().taillesBocaux];
+        if (taille !== undefined) tailles[bocal] = Math.max(1, Math.round(taille));
+        set({ bocalChoisi: bocal, taillesBocaux: tailles });
+        get().setBonbonsReference(tailles[bocal]);
+      },
       setBonbonResetHour: (hour) => set({ bonbonResetHour: Math.max(0, Math.min(8, Math.round(hour))) }),
       // Ne descend jamais sous 0 — un dépassement bascule plutôt en Mode Zéro Énergie (QuetesScreen).
       consumeBonbons: (amount) =>

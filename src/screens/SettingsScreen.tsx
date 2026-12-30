@@ -22,7 +22,7 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
 const NAPPE = require('../../assets/dessins/pn-nappe.webp');
 const TAILLES = ['S', 'M', 'L', 'XL'] as const;
-const BOCAUX = [{ label: 'Petit', max: 10 }, { label: 'Moyen', max: 20 }, { label: 'Grand', max: 25 }];
+const BOCAUX = ['Petit', 'Moyen', 'Grand'];
 const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'];
 const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
 
@@ -112,6 +112,9 @@ export function SettingsScreen() {
     <Ligne label={label} aide={aide} actif={!!(store as any)[cle]} onChange={avec(() => store.toggle(cle))} />;
   const heure = `${String(store.bonbonResetHour).padStart(2, '0')}:00`;
   const unite = store.bonbonVocabulary === 'etoiles' ? 'étoiles' : 'bonbons';
+  // Sans choix encore fait : le bocal dont le nombre est le plus proche.
+  const ecarts = store.taillesBocaux.map(t => Math.abs(t - store.bonbonsReference));
+  const bocal = store.bocalChoisi >= 0 ? store.bocalChoisi : ecarts.indexOf(Math.min(...ecarts));
   const compagnon = DESSINS_COMPAGNONS[store.companion];
   const ajouterMot = () => { if (mot.trim()) { vibrer(); store.addAvoidWord(mot); setMot(''); } };
   const garderNom = () => { if (nom.trim()) store.setUserName(nom.trim()); else setNom(store.userName); };
@@ -155,9 +158,9 @@ export function SettingsScreen() {
           </Bloc>
           <Bloc titre="Taille du bocal" aide={`${store.bonbonsReference} ${unite} pour une journée`}>
             <View accessibilityRole="radiogroup" accessibilityLabel="Taille du bocal" style={styles.choix}>
-              {BOCAUX.map(b => <ReponseSecondaire key={b.max} compact label={b.label} selected={store.bonbonsReference === b.max} onPress={avec(() => store.setBonbonsReference(b.max))} style={styles.unChoix} />)}
+              {BOCAUX.map((label, i) => <ReponseSecondaire key={label} compact label={label} selected={bocal === i} onPress={avec(() => store.reglerBocal(i))} style={styles.unChoix} />)}
             </View>
-            <MoinsPlus nom="Taille du bocal" valeur={store.bonbonsReference} min={1} onChange={v => { vibrer(); store.setBonbonsReference(v); }} />
+            <MoinsPlus nom="Taille du bocal" valeur={store.bonbonsReference} min={1} onChange={v => { vibrer(); store.reglerBocal(bocal, v); }} />
           </Bloc>
           <Bloc titre="Le bocal se remplit à" aide="Chaque jour.">
             <MoinsPlus nom="Heure où le bocal se remplit" valeur={store.bonbonResetHour} min={0} max={8} affichage={heure} onChange={v => { vibrer(); store.setBonbonResetHour(v); }} />
