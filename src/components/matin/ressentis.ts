@@ -32,7 +32,7 @@ export const QUESTIONS: Question[] = [
     mots: mots({
       en_colere: 'en colère', apaisee: 'apaisé·e', triste: 'triste', meurtrie: 'meurtri·e', euphorique: 'euphorique',
       heureuse: 'heureux·se', legere: 'léger·ère', anxieuse: 'anxieux·se', degoutee: 'dégoûté·e', sous_le_choc: 'sous le choc',
-      crise_panique: 'crise de panique', idee_noire: 'idées noires',
+      crise_panique: 'crise de panique', vide: 'vide', idee_noire: 'idées noires',
     }),
   },
   {
@@ -58,7 +58,7 @@ export const NUITS: { id: SleepAnswer; mot: string }[] = SLEEP_OPTIONS.map(({ ke
 export function phraseDuMatin(choisis: string[], peu: boolean) {
   const a = (...ids: string[]) => ids.some(id => choisis.includes(id));
   if (a('extenuee')) return 'Aujourd’hui, que du tout doux. Le reste attendra.';
-  if (a('crise_panique', 'shutdown', 'depersonnalisee')) return 'Rien ne presse. D’abord, un endroit calme et du temps.';
-  if (a('hyperfocalisee', 'rayonnante')) return 'Belle énergie ! Pense à faire une pause de temps en temps.';
+  if (a('crise_panique', 'shutdown', 'depersonnalisee', 'vide')) return 'Rien ne presse. D’abord, un endroit calme et du temps.';
+  if (a('hyperfocalisee', 'rayonnante', 'euphorique')) return 'Belle énergie ! Pense à faire une pause de temps en temps.';
   return peu ? 'On y va doucement.' : 'À ton rythme.';
 }

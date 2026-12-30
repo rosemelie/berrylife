@@ -40,6 +40,8 @@ export const ALIMENTS: Record<string, ImageSourcePropType> = {
   degoutee: require('../../../assets/matin/al-taiyaki.webp'),
   sous_le_choc: require('../../../assets/matin/al-cupcake.webp'),
   crise_panique: require('../../../assets/matin/al-glace.webp'),
+  // Dessin provisoire, en attendant celui de Rose.
+  vide: require('../../../assets/matin/al-vide.webp'),
   idee_noire: require('../../../assets/matin/al-choco.webp'),
   examen_deadline: require('../../../assets/matin/al-concombre.webp'),
   conflit_relationnel: require('../../../assets/matin/al-citron.webp'),

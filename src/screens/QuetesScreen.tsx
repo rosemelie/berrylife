@@ -9,7 +9,7 @@ import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
 import { Quete, SaisieQuete } from '../components/quetes/types';
 import {
-  sumRegularEffects, computeDailyBocal, findSpecialChip,
+  sumRegularEffects, computeDailyBocal, findSpecialChip, basculerChip,
   SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
 } from '../data/chips';
 import {
@@ -242,16 +242,17 @@ export function QuetesScreen() {
 
   const suggestedDefis = defiSuggestedIds.map(id => findDefi(id)).filter((d): d is DefiQuest => !!d);
 
-  const toggleRegular = (id: string) => {
-    // "malade" est un chip Corps ordinaire, mais garde son effet de bascule historique
-    // sur les récompenses doublées (rewardMultiplier) — comportement inchangé.
-    if (id === 'malade') toggle('sickModeActive');
-    setSelectedRegular(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
-  };
-
-  const toggleSpecial = (id: string) => {
-    if (id === 'menstruation') toggle('reglesModeActive');
-    setSelectedSpecial(s => (s.includes(id) ? s.filter(x => x !== id) : [...s, id]));
+  const choisis = [...selectedRegular, ...selectedSpecial];
+  // Le dernier ressenti choisi remplace ceux qui le contredisent (voir OPPOSITIONS, data/chips.ts).
+  const basculer = (id: string) => {
+    const suite = basculerChip(choisis, id);
+    const change = (x: string) => choisis.includes(x) !== suite.includes(x);
+    // "malade" garde son effet sur les récompenses (rewardMultiplier), "menstruation" sur les coûts :
+    // les deux modes suivent leur chip, même quand il est remplacé par un autre.
+    if (change('malade')) toggle('sickModeActive');
+    if (change('menstruation')) toggle('reglesModeActive');
+    setSelectedRegular(suite.filter(x => !findSpecialChip(x)));
+    setSelectedSpecial(suite.filter(x => !!findSpecialChip(x)));
   };
 
   const hasSpecial = (id: string) => selectedSpecial.includes(id);
@@ -370,8 +371,8 @@ export function QuetesScreen() {
       <PointDuMatin
         nuit={sleepAnswer}
         setNuit={setSleepAnswer}
-        choisis={[...selectedRegular, ...selectedSpecial]}
-        basculer={id => (findSpecialChip(id) ? toggleSpecial(id) : toggleRegular(id))}
+        choisis={choisis}
+        basculer={basculer}
         valider={valider}
         bocal={phase === 'bocal'}
         voirQuetes={() => setPhase('basket')}

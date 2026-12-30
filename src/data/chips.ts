@@ -1,6 +1,6 @@
 // Panier du jour — v0.1.4 — catalogue des chips (carnet de projet, table "Berry Life —
 // Liste des chips & leurs effets"). 4 catégories personnelles (noms en adjectifs) +
-// Contexte (noms en événements) + 9 chips spéciaux à action_prioritaire.
+// Contexte (noms en événements) + 11 chips spéciaux à action_prioritaire.
 //
 // Décisions actées avec Rose (session du 18/07/2026) sur les annotations manuscrites du
 // carnet : "endolori·e" et "souffrant·e" restent deux chips distincts (le mot "douloureux"
@@ -56,12 +56,11 @@ export const REGULAR_CHIPS: RegularChip[] = [
   { id: 'distraite',          label: 'distrait·e',         category: 'mental', effects: { bocal: -1, mental: -2 } },
   { id: 'indecise',           label: 'indécis·e',          category: 'mental', effects: { bocal: -1, mental: -2 } },
 
-  // ── Émotionnel (10 — 6 négatifs / 4 positifs, déséquilibre connu et assumé) ──
+  // ── Émotionnel (9 — euphorique est devenu un chip spécial) ──
   { id: 'en_colere',   label: 'en colère',    category: 'emotionnel', effects: { mental: -1, physique: 1 } },
   { id: 'apaisee',     label: 'apaisé·e',     category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'triste',      label: 'triste',       category: 'emotionnel', effects: { bocal: -1, mental: -2 } },
   { id: 'meurtrie',    label: 'meurtri·e',    category: 'emotionnel', effects: { bocal: -2, mental: -2, physique: -1 } },
-  { id: 'euphorique',  label: 'euphorique',   category: 'emotionnel', effects: { bocal: 1,  mental: 2,  physique: 1 } },
   { id: 'heureuse',    label: 'heureux·se',   category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'legere',      label: 'léger·ère',    category: 'emotionnel', effects: { bocal: 1,  mental: 1 } },
   { id: 'anxieuse',    label: 'anxieux·se',   category: 'emotionnel', effects: { bocal: -1, mental: -2, physique: 1 } },
@@ -159,7 +158,43 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
       { type: 'rappel_pause', text: 'Positif à court terme mais à risque — pause après un moment' },
     ],
   },
+  // Ajoutés d'après les notes de Rose (30/12/2026). Chiffres et actions provisoires, à valider avec elle.
+  {
+    id: 'euphorique',
+    label: 'euphorique',
+    effects: { bocal: 1, mental: 2, physique: 1 },
+    actions: [{ type: 'rappel_pause', text: 'Suggestion douce de pause après un moment' }],
+  },
+  {
+    id: 'vide',
+    label: 'vide',
+    effects: { bocal: -2, mental: -2 },
+    actions: [{ type: 'suggestion_avant_panier', text: 'Safe Place / un environnement calme avant de générer le panier' }],
+  },
 ];
+
+// ── Chips qui ne peuvent pas aller ensemble (notes de Rose, 30/12/2026) ──────
+// Chaque chip de gauche s'oppose à chaque chip de droite, dans les deux sens.
+const OPPOSITIONS: [string[], string[]][] = [
+  [['fatiguee', 'extenuee', 'bloquee_au_lit', 'shutdown'], ['reposee', 'vigoureuse', 'revigoree', 'plein_denergie', 'rayonnante']],
+  [['active'], ['bloquee_au_lit', 'shutdown']],
+  [['malade', 'endolorie', 'souffrante'], ['revigoree', 'vigoureuse']],
+  [['brouillard_mentale', 'indecise'], ['hyperfocalisee']],
+  [['procrastination'], ['motivee']],
+  [['confiante'], ['depersonnalisee']],
+  [['apaisee'], ['en_colere', 'anxieuse', 'crise_panique', 'sous_le_choc']],
+  [['heureuse', 'legere'], ['triste', 'meurtrie', 'degoutee']],
+];
+
+export function sOpposent(a: string, b: string): boolean {
+  return OPPOSITIONS.some(([g, d]) => (g.includes(a) && d.includes(b)) || (g.includes(b) && d.includes(a)));
+}
+
+/** Coche ou décoche un chip. Le dernier choisi remplace ceux qui le contredisent. */
+export function basculerChip(choisis: string[], id: string): string[] {
+  if (choisis.includes(id)) return choisis.filter(x => x !== id);
+  return [...choisis.filter(x => !sOpposent(x, id)), id];
+}
 
 export function findRegularChip(id: string): RegularChip | undefined {
   return REGULAR_CHIPS.find(c => c.id === id);
