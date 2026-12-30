@@ -7,13 +7,13 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { Taille } from '../boutons/FondImage';
+import { FondImage, Taille } from '../boutons/FondImage';
+import { VISUELS } from '../boutons/visuels';
 import { ZoneCaresse } from '../entree/objets';
 
 const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
 const ROND = require('../../../assets/chambre/des.webp');
-const BULLE = require('../../../assets/chambre/bulle-haut.webp');
 const PENSER = require('../../../assets/chambre/penser.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
 const CHATOUILLES = ['Ça chatouille !', 'Hihi, arrête !', 'Haha !'];
@@ -37,6 +37,7 @@ export function Haut({ page, k, parler, descendre }: Props) {
   const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
   const { top: encoche } = useSafeAreaInsets();
   const immobile = useSansAnimation();
+  const [taille, setTaille] = useState<Taille>();
   const mouvement = !useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
   const [merci, setMerci] = useState<string | null>(null);
@@ -119,11 +120,11 @@ export function Haut({ page, k, parler, descendre }: Props) {
 
       {/* La bulle est dans le coin vide, près de la capuche : elle ne cache ni le visage, ni la fenêtre. */}
       <View
-        accessibilityLiveRegion="polite"
-        style={[styles.bulle, { left: milieu - 183 * k, bottom: Math.min(470 * k, page.h - encoche - 115 * k), width: 168 * k, minHeight: 109 * k, paddingTop: 8 * k, paddingBottom: 30 * k, paddingHorizontal: 14 * k }]}
+        accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
+        style={[styles.bulle, { left: Math.max(10, milieu - 180 * k), bottom: Math.min(480 * k, page.h - encoche - 100 * k) }]}
       >
-        <Image source={BULLE} accessible={false} resizeMode="stretch" style={styles.plein} />
-        <Text style={[text(19 * Math.max(1, k), berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
+        <FondImage visuels={VISUELS.bulle} taille={taille} />
+        <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
       </View>
 
       <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={({ pressed }) => [cadre(296, 78, 84, 80), pressed && styles.appui]}>
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   dessin: { pointerEvents: 'none' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   ombre: { borderRadius: '50%', backgroundColor: 'rgba(70,21,28,0.2)', pointerEvents: 'none' },
-  bulle: { position: 'absolute', justifyContent: 'center', pointerEvents: 'none' },
+  bulle: { position: 'absolute', maxWidth: 260, minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
   texte: { textAlign: 'center', color: c.bulle },
   boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
