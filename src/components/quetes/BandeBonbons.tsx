@@ -3,33 +3,29 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { FondImage, Taille } from '../boutons/FondImage';
 import { BOITE, BoiteBonbons } from './BoiteBonbons';
 import { useMotBonbon } from './bonbons';
-import { DESSINS } from './dessins';
 
-const FOND = [{ l: 361, h: 84, source: DESSINS.bandeBonbons }];
-
-/** La phrase, puis les bonbons du jour dans leur boîte : on peut les attraper et les pousser, comme en Overstimulated. */
+/** Les bonbons du jour dans leur boîte : on peut les attraper et les pousser. L'étiquette est posée sur le bord, avec les mots de l'accueil. */
 export function BandeBonbons({ onTenir }: { onTenir: (tenu: boolean) => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
-  const { bonbonsCurrent: reste, hideIfLow } = useStore();
-  const [taille, setTaille] = useState<Taille>();
+  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
   const [large, setLarge] = useState(0);
   // Réglage « Masquer si trop bas ».
   const cache = hideIfLow && reste <= 2;
-  const phrase = cache ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(reste)}`;
+  const boite = !cache && reste > 0 && large > 0;
   const echelle = Math.min(1, large / BOITE.l);
   return (
     <View onLayout={e => setLarge(e.nativeEvent.layout.width)} style={styles.bloc}>
-      <View style={styles.bande} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
-        <FondImage visuels={FOND} taille={taille} />
-        <Text accessibilityLiveRegion="polite" style={[text(17.5, berryFonts.bouton), styles.phrase]}>{phrase}</Text>
+      <View accessible accessibilityLiveRegion="polite" style={[styles.etiquette, boite && styles.posee]}>
+        <Text style={[text(16, berryFonts.bouton), styles.mots]}>
+          {cache ? 'Vas-y doucement aujourd’hui' : <>Mon énergie  <Text style={[text(19, berryFonts.titre), styles.nombre]}>{`${reste}\u00A0sur\u00A0${bonbonsMax}`}</Text></>}
+        </Text>
       </View>
-      {!cache && reste > 0 && large > 0 && (
+      {boite && (
         <View style={{ width: BOITE.l * echelle, height: BOITE.h * echelle }}>
-          <View style={[styles.boite, { transform: [{ scale: echelle }] }]}><BoiteBonbons nombre={reste} label={phrase} onTenir={onTenir} /></View>
+          <View style={[styles.boite, { transform: [{ scale: echelle }] }]}><BoiteBonbons nombre={reste} label={`Il te reste ${mot(reste)}`} onTenir={onTenir} /></View>
         </View>
       )}
     </View>
@@ -37,8 +33,11 @@ export function BandeBonbons({ onTenir }: { onTenir: (tenu: boolean) => void }) 
 }
 
 const styles = StyleSheet.create({
-  bloc: { alignItems: 'center', gap: 8 },
-  bande: { alignSelf: 'stretch', minHeight: 56, justifyContent: 'center', paddingHorizontal: 16, paddingTop: 8, paddingBottom: 14 },
-  phrase: { textAlign: 'center', color: c.texte },
+  bloc: { alignItems: 'center' },
+  etiquette: { zIndex: 1, maxWidth: '94%', minHeight: 40, justifyContent: 'center', borderRadius: 22, paddingHorizontal: 20, paddingVertical: 5, backgroundColor: c.papier, boxShadow: `0px 4px 0px ${c.ombre}`, pointerEvents: 'none' },
+  // À cheval sur le bord de la boîte, sans couvrir les bonbons.
+  posee: { marginBottom: -20 },
+  mots: { textAlign: 'center', color: c.texte },
+  nombre: { color: c.titre },
   boite: { transformOrigin: '0% 0%', width: BOITE.l, height: BOITE.h },
 });

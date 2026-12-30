@@ -46,8 +46,8 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
 
   const basculer = (moment: Moment) => (q: Quete) =>
     poser(posees.some(p => p.id === q.id) ? posees.filter(p => p.id !== q.id) : [...posees, { ...q, moment }]);
-  const creer = (moment: Moment) => ({ nom, cout = 1, importance = 'neutre', genre = 'routine' }: SaisieQuete) => {
-    const q: Quete = { id: Date.now(), type: genre, label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance };
+  const creer = (moment: Moment) => ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine' }: SaisieQuete) => {
+    const q: Quete = { id: Date.now(), type: genre, label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, ...(genre === 'repos' && { reward: gain }) };
     setCreees(avant => [q, ...avant]);
     poser([...posees, { ...q, moment }]);
   };
@@ -119,7 +119,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
         <ChoisirQuetes
           moment={ouvert} quetes={connues.filter(q => !posees.some(p => p.id === q.id && p.moment !== ouvert))}
           choisie={id => posees.some(p => p.id === id)} basculer={basculer(ouvert)} variation={variation}
-          coutDuJour={cout => Math.round(cout * (s.reglesModeActive ? 1.5 : 1))} creer={creer(ouvert)} fermer={() => setOuvert(null)}
+          coutDuJour={cout => Math.round(cout * (s.reglesModeActive ? 1.5 : 1))} gainDuJour={gain => gain * (s.sickModeActive ? 2 : 1)} creer={creer(ouvert)} fermer={() => setOuvert(null)}
         />
       )}
       <Fenetre titre={t.moments.nuit} visible={nuitTenue} onFermer={() => setNuitTenue(false)}>

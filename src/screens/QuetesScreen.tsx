@@ -127,7 +127,7 @@ export function QuetesScreen() {
     accalmieModeActive,
     todayBasket,
     setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, updateQuestCost, updateQuestLabel, updateQuestPriority, updateQuestType, getAverageScore, scoreHistory,
+    addCustomQuest, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, getAverageScore, scoreHistory,
   } = useStore();
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
@@ -370,13 +370,14 @@ export function QuetesScreen() {
   // Ce que la quête change dans la bonbonnière : négatif si elle en demande, positif si elle en rend.
   const variation = (q: Quete) => (q.type === 'repos' ? getReward(q) * rewardMultiplier : -getCost(q));
 
-  const creerQuete = ({ nom, cout = 1, importance = 'neutre', genre = 'routine' }: SaisieQuete) =>
-    addCustomQuest({ label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, type: genre });
+  const creerQuete = ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine' }: SaisieQuete) =>
+    addCustomQuest({ label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, type: genre, ...(genre === 'repos' && { reward: gain }) });
 
   // On ne change que ce qui a été touché.
-  const changerQuete = (q: Quete, { nom, cout, importance, genre }: SaisieQuete) => {
+  const changerQuete = (q: Quete, { nom, cout, gain, importance, genre }: SaisieQuete) => {
     if (nom !== q.label) updateQuestLabel(q.id, nom);
-    if (cout) updateQuestCost(q.id, cout);
+    if (cout !== undefined) updateQuestCost(q.id, cout);
+    if (gain !== undefined) updateQuestReward(q.id, gain);
     if (genre) updateQuestType(q.id, genre);
     if (importance) updateQuestPriority(q.id, importance);
   };
@@ -430,6 +431,7 @@ export function QuetesScreen() {
       creer={creerQuete}
       changer={changerQuete}
       coutDuJour={cost => getCost({ cost })}
+      gainDuJour={gain => gain * rewardMultiplier}
       message={gentleMode
         ? sickModeActive ? 'Quêtes douces, récompenses ×2' : 'Quêtes plus douces et reposantes'
         : undefined}

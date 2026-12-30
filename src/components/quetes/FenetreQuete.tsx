@@ -20,15 +20,16 @@ const IMPORTANCES: { id: Importance; label: string }[] = [
 
 interface Props {
   /** La quête à modifier. Sans elle : une nouvelle quête. */
-  depart?: { nom: string; cout: number; importance: Importance; genre: Genre };
+  depart?: { nom: string; cout: number; gain: number; importance: Importance; genre: Genre };
   coutDuJour: (cout: number) => number;
+  gainDuJour: (gain: number) => number;
   onValider: (saisie: SaisieQuete) => void;
   onSupprimer?: () => void;
   onFermer: () => void;
 }
 
 /** Ajouter ou modifier une quête. Fenêtre du bas en Normal, page entière en Overstimulated. */
-export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFermer }: Props) {
+export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupprimer, onFermer }: Props) {
   const { calm, text } = useBerryStyle();
   const motBonbon = useMotBonbon();
   const mots = BONBON_WORDS[useStore(s => s.bonbonVocabulary)];
@@ -37,10 +38,12 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
   const [vise, setVise] = useState(false);
   const [vide, setVide] = useState(false);
   const [confirme, setConfirme] = useState(false);
-  const brut = saisie.cout ?? depart?.cout ?? 1;
-  const cout = Math.max(1, Math.min(10, Math.round(brut)));
-  const vrai = coutDuJour(brut);
   const genre = saisie.genre ?? depart?.genre ?? 'routine';
+  // Le repos rend, les autres prennent : la même échelle, deux nombres gardés à part.
+  const repos = genre === 'repos';
+  const brut = repos ? saisie.gain ?? depart?.gain ?? 0 : saisie.cout ?? depart?.cout ?? 0;
+  const montre = Math.max(0, Math.min(10, Math.round(brut)));
+  const vrai = repos ? gainDuJour(brut) : coutDuJour(brut);
   const importance = saisie.importance ?? depart?.importance ?? 'neutre';
 
   useEffect(() => {
@@ -53,8 +56,8 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
     const nom = saisie.nom.trim();
     if (!nom) return setVide(true);
     // Une quête de repos n'avait pas de coût : on garde celui qui est montré.
-    const plusRepos = depart?.genre === 'repos' && genre !== 'repos';
-    onValider({ ...saisie, nom, ...(plusRepos && { cout }) });
+    const plusRepos = depart?.genre === 'repos' && !repos;
+    onValider({ ...saisie, nom, ...(plusRepos && { cout: montre }) });
   };
   const titre = depart ? 'Modifier la quête' : 'Une nouvelle quête';
   const Reponse = calm ? ReponseLavande : ReponseSecondaire;
@@ -89,29 +92,26 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
       <Text style={question}>C’est quel genre de quête ?</Text>
       <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Genre de quête">
         {GENRES.map(g => (
-          <Reponse key={g.id} compact label={g.label} selected={genre === g.id} onPress={() => setSaisie(s => ({ ...s, genre: g.id }))} style={[styles.reponse, styles.genre]} />
+          <View key={g.id} style={styles.genre}>
+            <Reponse compact label={g.label} selected={genre === g.id} onPress={() => setSaisie(s => ({ ...s, genre: g.id }))} style={styles.reponse} />
+            <Text style={[text(14.5, berryFonts.bouton), styles.aide, styles.centre]}>{g.id === 'repos' ? g.aide + mots.plural : g.aide}</Text>
+          </View>
         ))}
       </View>
 
-      {genre === 'repos' ? (
-        <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.question, styles.centre]}>Elle rend des {mots.plural}, elle n’en prend pas.</Text>
-      ) : (
-        <>
-          <Text style={question}>Ça demande combien d’énergie ?</Text>
-          <Echelle
-            min={1} valeur={cout} onChange={n => setSaisie(s => ({ ...s, cout: n }))}
-            question="Énergie demandée" gauche="Un peu" droite="Beaucoup"
-          />
-          {/* Le chiffre ne suffit pas quand la quête coûte plus de 10, ou pendant les règles. */}
-          {vrai !== cout && (
-            <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.question, styles.centre]}>
-              Ça prend {motBonbon(vrai)} aujourd’hui
-            </Text>
-          )}
-        </>
+      <Text style={question}>{repos ? 'Ça te rend combien d’énergie ?' : 'Ça demande combien d’énergie ?'}</Text>
+      <Echelle
+        key={repos ? 'gain' : 'cout'} valeur={montre} onChange={n => setSaisie(s => ({ ...s, [repos ? 'gain' : 'cout']: n }))}
+        question={repos ? 'Énergie rendue' : 'Énergie demandée'} gauche="Rien" droite="Beaucoup"
+      />
+      {/* Le chiffre ne suffit pas quand la quête coûte plus de 10, pendant les règles, ou malade. */}
+      {vrai !== montre && (
+        <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.question, styles.centre]}>
+          Ça {repos ? 'rend' : 'prend'} {motBonbon(vrai)} aujourd’hui
+        </Text>
       )}
 
-      <Text style={question}>C’est comment ?</Text>
+      <Text style={question}>Quelle priorité ?</Text>
       <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Importance">
         {IMPORTANCES.map(i => (
           <Reponse key={i.id} compact label={i.label} selected={importance === i.id} onPress={() => setSaisie(s => ({ ...s, importance: i.id }))} style={[styles.reponse, largeur(16, dyslexie ? 7 : 5.9)]} />
@@ -135,7 +135,7 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
         </View>
       ) : calm ? (
         <>
-          <BoutonLavande label="C’est bon" onPress={valider} style={styles.long} />
+          <BoutonLavande label="Confirmer" onPress={valider} style={styles.long} />
           <View style={styles.liens}>
             <LienDiscret label="Annuler" onPress={onFermer} vague={CALME.vague} couleur={lavande.lien} />
             {onSupprimer && <LienDiscret label="Supprimer cette quête" onPress={() => setConfirme(true)} vague={CALME.vague} couleur={lavande.lien} />}
@@ -144,7 +144,7 @@ export function FenetreQuete({ depart, coutDuJour, onValider, onSupprimer, onFer
       ) : (
         <>
           <View style={styles.ligne}>
-            <BoutonPrincipal label="C’est bon" onPress={valider} style={styles.valider} />
+            <BoutonPrincipal label="Confirmer" onPress={valider} style={styles.valider} />
             <BoutonSecondaire compact label="Annuler" onPress={onFermer} style={styles.annuler} />
           </View>
           {onSupprimer && <LienDiscret label="Supprimer cette quête" onPress={() => setConfirme(true)} />}
@@ -178,7 +178,8 @@ const styles = StyleSheet.create({
   question: { color: c.texte },
   ligne: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   reponse: { flexGrow: 1, paddingHorizontal: 4 },
-  genre: { flexBasis: '45%' },
+  genre: { flexGrow: 1, flexBasis: '45%' },
+  aide: { color: c.bloque },
   valider: { flexGrow: 3, flexBasis: 150 },
   annuler: { flexGrow: 2, flexBasis: 110 },
   confirme: { gap: 8 },

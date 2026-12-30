@@ -5,7 +5,7 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTheme } from '../../hooks/useTheme';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonAjouter, BoutonPrincipal, BoutonRond, LienDiscret } from '../boutons';
+import { BoutonAjouter, BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
 import { BandeBonbons } from './BandeBonbons';
 import { Carnet } from './Carnet';
 import { Fantome } from './Fantome';
@@ -59,6 +59,7 @@ export function PageNormale(p: ProprietesPage) {
           </View>
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
           <BandeBonbons onTenir={setTenu} />
+          <BoutonSecondaire compact label="Refaire le questionnaire" onPress={p.refaireLeTest} style={styles.questionnaire} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
           {seule ? (
@@ -78,8 +79,8 @@ export function PageNormale(p: ProprietesPage) {
           ) : (
             <>
               <View style={styles.boutons}>
-                {!!listes.faire.length && <BoutonPrincipal label="Choisis pour moi" onPress={choisir} style={styles.choisir} />}
                 <BoutonAjouter label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
+                {!!listes.faire.length && <LienDiscret taille={15} label="Choisis pour moi" onPress={choisir} couleur={titre} />}
               </View>
               {!!total && (
                 <Carnet
@@ -104,9 +105,9 @@ const styles = StyleSheet.create({
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
   message: { textAlign: 'center' },
-  boutons: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  choisir: { flexGrow: 4, flexBasis: 176, paddingHorizontal: 10 },
-  ajouter: { flexGrow: 3, flexBasis: 134, paddingHorizontal: 6 },
+  questionnaire: { alignSelf: 'center', paddingHorizontal: 24 },
+  boutons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-evenly', gap: 12 },
+  ajouter: { minWidth: 170, paddingHorizontal: 20 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
   fait: { marginHorizontal: 20, marginTop: 2, marginBottom: 6 },
   liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: 12 },

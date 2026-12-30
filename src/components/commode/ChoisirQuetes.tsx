@@ -25,12 +25,13 @@ interface Props {
   basculer: (q: Quete) => void;
   variation: (q: Quete) => number;
   coutDuJour: (cout: number) => number;
+  gainDuJour: (gain: number) => number;
   creer: (saisie: SaisieQuete) => void;
   fermer: () => void;
 }
 
 /** Les quêtes d'un moment de demain. S'ouvre par-dessus la page ; toucher à côté referme et garde les choix. */
-export function ChoisirQuetes({ moment, quetes, choisie, basculer, variation, coutDuJour, creer, fermer }: Props) {
+export function ChoisirQuetes({ moment, quetes, choisie, basculer, variation, coutDuJour, gainDuJour, creer, fermer }: Props) {
   const { text, calm } = useBerryStyle();
   const { t } = useTexteCommode();
   const { bottom } = useSafeAreaInsets();
@@ -72,7 +73,7 @@ export function ChoisirQuetes({ moment, quetes, choisie, basculer, variation, co
           {calm ? <BoutonLavande label={t.bon} onPress={fermer} style={styles.bouton} /> : <BoutonPrincipal label={t.bon} onPress={fermer} style={styles.bouton} />}
           <LienDiscret label={t.uneQuete} onPress={() => setNouvelle(true)} {...(calm && { vague: LAVANDE.vague, couleur: lavande.lien })} />
         </View>
-        {nouvelle && <FenetreQuete coutDuJour={coutDuJour} onFermer={() => setNouvelle(false)} onValider={s => { creer(s); setNouvelle(false); }} />}
+        {nouvelle && <FenetreQuete coutDuJour={coutDuJour} gainDuJour={gainDuJour} onFermer={() => setNouvelle(false)} onValider={s => { creer(s); setNouvelle(false); }} />}
       </View>
     </Modal>
   );

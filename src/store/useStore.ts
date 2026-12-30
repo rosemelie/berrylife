@@ -161,7 +161,7 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   todayScore: number;
@@ -260,9 +260,10 @@ export interface BerryState {
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
   unmarkTodayQuestSkipped: (id: number) => void;
-  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority; type?: string }) => void;
+  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority; type?: string; reward?: number }) => void;
   removeQuestFromBasket: (id: number) => void;
   updateQuestCost: (id: number, cost: number) => void;
+  updateQuestReward: (id: number, reward: number) => void;
   updateQuestLabel: (id: number, label: string) => void;
   updateQuestType: (id: number, type: string) => void;
   updateQuestPriority: (id: number, priority: Priority) => void;
@@ -694,6 +695,9 @@ export const useStore = create<BerryState>()(
       })),
       updateQuestCost: (id, cost) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, cost } : q),
+      })),
+      updateQuestReward: (id, reward) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, reward } : q),
       })),
       updateQuestLabel: (id, label) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, label } : q),

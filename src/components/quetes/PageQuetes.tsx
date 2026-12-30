@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { REWARD_MAP } from '../../data/quetes';
 import { useStore } from '../../store/useStore';
 import { BoutonSecondaire } from '../boutons';
 import { FenetreReglages, Ligne } from '../entree/FenetreReglages';
@@ -26,6 +27,8 @@ interface Props {
   changer: (q: Quete, saisie: SaisieQuete) => void;
   /** Ce qu'un coût prend vraiment aujourd'hui. */
   coutDuJour: (cout: number) => number;
+  /** Ce qu'un repos rend vraiment aujourd'hui. */
+  gainDuJour: (gain: number) => number;
   message?: string;
   refaireLeTest: () => void;
   aller: (page: Ecran) => void;
@@ -40,6 +43,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   ajouter: () => void;
   modifier: (q: Quete) => void;
   ouvrirReglages: () => void;
+  refaireLeTest: () => void;
   /** La quête montrée seule. « Une autre » passe à la suivante. */
   duMoment?: Quete;
   autre: () => void;
@@ -49,7 +53,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   setSeule: (seule: boolean) => void;
 }
 
-export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, refaireLeTest, ...reste }: Props) {
+export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, ...reste }: Props) {
   const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
@@ -67,7 +71,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
   const glissement = useGlisser(deposer);
 
   const page: ProprietesPage = {
-    ...reste, listes, glissement, deposer, seule, setSeule,
+    ...reste, listes, glissement, deposer, seule, setSeule, refaireLeTest,
     duMoment: listes.faire[place],
     choisir: setChoisie,
     autre: () => setChoisie(listes.faire[(place + 1) % listes.faire.length].id),
@@ -85,8 +89,8 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
 
       {saisie && (
         <FenetreQuete
-          depart={modifiee ? { nom: modifiee.label, cout: modifiee.cost, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
-          coutDuJour={coutDuJour}
+          depart={modifiee ? { nom: modifiee.label, cout: modifiee.cost, gain: modifiee.reward ?? REWARD_MAP.repos, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
+          coutDuJour={coutDuJour} gainDuJour={gainDuJour}
           onFermer={fermer}
           onValider={s => { if (modifiee) changer(modifiee, s); else creer(s); fermer(); }}
           onSupprimer={modifiee ? () => { removeQuestFromBasket(modifiee.id); fermer(); } : undefined}
@@ -98,7 +102,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
         {!overstimulatedMode && <Ligne label="Mode focus" aide="Une seule quête à la fois" actif={seule} onChange={() => setSeule(!seule)} />}
         <View style={styles.options}>
           <BoutonSecondaire compact label="Plus de suggestions" onPress={fermerPuis(() => { setSeule(false); reste.supplements.defis.proposer(); })} style={styles.option} />
-          <BoutonSecondaire compact label="Refaire le test" onPress={fermerPuis(refaireLeTest)} style={styles.option} />
+          <BoutonSecondaire compact label="Refaire le questionnaire" onPress={fermerPuis(refaireLeTest)} style={styles.option} />
           <BoutonSecondaire compact label="Tous les réglages" onPress={fermerPuis(() => reste.aller('Paramètres'))} style={styles.option} />
         </View>
       </FenetreReglages>
