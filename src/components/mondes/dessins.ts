@@ -56,6 +56,7 @@ export const DECOR = {
 };
 
 export const TERRARIUM = {
+  dico: require('../../../assets/mondes/livre-dico.webp'),
   fond: require('../../../assets/mondes/terrarium-fond.webp'),
   sol: require('../../../assets/mondes/terrarium-sol.webp'),
   plante: require('../../../assets/mondes/terrarium-plante.webp'),

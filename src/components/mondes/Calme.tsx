@@ -32,6 +32,7 @@ interface Props {
 export function GabaritCalme({ entete, retour, fermer, dessin, bas, titre, phrase, children, liens = [] }: Props) {
   const { text } = useBerryStyle();
   const { haut, width } = useMesures();
+  const moities = liens.length === 2 || liens.length === 3;
   const large = Math.max(NAPPE.l, width);
   // Un titre sur deux lignes : la nappe et le dessin descendent d'autant.
   const [plus, setPlus] = useState(0);
@@ -51,8 +52,8 @@ export function GabaritCalme({ entete, retour, fermer, dessin, bas, titre, phras
         {children}
         {!!liens.length && (
           <View style={styles.liens}>
-            {liens.map(l => (
-              <View key={l.label} style={liens.length === 2 && styles.moitie}>
+            {liens.map((l, i) => (
+              <View key={l.label} style={moities && (i < 2 ? styles.moitie : styles.seul)}>
                 <LienDiscret vagueEntiere taille={16.5} label={l.label} onPress={l.onPress} vague={CALME.vague} couleur={lavande.lien} />
               </View>
             ))}
@@ -102,7 +103,8 @@ const styles = StyleSheet.create({
   titre: { textAlign: 'center', color: lavande.texte },
   phrase: { textAlign: 'center', color: lavande.doux },
   liens: { width: '100%', maxWidth: 342, marginTop: 13, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', columnGap: 12, rowGap: 9 },
-  // Deux liens : chacun au milieu de sa moitié.
+  // Les deux premiers liens : chacun au milieu de sa moitié. Le troisième est seul dessous.
+  seul: { width: '100%', alignItems: 'center' },
   moitie: { flexGrow: 1, flexBasis: 150, alignItems: 'center' },
   liste: { width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 40, gap: 8 },
   enteteListe: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 6 },

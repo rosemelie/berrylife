@@ -27,6 +27,8 @@ interface Props {
   fermer?: () => void;
   /** L'entrée a son grand ciel étoilé. */
   entree?: boolean;
+  /** Sans les petites étoiles du ciel. */
+  sansEtoiles?: boolean;
   /** Le menu du bas n'est pas là. */
   sansMenu?: boolean;
   /** La hauteur que peut prendre le contenu, sous le titre, sans défiler. */
@@ -35,7 +37,7 @@ interface Props {
 }
 
 /** Autour de chaque page de la Safe Place : les étoiles, le haut de page, et le contenu qui défile si besoin. */
-export function PageViolette({ titre, retour, fermer, entree, sansMenu, onHauteur, children }: Props) {
+export function PageViolette({ titre, retour, fermer, entree, sansEtoiles, sansMenu, onHauteur, children }: Props) {
   const { text } = useBerryStyle();
   const { haut, width, k } = useMesures();
   const { bottom } = useSafeAreaInsets();
@@ -48,7 +50,7 @@ export function PageViolette({ titre, retour, fermer, entree, sansMenu, onHauteu
   const ciel = entree ? { source: DECOR.etoilesEntree, h: 460 } : { source: DECOR.etoilesHaut, h: 60 };
   return (
     <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <View style={[styles.etoiles, { height: ciel.h }]}>
+      <View style={[styles.etoiles, { height: ciel.h }, sansEtoiles && styles.cachees]}>
         {Array.from({ length: Math.ceil(width / 390) }, (_, i) => <Image key={i} source={imageNette(ciel.source)} accessible={false} style={{ width: 390, height: ciel.h }} />)}
       </View>
       <ScrollView
@@ -72,6 +74,7 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   decor: { pointerEvents: 'none' },
   etoiles: { position: 'absolute', left: 0, right: 0, top: 0, flexDirection: 'row', overflow: 'hidden', pointerEvents: 'none' },
+  cachees: { opacity: 0 },
   contenu: { flexGrow: 1 },
   entete: { width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', minHeight: ENTETE, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 9 },
   seul: { paddingLeft: 22 },

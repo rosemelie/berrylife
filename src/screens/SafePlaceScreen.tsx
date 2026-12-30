@@ -6,7 +6,6 @@ import { Cadre, useRetour } from '../components/mondes/Cadre';
 import { Passage } from '../components/Passage';
 import { Aide } from '../components/safe-place/Aide';
 import { Dechirer } from '../components/safe-place/Dechirer';
-import { Dico } from '../components/safe-place/Dico';
 import { Emotions } from '../components/safe-place/Emotions';
 import { Entree } from '../components/safe-place/Entree';
 import { MonPlan } from '../components/safe-place/MonPlan';
@@ -69,7 +68,6 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
       case 'plan': return <MonPlan plan={plan} aller={aller} retour={retour} />;
       case 'respirer': return <Respirer retour={retour} />;
       case 'emotions': return <Emotions roue={roue} aller={aller} retour={retour} />;
-      case 'dico': return <Dico retour={retour} />;
       case 'dechirer': return <Dechirer texte={texte} onTexte={setTexte} dechire={dechire} dechirer={() => setDechire(true)} effacer={effacer} retour={retour} />;
       default: return <Partie partie={page} plan={plan} retour={retour} respirer={respirer} />;
     }

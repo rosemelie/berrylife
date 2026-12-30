@@ -1,109 +1,171 @@
-import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { EmotionRoue, NOMS_ROUE } from '../../data/roue-emotions';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
+import { COMPAGNONS_BULLE } from '../boutons/visuels';
 import { useMesures } from '../mondes/Cadre';
-import { BONBONS } from '../quetes/dessins';
-import { DECOR, ROUE } from './dessins';
+import { BARRES, BILLES, ETOILES, TIP } from './dessins';
 import { WHEEL_EMOS } from './donneesEmotions';
 import { Carte, Lien, useMotEntier } from './Elements';
+import { Lune } from './Lune';
 import { joli, NUIT } from './PageViolette';
 import { Roue } from './useRoue';
 
-const COTE = 342;
-const RAYON = 134;
-const nomDe = (id: string | null) => WHEEL_EMOS.find(e => e.id === id)?.label ?? '';
+/** La couleur de chaque bille. */
+const COULEURS: Record<EmotionRoue, string> = {
+  joie: '#FFD75E', tristesse: '#90B4EE', degout: '#A6D77D', peur: '#C6A6EE', colere: '#F58B8F', anxiete: '#FFB86A',
+  envie: '#BFE18A', ennui: '#B9C0DC', embarras: '#F7A9C8', confiance: '#8FD7C1', surprise: '#FEC989', calme: '#A9DCF0',
+};
+/** Sur le croquis, la scène va de 178 à 562. */
+const HAUT = 178;
+const SCENE = { l: 390, h: 384 };
+const CENTRE = { x: 195, y: 358 - HAUT };
+const OVALE = { x: 149, y: 158 };
 
-/** 5. La roue. */
-export function RoueEmotions({ roue, dico }: { roue: Roue; dico: () => void }) {
+const carre = (k: number, x: number, y: number, rayon: number) =>
+  ({ position: 'absolute' as const, left: (x - rayon) * k, top: (y - rayon) * k, width: rayon * 2 * k, height: rayon * 2 * k, borderRadius: rayon * k });
+
+/** 5. La roue : une lune, douze billes, et le mot trouvé. */
+export function RoueEmotions({ roue, aide }: { roue: Roue; aide: () => void }) {
   const { text } = useBerryStyle();
   const { k } = useMesures();
-  const rond = useMotEntier();
-  const { wSel1, wSel2, wInt1, wInt2, wDisplayResult, wNoteText, wDesc } = roue;
-  const place = (x: number, y: number, l: number, h: number) => ({ position: 'absolute' as const, left: x * k, top: y * k, width: l * k, height: h * k });
-  const m = COTE / 2;
+  const { wSel1, wSel2, wInt1, wInt2, eclipse, resultat } = roue;
+  const lecture = [text(15, berryFonts.bouton), styles.lecture];
+  // Interligne 22 sur le croquis : il grandit avec les lettres.
+  const interligne = { lineHeight: Math.max(22, text(15, berryFonts.bouton).lineHeight ?? 22) };
   return (
     <View style={styles.colonne}>
-      <Text style={[text(15.3, berryFonts.bouton), styles.consigne]}>Touche une ou deux émotions.</Text>
-      <View style={{ width: COTE * k, height: COTE * k, alignSelf: 'center' }}>
-        <Image source={imageNette(DECOR.roueFond)} accessible={false} style={place(m - 144, m - 143, 288, 288)} />
-        <View accessible={!!wSel1} accessibilityLabel={wSel2 ? `${nomDe(wSel1)} et ${nomDe(wSel2)}` : nomDe(wSel1)} style={[place(m - 62, m - 62, 124, 124), styles.centre]}>
-          {!!wSel1 && <Text style={[rond(nomDe(wSel1), 14.5, 110 * k), styles.mot]}>{nomDe(wSel1)}</Text>}
-          {!!wSel2 && <Text style={[rond('+', 14.5, 110 * k), styles.plus]}>+</Text>}
-          {!!wSel2 && <Text style={[rond(nomDe(wSel2), 14.5, 110 * k), styles.mot]}>{nomDe(wSel2)}</Text>}
-        </View>
-        {WHEEL_EMOS.map(({ id, label }, i) => {
+      <Text style={[text(15, berryFonts.bouton), styles.consigne]}>Touche une ou deux émotions.</Text>
+      <View style={{ width: SCENE.l * k, height: SCENE.h * k, alignSelf: 'center' }}>
+        <View style={[carre(k, 195, 366 - HAUT, 128), styles.halo, { opacity: 0.06 }]} />
+        <View style={[carre(k, 195, 366 - HAUT, 108), styles.halo, { opacity: 0.09 }]} />
+        <Lune titre={resultat?.titre} x={103} y={274 - HAUT} k={k} />
+        {WHEEL_EMOS.map((emo, i) => {
+          const id = emo.id as EmotionRoue;
           const a = (i / WHEEL_EMOS.length) * 2 * Math.PI;
-          const choisie = id === wSel1 || id === wSel2;
-          return (
-            <Pressable
-              key={id} accessibilityRole="button" accessibilityLabel={choisie ? `${label}, choisie` : label} accessibilityState={{ selected: choisie }} aria-pressed={choisie}
-              onPress={() => roue.wTap(id)}
-              style={({ pressed }) => [place(m + RAYON * Math.sin(a) - 36, m - RAYON * Math.cos(a) - 36, 72, 74), styles.rond, choisie && styles.devant, pressed && styles.appuye]}
-            >
-              <Image source={imageNette(DECOR.roueContour)} accessible={false} style={[place(-6, -6, 84, 88), !choisie && styles.cache]} />
-              <Image source={imageNette(ROUE[id])} accessible={false} style={place(0, 0, 72, 74)} />
-              <Text style={[rond(label, 13, 58 * k), styles.mot]}>{label}</Text>
-            </Pressable>
-          );
+          return <Emotion key={id} id={id} x={CENTRE.x + OVALE.x * Math.sin(a)} y={CENTRE.y - OVALE.y * Math.cos(a)} k={k} choisie={id === wSel1 || id === wSel2} onPress={() => roue.wTap(id)} />;
         })}
       </View>
-      <View style={styles.etoiles}>
-        {!!wSel1 && <Etoiles nom={nomDe(wSel1)} valeur={wInt1} onChange={roue.setWInt1} pleine={BONBONS.bleu} />}
-        {!!wSel2 && <Etoiles nom={nomDe(wSel2)} valeur={wInt2} onChange={roue.setWInt2} pleine={BONBONS.jaune} />}
+      {/* Tout le résultat est annoncé d'un coup, quand il change. */}
+      <Text accessibilityLiveRegion="polite" style={styles.annonce}>{resultat ? [resultat.titre, resultat.note, resultat.definition].filter(Boolean).map(t => joli(t!)).join('. ') : ''}</Text>
+      <View style={styles.jauges}>
+        {wSel1 && <Jauge id={wSel1} valeur={wInt1} onChange={roue.setWInt1} />}
+        {wSel2 && !eclipse && <Jauge id={wSel2} valeur={wInt2} onChange={roue.setWInt2} />}
       </View>
-      {!!wDisplayResult && (
-        <Carte style={styles.carte}>
-          <View accessibilityLiveRegion="polite" style={styles.resultat}>
-            <Text style={[text(20.5, berryFonts.titre), styles.titre]}>{joli(wDisplayResult)}</Text>
-            {!!wNoteText && <Text style={[text(14, berryFonts.bouton), styles.note]}>{joli(wNoteText)}</Text>}
-            {!!wDesc && <Text style={[text(14.8, berryFonts.bouton), styles.desc]}>{joli(wDesc)}</Text>}
-          </View>
-        </Carte>
+      {resultat && (
+        <>
+          <Carte style={styles.carte}>
+            {!!resultat.note && <Text style={[text(13.5, berryFonts.bouton), styles.note]}>{joli(resultat.note)}</Text>}
+            <Text style={[text(15.5, berryFonts.bouton), styles.definition]}>{joli(resultat.definition)}</Text>
+            <Text style={[lecture, interligne]}>{joli(resultat.description)}</Text>
+          </Carte>
+          <CarteTip><Text style={[lecture, interligne, styles.centre]}>{joli(resultat.berryTip)}</Text></CarteTip>
+          {resultat.proposerAide && <Lien label="Besoin d’aide ?" onPress={aide} style={styles.aide} />}
+          <Lien label="Recommencer" onPress={roue.wReset} style={styles.recommencer} />
+        </>
       )}
-      <View style={styles.liens}>
-        {!!wSel1 && <Lien label="Recommencer" onPress={roue.wReset} />}
-        <Lien label="Dico doux" onPress={dico} />
-      </View>
     </View>
   );
 }
 
-function Etoiles({ nom, valeur, onChange, pleine }: { nom: string; valeur: number; onChange: (v: number) => void; pleine: typeof BONBONS.bleu }) {
-  const { text } = useBerryStyle();
+function Emotion({ id, x, y, k, choisie, onPress }: { id: EmotionRoue; x: number; y: number; k: number; choisie: boolean; onPress: () => void }) {
+  const mot = useMotEntier();
+  const immobile = useSansAnimation();
+  const nom = NOMS_ROUE[id];
+  const t = useRef(new Animated.Value(choisie ? 1 : 0)).current;
+  useEffect(() => {
+    if (immobile) { t.setValue(choisie ? 1 : 0); return; }
+    const a = Animated.timing(t, { toValue: choisie ? 1 : 0, duration: 150, useNativeDriver: Platform.OS !== 'web' });
+    a.start();
+    return () => a.stop();
+  }, [choisie, immobile, t]);
+  // La zone à toucher garde sa place : la bille, puis son nom. L'étoile dépasse autour.
+  const L = 74, H = 66;
+  const cx = L / 2, cy = 22;
+  return (
+    <Pressable
+      accessibilityRole="button" accessibilityLabel={choisie ? `${nom}, choisie` : nom} accessibilityState={{ selected: choisie }} aria-pressed={choisie} onPress={onPress}
+      style={({ pressed }) => [{ position: 'absolute', left: (x - cx) * k, top: (y - cy) * k, width: L * k, height: H * k }, choisie && styles.devant, pressed && styles.appuye]}
+    >
+      <Image source={imageNette(BILLES[id])} accessible={false} style={{ position: 'absolute', left: (cx - 18) * k, top: (cy - 18) * k, width: 36 * k, height: 40 * k }} />
+      <Animated.View style={[styles.etoile, { opacity: t, transform: [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+        <View style={[carre(k, cx, cy, 42), { backgroundColor: COULEURS[id], opacity: 0.22 }]} />
+        <View style={[carre(k, cx, cy, 32), { backgroundColor: COULEURS[id], opacity: 0.25 }]} />
+        <Image source={imageNette(ETOILES[id])} accessible={false} style={{ position: 'absolute', left: (cx - 36) * k, top: (cy - 36) * k, width: 72 * k, height: 76 * k }} />
+      </Animated.View>
+      <View style={[styles.nom, { top: (cy + (choisie ? 41 : 28)) * k - 20 }]}>
+        <Text style={[mot(nom, choisie ? 14.5 : 12.5, 78 * k), { color: choisie ? NUIT.accent : NUIT.titre }]}>{nom}</Text>
+      </View>
+    </Pressable>
+  );
+}
+
+function Jauge({ id, valeur, onChange }: { id: EmotionRoue; valeur: number; onChange: (v: number) => void }) {
+  const mot = useMotEntier();
+  const nom = NOMS_ROUE[id];
   return (
     <View style={styles.rangee}>
-      <Text style={[text(14.5, berryFonts.bouton), styles.nom]}>{nom}</Text>
+      <Text style={[mot(nom, 15, 112), styles.nomJauge]}>{nom}</Text>
       {[1, 2, 3, 4, 5].map(i => (
-        <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${nom}, intensité ${i} sur 5`} accessibilityState={{ selected: valeur === i }} aria-pressed={valeur === i} onPress={() => onChange(i)} style={styles.zone}>
-          <Image source={imageNette(i <= valeur ? pleine : BONBONS.gris)} accessible={false} style={styles.etoile} />
+        <Pressable key={i} accessibilityRole="button" accessibilityLabel={`${nom}, niveau ${i} sur 5`} accessibilityState={{ selected: valeur === i }} aria-pressed={valeur === i} onPress={() => onChange(i)} style={styles.zone}>
+          <View style={styles.vide} />
+          <Image source={imageNette(BARRES[id])} accessible={false} style={[styles.barre, i > valeur && styles.cachee]} />
         </Pressable>
       ))}
     </View>
   );
 }
 
+/** La petite carte jaune, avec son étiquette posée sur le bord. */
+function CarteTip({ children }: { children: React.ReactNode }) {
+  const { text } = useBerryStyle();
+  const [taille, setTaille] = useState<Taille>();
+  const [carte, setCarte] = useState<Taille>();
+  return (
+    <View onLayout={({ nativeEvent: { layout } }) => setCarte({ l: layout.width, h: layout.height })} style={styles.tip}>
+      <FondImage visuels={TIP} taille={carte} />
+      <View style={styles.couture} />
+      <View onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })} style={styles.etiquette}>
+        <FondImage visuels={COMPAGNONS_BULLE.berry.etiquette} taille={taille} />
+        <Text accessibilityRole="header" style={[text(17, berryFonts.titre), styles.nomTip]}>Berry Tip</Text>
+      </View>
+      {children}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   colonne: { flexGrow: 1 },
-  consigne: { color: NUIT.aide, textAlign: 'center', marginTop: 5, marginBottom: 0, paddingHorizontal: 12 },
-  centre: { alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
-  mot: { color: c.texte, textAlign: 'center' },
-  plus: { color: c.titre },
-  rond: { alignItems: 'center', justifyContent: 'center', paddingBottom: 3 },
+  consigne: { color: NUIT.aide, textAlign: 'center', marginTop: -2, marginBottom: 6, paddingHorizontal: 12 },
+  halo: { backgroundColor: NUIT.rond, pointerEvents: 'none' },
   devant: { zIndex: 2 },
   appuye: { opacity: 0.8 },
-  cache: { opacity: 0 },
-  etoiles: { marginTop: -6 },
+  etoile: { ...StyleSheet.absoluteFill, pointerEvents: 'none' },
+  nom: { position: 'absolute', left: -20, right: -20, height: 40, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
+  annonce: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },
   // Les zones à toucher font 44 de haut : elles se recouvrent dans le vide entre les deux lignes.
-  rangee: { flexDirection: 'row', alignItems: 'center', width: '100%', maxWidth: 390, alignSelf: 'center', height: 44, marginBottom: -10 },
-  nom: { width: 118, marginRight: 10, textAlign: 'right', color: NUIT.titre },
-  zone: { width: 34, height: 44, alignItems: 'center', justifyContent: 'center' },
-  etoile: { width: 31, height: 31 },
-  carte: { marginTop: 16, minHeight: 93 },
-  resultat: { alignItems: 'center' },
-  titre: { color: c.titre, textAlign: 'center' },
-  note: { color: c.aide, textAlign: 'center' },
-  desc: { color: c.texte, textAlign: 'center', marginTop: 3 },
-  liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 76, marginTop: 2 },
+  jauges: { width: 390, maxWidth: '100%', alignSelf: 'center', marginTop: 4, paddingBottom: 11 },
+  rangee: { flexDirection: 'row', alignItems: 'center', height: 44, marginBottom: -11 },
+  nomJauge: { width: 122, marginRight: 15, textAlign: 'right', color: NUIT.titre },
+  zone: { width: 39, height: 44, alignItems: 'center', justifyContent: 'center' },
+  vide: { width: 33, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF', opacity: 0.2 },
+  barre: { position: 'absolute', left: 0, top: 12, width: 39, height: 20 },
+  cachee: { opacity: 0 },
+  carte: { alignItems: 'stretch', paddingHorizontal: 24, paddingTop: 19, paddingBottom: 26 },
+  note: { color: c.aide, textAlign: 'center', marginBottom: 3 },
+  definition: { color: c.titre, textAlign: 'center', marginBottom: 8 },
+  lecture: { color: c.texte },
+  centre: { textAlign: 'center' },
+  tip: {
+    width: 350, maxWidth: '94%', minHeight: 100, alignSelf: 'center', justifyContent: 'center', marginTop: 34, paddingHorizontal: 26, paddingTop: 28, paddingBottom: 26,
+  },
+  couture: { position: 'absolute', left: 8, right: 8, top: 8, bottom: 12, borderRadius: 17, borderWidth: 2, borderStyle: 'dashed', borderColor: '#E0B45C', pointerEvents: 'none' },
+  etiquette: { position: 'absolute', alignSelf: 'center', top: -19, minWidth: 122, minHeight: 38, paddingHorizontal: 20, paddingBottom: 3, alignItems: 'center', justifyContent: 'center' },
+  nomTip: { color: c.blanc, textAlign: 'center' },
+  aide: { marginTop: 14 },
+  recommencer: { marginTop: 14 },
 });
