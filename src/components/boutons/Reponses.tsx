@@ -36,7 +36,7 @@ export function ReponseImportante({ label, selected, onPress, disabled, multiple
 }
 
 /** 5. Réponse secondaire : reste blanche, avec un bord rouge quand elle est choisie. `action` : elle s'envoie au lieu de se cocher. `compact` : trois sur une ligne. */
-export function ReponseSecondaire({ label, selected, onPress, disabled, multiple, action, compact, style }: Props & { action?: boolean; compact?: boolean }) {
+export function ReponseSecondaire({ label, selected, onPress, disabled, multiple, action, compact, taille = action || compact ? 15.5 : 17, style }: Props & { action?: boolean; compact?: boolean; taille?: number }) {
   const { text } = useBerryStyle();
   return (
     <BoutonImage
@@ -49,7 +49,7 @@ export function ReponseSecondaire({ label, selected, onPress, disabled, multiple
       visuelsChoisis={VISUELS.reponseChoisie}
       style={[styles.secondaire, action && styles.action, disabled && styles.bloquee, style]}
     >
-      <Text style={[text(action || compact ? 15.5 : 17, berryFonts.bouton), styles.texte, { color: selected ? c.titre : c.texte }]}>{label}</Text>
+      <Text style={[text(taille, berryFonts.bouton), styles.texte, { color: selected ? c.titre : c.texte }]}>{label}</Text>
     </BoutonImage>
   );
 }

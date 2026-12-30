@@ -12,10 +12,12 @@ interface Props {
   disabled?: boolean;
   /** Plus serré, quand plusieurs boutons partagent une ligne. */
   compact?: boolean;
+  /** Taille du texte, si elle change. */
+  taille?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-function BoutonCousu({ label, onPress, disabled, compact, style, variante }: Props & { variante: 'principal' | 'secondaire' }) {
+function BoutonCousu({ label, onPress, disabled, compact, taille = compact ? 15.5 : 18.5, style, variante }: Props & { variante: 'principal' | 'secondaire' }) {
   const { text } = useBerryStyle();
   const couleur = variante === 'principal' ? c.blanc : c.secondaire;
   return (
@@ -28,7 +30,7 @@ function BoutonCousu({ label, onPress, disabled, compact, style, variante }: Pro
       style={[styles.bouton, compact && styles.compact, style]}
     >
       {appuye => (
-        <Text style={[text(compact ? 15.5 : 18.5, berryFonts.bouton), styles.texte, { color: disabled ? c.bloque : appuye ? c.blanc : couleur }]}>
+        <Text style={[text(taille, berryFonts.bouton), styles.texte, { color: disabled ? c.bloque : appuye ? c.blanc : couleur }]}>
           {label}
         </Text>
       )}

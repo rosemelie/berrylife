@@ -28,6 +28,7 @@ import { SplashScreen } from './src/screens/SplashScreen';
 import { enDouceur } from './src/components/Passage';
 import { useMouvementReduit } from './src/hooks/useSansAnimation';
 import { MenuBas } from './src/components/menu/MenuBas';
+import { EcranCollection, EcranExercice, EcranMonde, EcranMondes } from './src/components/mondes';
 import { useStore } from './src/store/useStore';
 import { useTheme } from './src/hooks/useTheme';
 
@@ -53,6 +54,10 @@ function MainTabs() {
         })}
       />
       <Tab.Screen name="Jardin" component={JardinScreen} />
+      <Tab.Screen name="Mondes" component={EcranMondes} />
+      <Tab.Screen name="Monde" component={EcranMonde} />
+      <Tab.Screen name="Collection" component={EcranCollection} />
+      <Tab.Screen name="Exercice" component={EcranExercice} options={{ tabBarStyle: { display: 'none' } }} />
       <Tab.Screen name="Journal" component={JournalScreen} />
     </Tab.Navigator>
   );
@@ -65,7 +70,7 @@ const DOUX = {
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();

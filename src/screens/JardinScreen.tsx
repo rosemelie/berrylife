@@ -10,6 +10,7 @@ import { useStore } from '../store/useStore';
 import { useTheme } from '../hooks/useTheme';
 import { colors, spacing } from '../theme';
 import { EnergyGauges } from '../components';
+import { BoutonPrincipal, BoutonSecondaire } from '../components/boutons';
 import { GardenGreenhouse } from '../components/Garden';
 import { isJeuneDay, isWithinFastingHours } from '../data/jeune';
 
@@ -104,6 +105,12 @@ export function JardinScreen() {
       )}
 
       <ScrollView contentContainerStyle={{ paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
+        {/* Entrée provisoire des petits mondes. La marge laisse la place aux icônes du haut. */}
+        <View style={s.mondes}>
+          <BoutonPrincipal compact label="Mes petits mondes" onPress={() => nav.navigate('Mondes')} style={s.versMondes} />
+          <BoutonSecondaire compact label="Ma collection" onPress={() => nav.navigate('Collection')} style={s.versMondes} />
+        </View>
+
         {/* 1. Jardin — zone visuelle principale, pleine largeur. Les icônes overstimulé/réglages
             déjà flottantes en haut à droite sur tout l'app (App.tsx, GlobalTopIcons) se
             superposent naturellement ici puisque le Jardin est désormais le tout premier bloc. */}
@@ -211,6 +218,9 @@ export function JardinScreen() {
 const s = StyleSheet.create({
   root: { flex: 1 },
   fruitBg: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, zIndex: 0 },
+
+  mondes: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 50, paddingHorizontal: 12, paddingBottom: 6 },
+  versMondes: { flexGrow: 1, flexBasis: 150 },
 
   statusBlock: { marginHorizontal: spacing.lg, marginTop: spacing.lg, borderRadius: 18, borderWidth: 1.5, padding: 16, gap: 6, zIndex: 1 },
   statusTitle: { marginBottom: 2 },

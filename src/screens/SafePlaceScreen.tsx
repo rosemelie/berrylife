@@ -313,6 +313,8 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
   // Permet une redirection directe depuis un autre écran (ex. chip spécial "idée noire" du
   // Panier du jour → action_prioritaire redirect_crise) vers l'onglet Crise sans étape intermédiaire.
   const [tab, setTab] = useState<Tab>(route?.params?.initialTab ?? 'emotions');
+  // La page reste ouverte en fond : une nouvelle demande, comme « Mon plan de crise », change aussi d'onglet.
+  useEffect(() => { if (route?.params?.initialTab) setTab(route.params.initialTab); }, [route?.params]);
 
   // Déchirer le papier
   const [ventText, setVentText] = useState('');
