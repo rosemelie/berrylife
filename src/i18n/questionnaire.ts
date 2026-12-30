@@ -2,7 +2,7 @@ import { AppLanguage } from '../store/useStore';
 
 const fr = {
   question: (n: number, total: number) => `Question ${n} sur ${total}`, retour: 'Retour', suivant: 'Suivant',
-  niveaux: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Toujours'], nsp: 'Je ne sais pas', plusieurs: 'Tu peux en choisir plusieurs.', plusieursCourt: 'plusieurs choix possibles',
+  niveaux: ['Jamais', 'Rarement', 'Parfois', 'Souvent', 'Toujours'], nsp: 'Je ne sais pas', plusieurs: 'Tu peux en choisir plusieurs.', plusieursCourt: 'plusieurs choix possibles', une: 'Choisis une seule réponse.', uneCourt: 'une seule réponse',
   phrases: [
     'Tu manques d’énergie au quotidien.',
     'Tu remets à plus tard des choses que tu as pourtant envie de faire.',
@@ -45,7 +45,7 @@ export type TexteQuestionnaire = typeof fr;
 
 const en: TexteQuestionnaire = {
   question: (n, total) => `Question ${n} of ${total}`, retour: 'Back', suivant: 'Next',
-  niveaux: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'], nsp: 'I don’t know', plusieurs: 'You can pick several.', plusieursCourt: 'several choices possible',
+  niveaux: ['Never', 'Rarely', 'Sometimes', 'Often', 'Always'], nsp: 'I don’t know', plusieurs: 'You can pick several.', plusieursCourt: 'several choices possible', une: 'Pick one answer.', uneCourt: 'one answer',
   phrases: [
     'You lack energy in daily life.',
     'You put off things you actually want to do.',
@@ -87,7 +87,7 @@ const en: TexteQuestionnaire = {
 
 const es: TexteQuestionnaire = {
   question: (n, total) => `Pregunta ${n} de ${total}`, retour: 'Atrás', suivant: 'Siguiente',
-  niveaux: ['Nunca', 'Pocas veces', 'A veces', 'A menudo', 'Siempre'], nsp: 'No lo sé', plusieurs: 'Puedes elegir varias.', plusieursCourt: 'varias opciones posibles',
+  niveaux: ['Nunca', 'Pocas veces', 'A veces', 'A menudo', 'Siempre'], nsp: 'No lo sé', plusieurs: 'Puedes elegir varias.', plusieursCourt: 'varias opciones posibles', une: 'Elige una sola respuesta.', uneCourt: 'una sola respuesta',
   phrases: [
     'Te falta energía en el día a día.',
     'Dejas para más tarde cosas que en realidad quieres hacer.',

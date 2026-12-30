@@ -69,20 +69,20 @@ const ICONES: Record<string, ImageSourcePropType> = {
 };
 
 /** Plusieurs réponses possibles : des sachets sur la nappe, ou une liste sur le fil. */
-export function Sachets({ options, choisis, onToucher }: { options: (Choix & { icone: string })[]; choisis: string[]; onToucher: (id: string) => void }) {
+export function Sachets({ options, choisis, onToucher, unique }: { options: (Choix & { icone: string })[]; choisis: string[]; onToucher: (id: string) => void; unique?: boolean }) {
   const { calm } = useBerryStyle();
   const grandes = useGrandesLettres();
   const { height } = useTaillePage();
   // Les sachets prennent la hauteur de la nappe.
   const haut = Math.max(134, Math.min(200, (height - 345) / Math.ceil(options.length / 2) - 14));
-  if (calm) return <ListeFil options={options} choisis={choisis} onToucher={onToucher} pas={options.length > 4 ? 74 : 90} />;
-  if (grandes) return <View style={styles.papier}><ListeFil options={options} choisis={choisis} onToucher={onToucher} /></View>;
+  if (calm) return <ListeFil unique={unique} options={options} choisis={choisis} onToucher={onToucher} pas={options.length > 4 ? 74 : 90} />;
+  if (grandes) return <View style={styles.papier}><ListeFil unique={unique} options={options} choisis={choisis} onToucher={onToucher} /></View>;
   return (
     <View style={styles.sacs}>
       {options.map(({ id, label, icone }, i) => {
         const mis = choisis.includes(id);
         return (
-          <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: mis }} aria-checked={mis} onPress={() => onToucher(id)} style={({ pressed }) => [styles.sac, { minHeight: haut }, pressed && styles.appui]}>
+          <Pressable key={id} accessibilityRole={unique ? 'radio' : 'checkbox'} accessibilityLabel={label} accessibilityState={{ checked: mis }} aria-checked={mis} onPress={() => onToucher(id)} style={({ pressed }) => [styles.sac, { minHeight: haut }, pressed && styles.appui]}>
             <Image source={SACS[COULEUR_SAC[i]]} accessible={false} resizeMode="stretch" style={styles.fond} />
             <Image source={ICONES[icone]} accessible={false} resizeMode="contain" style={styles.icone} />
             <Text style={styles.motSac}>{label}</Text>

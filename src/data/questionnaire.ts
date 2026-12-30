@@ -24,6 +24,8 @@ export const CHOIX: { icone: string; pour: Cle[] }[][] = [
   [{ icone: 'cerises', pour: ['berry', 'cherry'] }, { icone: 'piles', pour: ['malika', 'olive'] }, { icone: 'loupe', pour: ['memelou'] }],
   [{ icone: 'eclair', pour: ['memelou'] }, { icone: 'pile', pour: ['cherry', 'mure'] }, { icone: 'tourbillon', pour: ['malika', 'olive'] }, { icone: 'soleilnuage', pour: ['berry'] }],
 ];
+/** La question « énergie physique et mentale » : une seule réponse, et c’est elle qui décide des jauges séparées. */
+export const QUESTION_ENERGIE = 3;
 export const NB_ECHELLES = ECHELLES.length;
 export const NB_QUESTIONS = NB_ECHELLES + CHOIX.length;
 
@@ -66,7 +68,7 @@ export function confortsConseilles(fonctionnements: string[], { echelles, choix 
     cloche: a('tdah', 'burnout') || fort(6),
     lune: false,
     escargot: a('autisme', 'anxiete') || fort(7),
-    coeurs: a('fatigue', 'burnout') || !!choix[3]?.includes(1),
+    coeurs: choix[QUESTION_ENERGIE]?.length ? choix[QUESTION_ENERGIE].includes(1) : a('fatigue', 'burnout'),
     tel: a('tdah'),
     livre: a('dyslexie'),
   })[cle]);

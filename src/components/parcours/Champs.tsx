@@ -154,7 +154,7 @@ export function ChoixLibre({ options, valeur, onChange, titre, ecrire, tonMot, f
 }
 
 /** Une liste à cocher : un rond par ligne, enfilé sur le fil. `passer` : la dernière ligne, avec sa petite pelote. */
-export function ListeFil({ options, choisis, onToucher, passer, pas = 63 }: { options: Choix[]; choisis: string[]; onToucher: (id: string) => void; passer?: Choix; pas?: number }) {
+export function ListeFil({ options, choisis, onToucher, passer, pas = 63, unique }: { options: Choix[]; choisis: string[]; onToucher: (id: string) => void; passer?: Choix; pas?: number; unique?: boolean }) {
   const { calm, text } = useBerryStyle();
   const espace = useEspace();
   return (
@@ -162,7 +162,7 @@ export function ListeFil({ options, choisis, onToucher, passer, pas = 63 }: { op
       {options.map(({ id, label }, i) => {
         const mis = choisis.includes(id);
         return (
-          <Pressable key={id} accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: mis }} aria-checked={mis} onPress={() => onToucher(id)} style={[styles.ligneListe, calm && { minHeight: Math.max(48, espace(pas)) }]}>
+          <Pressable key={id} accessibilityRole={unique ? 'radio' : 'checkbox'} accessibilityLabel={label} accessibilityState={{ checked: mis }} aria-checked={mis} onPress={() => onToucher(id)} style={[styles.ligneListe, calm && { minHeight: Math.max(48, espace(pas)) }]}>
             <Prise cle={`point${i}`} style={[styles.rond, mis && styles.rondPlein]}>
               {mis && <Svg width={22} height={22} viewBox="0 0 26 26"><Path d="M7 14l4 5l9 -11" fill="none" stroke="#fff" strokeWidth={3.8} strokeLinecap="round" strokeLinejoin="round" /></Svg>}
             </Prise>

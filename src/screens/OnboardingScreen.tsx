@@ -7,7 +7,7 @@ import { useEspace } from '../components/parcours/Fil';
 import { CherieDebout, PageParcours } from '../components/parcours/PageParcours';
 import { MotsNiveaux, Niveaux, Sachets } from '../components/parcours/Questions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
-import { CHOIX, NB_ECHELLES, NB_QUESTIONS, Reponses, confortsConseilles, trouverCompagnon } from '../data/questionnaire';
+import { CHOIX, NB_ECHELLES, NB_QUESTIONS, QUESTION_ENERGIE, Reponses, confortsConseilles, trouverCompagnon } from '../data/questionnaire';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useConforts } from '../hooks/useConforts';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
@@ -48,11 +48,13 @@ export function OnboardingScreen() {
     const pris = rep.choix[q] ?? [];
     const noter = (l: number[]) => { const choix = [...rep.choix]; choix[q] = l; setRep({ ...rep, choix }); };
     const nsp = <LienDiscret label={t.nsp} onPress={() => { noter([]); setN(n + 1); }} />;
+    const unique = q === QUESTION_ENERGIE;
     return (
-      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={calm ? t.plusieurs : undefined} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={calm ? progres : { ...progres, texte: `${progres.texte} · ${t.plusieursCourt}` }} retour={retour} suivant={suivant}>
+      <PageParcours cle={`q${n}`} titre={t.choix[q].titre} aide={calm ? (unique ? t.une : t.plusieurs) : undefined} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={calm ? progres : { ...progres, texte: `${progres.texte} · ${unique ? t.uneCourt : t.plusieursCourt}` }} retour={retour} suivant={suivant}>
         <Sachets
           options={t.choix[q].options.map((label, i) => ({ id: String(i), label, icone: CHOIX[q][i].icone }))} choisis={pris.map(String)}
-          onToucher={id => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : [...pris, i]); }}
+          onToucher={id => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : unique ? [i] : [...pris, i]); }}
+          unique={unique}
         />
         {calm ? <PasserFil label={t.nsp} onPress={() => { noter([]); setN(n + 1); }} /> : <View style={styles.pastille}>{nsp}</View>}
       </PageParcours>
@@ -68,7 +70,10 @@ export function OnboardingScreen() {
   const cle = trouverCompagnon(rep);
   const { nom, corps } = DESSINS_COMPAGNONS[cle];
   const commencer = () => {
-    confortsConseilles(store.userNeurodivergences, rep).forEach(k => { if (!actif(k)) changer(k); });
+    const conseilles = confortsConseilles(store.userNeurodivergences, rep);
+    conseilles.forEach(k => { if (!actif(k)) changer(k); });
+    // Une réponse claire à la question des jauges l’emporte sur un ancien réglage.
+    if (rep.choix[QUESTION_ENERGIE]?.length && !conseilles.includes('coeurs') && actif('coeurs')) changer('coeurs');
     store.setCompanion(cle);
     store.setHasOnboarded(true);
   };
