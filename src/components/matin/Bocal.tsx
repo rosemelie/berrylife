@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
@@ -25,7 +26,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const immobile = useSansAnimation();
-  const { bonbonsCurrent: nombre, hideIfLow } = useStore();
+  const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow } = useStore();
   const aPoser = Math.min(MAX, nombre);
   const [poses, setPoses] = useState(0);
   const vus = immobile ? aPoser : Math.min(poses, aPoser);
@@ -37,7 +38,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
     return () => clearInterval(m);
   }, [fini, aPoser]);
 
-  const cache = hideIfLow && nombre <= 2;
+  const cache = hideIfLow && estBas(nombre, bonbonsMax);
   const titre = !fini ? 'Ton bocal se remplit…' : cache ? 'Tout doux aujourd’hui' : `${mot(nombre)} pour aujourd’hui`;
   const phrase = phraseDuMatin(choisis, nombre <= 2);
   const bouton = <BoutonsPage droite={{ label: 'Voir mes quêtes', onPress: suite }} />;

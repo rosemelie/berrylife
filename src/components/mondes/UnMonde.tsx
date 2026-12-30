@@ -54,7 +54,7 @@ function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
         <View style={{ marginLeft: 25 * k }}><BocalMonde monde={monde.id} largeur={158 * k} /></View>
         {lecons.length ? (
           <Bulle papier nom="Chérie" style={styles.bulle}>
-            <Text style={texte}>Tu as déjà fini {monde.finies}{'\u00A0'}leçons. Choisis la{'\u00A0'}suite{'\u00A0'}!</Text>
+            <Text style={texte}>{monde.finies ? `Tu as déjà fini ${monde.finies}\u00A0leçon${monde.finies > 1 ? 's' : ''}. Choisis la\u00A0suite\u00A0!` : 'Choisis par où commencer, quand tu veux.'}</Text>
             <View accessible accessibilityLabel={avancee(monde)} style={styles.etoiles}><Etoiles finies={monde.finies} total={monde.total} taille={21} /></View>
           </Bulle>
         ) : (

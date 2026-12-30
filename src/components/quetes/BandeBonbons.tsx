@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
@@ -13,7 +14,7 @@ export function BandeBonbons({ onTenir }: { onTenir: (tenu: boolean) => void }) 
   const { bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
   const [large, setLarge] = useState(0);
   // Réglage « Masquer si trop bas ».
-  const cache = hideIfLow && reste <= 2;
+  const cache = hideIfLow && estBas(reste, bonbonsMax);
   const boite = !cache && reste > 0 && large > 0;
   const echelle = Math.min(1, large / BOITE.l);
   return (

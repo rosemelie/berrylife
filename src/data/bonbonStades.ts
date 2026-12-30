@@ -15,6 +15,9 @@ export type BonbonStade = 'remplie' | 'normale' | 'gourmande' | 'affamee' | 'mal
 
 export const STADE_ORDER: BonbonStade[] = ['remplie', 'normale', 'gourmande', 'affamee', 'malade'];
 
+/** « Bas » : un quart du bocal ou moins, comme le dit le réglage « Cacher le chiffre ». */
+export const estBas = (reste: number, max: number) => reste <= max * 0.25;
+
 export function getBonbonStade(current: number, max: number): BonbonStade {
   const ratio = max > 0 ? Math.min(current / max, 1) : 0;
   if (ratio >= 0.9) return 'remplie';

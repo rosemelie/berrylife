@@ -169,7 +169,7 @@ export function SettingsScreen() {
           {interrupteur('separateGaugesEnabled', 'Tête et corps séparés', 'Des jauges à part pour la tête, le corps et la douleur.')}
           {interrupteur('morningQuiz', 'Le point du matin', 'Si tu le passes, on prend la moyenne de tes 7 derniers jours.')}
           {interrupteur('alertAt75', 'Me dire de lever le pied', 'Quand j’ai utilisé 75 % de mon énergie.')}
-          {interrupteur('hideIfLow', 'Cacher le chiffre s’il est bas', 'Un mot doux le remplace, sous 25 %.')}
+          {interrupteur('hideIfLow', 'Cacher mon bocal s’il est bas', 'Sous 25 %, un mot doux le remplace.')}
         </Carte>
         <Carte titre="Mon suivi">
           {interrupteur('tracksPeriods', 'J’ai des menstruations', 'Pour adapter tes questions du matin.')}

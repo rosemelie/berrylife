@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -31,11 +32,11 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
   const mot = useMotBonbon();
   const haut = useSafeAreaInsets().top;
   const { width } = useTaillePage();
-  const { bonbonsCurrent: reste, hideIfLow } = useStore();
+  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
   const [tenu, setTenu] = useState(false);
 
   const quete = p.duMoment;
-  const cache = hideIfLow && reste <= 2;
+  const cache = hideIfLow && estBas(reste, bonbonsMax);
   const ilReste = cache ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(reste)}`;
   const effet = quete ? p.variation(quete) : 0;
   const phrase = !quete ? ilReste
@@ -85,7 +86,7 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const haut = useSafeAreaInsets().top;
-  const { bonbonsCurrent, hideIfLow } = useStore();
+  const { bonbonsCurrent, bonbonsMax, hideIfLow } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('faire');
 
   useEffect(() => {
@@ -117,7 +118,7 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
         >
           <AjouterLavande label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>
-            {hideIfLow && bonbonsCurrent <= 2 ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(bonbonsCurrent)}`}
+            {hideIfLow && estBas(bonbonsCurrent, bonbonsMax) ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(bonbonsCurrent)}`}
           </Text>
         </Carnet>
         <Supplements {...p.supplements} titre={lavande.titre} doux={lavande.doux} />

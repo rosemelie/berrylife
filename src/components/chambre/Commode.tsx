@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
@@ -38,7 +39,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
     const noms = posees.filter(q => q.moment === m).map(q => q.label);
     return noms.length ? [`${t.moments[m]}\u00A0: ${noms.join(', ')}`] : [];
   });
-  const cache = hideIfLow && reste <= 2;
+  const cache = hideIfLow && estBas(reste, bonbonsMax);
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);
   const etroit = (police.fontSize ?? 15) > 17;
@@ -55,9 +56,12 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
       )}
       <View style={{ width: l }}>
         <View style={[styles.pose, etroit && styles.empile, { paddingHorizontal: 24 * k }]}>
-          <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
-            <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
-          </View>
+          {/* Bas, et la personne ne veut pas le voir : le bocal s’en va avec le chiffre. */}
+          {!cache && (
+            <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
+              <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+            </View>
+          )}
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
               <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>

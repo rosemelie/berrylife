@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { BoutonPrincipal, LienDiscret } from '../boutons';
 import { BoutonImage } from '../boutons/BoutonImage';
@@ -85,7 +86,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
     <View style={[styles.contenu, { width: large, backgroundColor: calm ? lavande.fond : '#F8BFC2' }]} onLayout={e => setHauteur(e.nativeEvent.layout.height)}>
       {!calm && <Nappe l={large} h={hauteur} />}
       <BocalDemain
-        nombre={bocal} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
+        nombre={bocal} reste={s.hideIfLow && estBas(s.bonbonsCurrent, s.bonbonsMax) ? undefined : s.bonbonsCurrent}
         apres={posees.length ? Math.max(0, Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
       />
       <View style={[styles.aide, !calm && styles.papier]}>

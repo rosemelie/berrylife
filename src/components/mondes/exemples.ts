@@ -8,8 +8,8 @@ export interface Monde { id: IdMonde; nom: string; finies: number; total: number
 
 export const RANGEES: { nom: string; mondes: Monde[] }[] = [
   { nom: 'Mon corps', mondes: [
-    { id: 'energie', nom: 'Mon énergie', finies: 2, total: 5 },
-    { id: 'repos', nom: 'Le repos', finies: 1, total: 3 },
+    { id: 'energie', nom: 'Mon énergie', finies: 0, total: 5 },
+    { id: 'repos', nom: 'Le repos', finies: 0, total: 3 },
     { id: 'douleurs', nom: 'Mes douleurs', finies: 0, total: 4 },
   ] },
   { nom: 'Ma tête', mondes: [
@@ -18,19 +18,19 @@ export const RANGEES: { nom: string; mondes: Monde[] }[] = [
     { id: 'lancer', nom: 'Me lancer', finies: 0, total: 3 },
   ] },
   { nom: 'Mon cœur', mondes: [
-    { id: 'douceur', nom: 'Ma douceur', finies: 3, total: 3 },
+    { id: 'douceur', nom: 'Ma douceur', finies: 0, total: 3 },
     { id: 'confiance', nom: 'Ma confiance', finies: 0, total: 3 },
     { id: 'limites', nom: 'Mes limites', finies: 0, total: 3 },
   ] },
 ];
 export const MONDES = RANGEES.flatMap(r => r.mondes);
-const CRISE: Monde = { id: 'crise', nom: 'Mon plan de crise', finies: 2, total: 5 };
+const CRISE: Monde = { id: 'crise', nom: 'Mon plan de crise', finies: 0, total: 5 };
 /** Dix cartes, six par page. */
 export const COLLECTION = [...MONDES.slice(0, 5), CRISE, ...MONDES.slice(5)];
 export const trouverMonde = (id?: string) => MONDES.find(m => m.id === id) ?? MONDES[0];
 
 /** « 2 leçons finies sur 5 » */
-export const avancee = ({ finies, total }: Monde) => `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}`;
+export const avancee = ({ finies, total }: Monde) => (finies ? `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}` : `${total} leçons à découvrir`);
 
 export type IdPartie = 'sol' | 'plante' | 'moi' | 'coccinelle' | 'herbe' | 'couvercle';
 interface Explication { bulle: string; titre: string; phrase: string }
@@ -45,7 +45,7 @@ export const ACCUEIL_TERRARIUM: Explication = {
 };
 /** Dans l'ordre de « Explique-moi ». */
 export const PARTIES: Partie[] = [
-  { id: 'sol', nom: 'Le sol', zone: { x: 26, y: 226, l: 218, h: 54 }, bulle: 'Le sol, c’est ton repos. Tu as pris 3\u00A0pauses cette semaine\u00A0: il a épaissi\u00A0!', titre: 'Le sol, c’est ton repos', phrase: '3 pauses cette semaine' },
+  { id: 'sol', nom: 'Le sol', zone: { x: 26, y: 226, l: 218, h: 54 }, bulle: 'Le sol, c’est ton repos. Il épaissit avec tes pauses.', titre: 'Le sol, c’est ton repos', phrase: 'Il épaissit avec tes pauses' },
   { id: 'plante', nom: 'La plante', zone: { x: 100, y: 112, l: 112, h: 112 }, bulle: 'La plante, c’est ton parcours. Elle pousse quand tu finis une leçon.', titre: 'La plante, c’est ton parcours', phrase: 'Elle pousse avec tes leçons' },
   { id: 'moi', nom: 'Moi', zone: { x: 38, y: 134, l: 60, h: 92 }, bulle: 'Là, c’est toi\u00A0! Tu grandis à ton rythme.', titre: 'Là, c’est toi', phrase: 'Tu grandis à ton rythme' },
   { id: 'coccinelle', nom: 'La coccinelle', zone: { x: 156, y: 111, l: 44, h: 44 }, bulle: 'Une coccinelle est venue te voir. Elle passe quand elle veut.', titre: 'Une coccinelle', phrase: 'Elle est venue te voir' },

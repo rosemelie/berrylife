@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { estBas } from '../../data/bonbonStades';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { BoutonPrincipal, LienDiscret } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
@@ -54,7 +55,7 @@ function Calcul({ matin }: { matin: Matin }) {
   const autres = comptes.length - MAX;
   const total = matin.effets.reduce((somme, e) => somme + e.effet, 0);
   const nuit = NUITS.find(n => n.id === matin.nuit)?.mot;
-  const cache = hideIfLow && matin.bonbonsDebut <= 2;
+  const cache = hideIfLow && estBas(matin.bonbonsDebut, matin.tailleBocal);
   const fort = calm ? lavande.bouton : c.titre;
   const trait = [styles.trait, { borderColor: calm ? lavande.bord : '#F0A8C8' }];
 
