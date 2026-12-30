@@ -11,6 +11,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { JourScreen } from './src/screens/JourScreen';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { JardinScreen } from './src/screens/JardinScreen';
+import { EcranJauges } from './src/components/jauges/EcranJauges';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { QuetesScreen } from './src/screens/QuetesScreen';
@@ -55,6 +56,7 @@ function MainTabs() {
       />
       <Tab.Screen name="Jardin" component={EcranTerrarium} />
       <Tab.Screen name="AncienJardin" component={JardinScreen} />
+      <Tab.Screen name="Jauges" component={EcranJauges} />
       <Tab.Screen name="Mondes" component={EcranMondes} />
       <Tab.Screen name="Monde" component={EcranMonde} />
       <Tab.Screen name="Collection" component={EcranCollection} />
@@ -71,7 +73,7 @@ const DOUX = {
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();

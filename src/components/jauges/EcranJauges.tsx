@@ -1,0 +1,76 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Image, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
+import Svg, { Ellipse } from 'react-native-svg';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useStore } from '../../store/useStore';
+import { imageNette } from '../boutons/imageNette';
+import { Cadre, useRetour } from '../mondes/Cadre';
+import { boutonCalme, GabaritCalme } from '../mondes/Calme';
+import { BoutonLavande } from '../quetes/BoutonsLavande';
+import { dessinsDe, JAUGES } from './dessins';
+import { CORPS_EXEMPLE, DOULEUR_EXEMPLE } from './exemples';
+import { Jauge } from './Jauge';
+import { NomJauge, NOMS, useJauges } from './useJauges';
+
+const TOUTES: NomJauge[] = ['tete', 'corps', 'douleur'];
+/** Sur la nappe : le dessin, sa place, et son ombre (largeur, hauteur, distance sous le dessin). */
+const SCENE = {
+  tete: { l: 268, h: 268, bas: 52, ombre: { l: 140, h: 17, dessous: 3 } },
+  corps: { l: 190, h: 271, bas: 47, ombre: { l: 120, h: 18, dessous: 2 } },
+  douleur: { l: 200, h: 200, bas: 68, ombre: { l: 120, h: 18, dessous: 15 } },
+};
+
+/** Les jauges en Overstimulated, une seule à la fois. Ouverte depuis l'accueil. */
+export function EcranJauges() {
+  const nav = useNavigation() as any;
+  const { calm } = useBerryStyle();
+  const devant = useIsFocused();
+  const { companion, separateGaugesEnabled } = useStore();
+  const dejaFait = useStore(s => s.todayBasket.length > 0);
+  const [nom, setNom] = useState<NomJauge>('tete');
+  const [change, setChange] = useState(false);
+  // Gardés dans la page seulement.
+  const [corps, setCorps] = useState(CORPS_EXEMPLE);
+  const [douleur, setDouleur] = useState(DOULEUR_EXEMPLE);
+  const etat = useJauges(corps, douleur)[nom];
+  const accueil = () => nav.navigate('Accueil');
+  useRetour(accueil);
+  // En quittant la page, on repart de la tête.
+  useFocusEffect(useCallback(() => () => { setNom('tete'); setChange(false); }, []));
+  // En Normal, les jauges sont déjà sur l'accueil.
+  const ici = calm && separateGaugesEnabled;
+  useEffect(() => { if (devant && !ici) accueil(); }, [devant, ici]);
+
+  const dessins = dessinsDe(companion);
+  const { l, h, bas, ombre } = SCENE[nom];
+  const source = nom === 'corps' ? dessins.entier : imageNette(nom === 'tete' ? dessins.tete : JAUGES.douleur);
+  return (
+    <Cadre>
+      <GabaritCalme
+        entete="Mon énergie" retour={accueil} bas={bas} titre={NOMS[nom]} phrase={etat.valeur}
+        dessin={(
+          <View style={{ width: l, height: h }}>
+            <Svg width={ombre.l} height={ombre.h} style={{ position: 'absolute', left: (l - ombre.l) / 2, bottom: -ombre.dessous }}>
+              <Ellipse cx={ombre.l / 2} cy={ombre.h / 2} rx={ombre.l / 2} ry={ombre.h / 2} fill="#F0DEE6" />
+            </Svg>
+            <Image source={source} accessible={false} style={{ width: l, height: h }} />
+          </View>
+        )}
+        liens={TOUTES.filter(n => n !== nom).map(n => ({ label: NOMS[n], onPress: () => { setNom(n); setChange(false); } }))}
+      >
+        <View style={styles.jauge}>
+          <Jauge etat={etat} pansement={{ l: 66, h: 34, pas: 70 }} onChange={change ? (nom === 'corps' ? setCorps : setDouleur) : undefined} />
+        </View>
+        {nom === 'tete'
+          ? <BoutonLavande label={dejaFait ? 'Refaire le point' : 'Faire le point'} onPress={() => nav.navigate('Quête', { refaire: true })} style={styles.bouton} />
+          : <BoutonLavande label={change ? 'C’est bon' : 'Changer'} onPress={() => setChange(!change)} style={styles.bouton} />}
+      </GabaritCalme>
+    </Cadre>
+  );
+}
+
+const styles = StyleSheet.create({
+  jauge: { minHeight: 60, marginTop: -6, justifyContent: 'center' },
+  bouton: { ...boutonCalme, marginTop: 4, marginBottom: 6 },
+});

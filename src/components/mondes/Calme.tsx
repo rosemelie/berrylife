@@ -51,7 +51,11 @@ export function GabaritCalme({ entete, retour, fermer, dessin, bas, titre, phras
         {children}
         {!!liens.length && (
           <View style={styles.liens}>
-            {liens.map(l => <LienDiscret key={l.label} taille={16.5} label={l.label} onPress={l.onPress} vague={CALME.vague} couleur={lavande.lien} />)}
+            {liens.map(l => (
+              <View key={l.label} style={liens.length === 2 && styles.moitie}>
+                <LienDiscret vagueEntiere taille={16.5} label={l.label} onPress={l.onPress} vague={CALME.vague} couleur={lavande.lien} />
+              </View>
+            ))}
           </View>
         )}
       </View>
@@ -97,7 +101,9 @@ const styles = StyleSheet.create({
   bloc: { width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', alignItems: 'center', gap: 4, paddingHorizontal: 20, paddingTop: 2 },
   titre: { textAlign: 'center', color: lavande.texte },
   phrase: { textAlign: 'center', color: lavande.doux },
-  liens: { width: '100%', maxWidth: 350, marginTop: 13, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', columnGap: 12, rowGap: 9 },
+  liens: { width: '100%', maxWidth: 342, marginTop: 13, flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', columnGap: 12, rowGap: 9 },
+  // Deux liens : chacun au milieu de sa moitié.
+  moitie: { flexGrow: 1, flexBasis: 150, alignItems: 'center' },
   liste: { width: '100%', maxWidth: LARGEUR_MAX, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 40, gap: 8 },
   enteteListe: { minHeight: 66, flexDirection: 'row', alignItems: 'center', gap: 6 },
   fleche: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
