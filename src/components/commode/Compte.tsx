@@ -55,8 +55,10 @@ function Calcul({ matin }: { matin: Matin }) {
   // « Exténué·e » et « rayonnant·e » décident seuls de la taille du bocal : eux seuls ont compté.
   const seul = matin.force === 'force_minimum' ? 'extenuee' : matin.force === 'force_maximum' ? 'rayonnante' : null;
   const comptes = seul ? [] : matin.effets.filter(e => e.effet && !sensible(e.id)).sort((a, b) => Math.abs(b.effet) - Math.abs(a.effet));
-  const autres = comptes.length - MAX;
-  const total = matin.effets.reduce((somme, e) => somme + e.effet, 0);
+  const somme = (effets: Matin['effets']) => effets.reduce((s, e) => s + e.effet, 0);
+  const total = somme(matin.effets);
+  // Ceux qui ne sont pas nommés (trop nombreux, ou sensibles) comptent aussi : sans eux, l’addition ne tombe pas juste.
+  const autres = seul ? 0 : total - somme(comptes.slice(0, MAX));
   const nuit = NUITS.find(n => n.id === matin.nuit)?.mot;
   const cache = hideIfLow && estBas(matin.bonbonsDebut, matin.tailleBocal);
   // Ce que la nuit ajoute à ce qui restait, puis ce qui déborde du bocal.
@@ -69,7 +71,7 @@ function Calcul({ matin }: { matin: Matin }) {
       <Carte>
         {seul && <Rang nom={motDe(seul)} valeur={seul === 'extenuee' ? t.petitBocal : t.grandBocal} />}
         {comptes.slice(0, MAX).map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={`${signe(e.effet * 10)}\u00A0%`} />)}
-        {autres > 0 && <Rang nom={t.autres(autres)} />}
+        {autres !== 0 && <Rang nom={t.autresRessentis} valeur={`${signe(autres * 10)}\u00A0%`} />}
         {nuit && <Rang nom={t.maNuit} valeur={nuit.toLowerCase()} />}
         {/* Calcul ouvert : le total se lit en bas de l’addition. */}
         {(!tout || avecNuit === undefined) && (

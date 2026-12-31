@@ -15,6 +15,7 @@ interface Textes {
   aideBonbons: string;
   choisir: string;
   autres: (n: number) => string;
+  autresRessentis: string;
   ajouterNuit: string;
   enleverNuit: string;
   pret: string;
@@ -61,14 +62,14 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     aPeuPres: q => `À peu près ${q}`,
     moments: { matin: 'Matin', apresMidi: 'Après-midi', soir: 'Soir', nuit: 'Nuit' },
     question: 'Tu veux faire quoi demain\u00A0?', aide: 'Touche une cuillère pour choisir.', aideBonbons: 'Plus la cuillère est pleine, plus ça prend d’énergie.',
-    choisir: 'Choisir', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'),
+    choisir: 'Choisir', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'), autresRessentis: 'Autres ressentis',
     ajouterNuit: '+ Nuit', enleverNuit: 'Enlever la nuit', pret: 'C’est prêt', remplis: 'Remplis pour moi',
     bon: 'C’est bon', uneQuete: '+ Une quête',
     pourquoi: (r, d) => `Il t’en reste ${r}. La nuit devrait en rendre ${d - r}.`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
     pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
     voirCalcul: 'Voir tout le calcul', cacherCalcul: 'Cacher le calcul', bocalHabituel: 'Mon bocal habituel', totalEffets: 'Total des effets',
-    tailleBocal: 'Taille du bocal', restait: 'Il me restait', nuitAjoute: 'La nuit ajoute', depasse: 'Ne tient pas dans le bocal', petitBocal: 'petit bocal', grandBocal: 'grand bocal',
+    tailleBocal: 'Taille du bocal', restait: 'Reste de la dernière journée', nuitAjoute: 'La nuit ajoute', depasse: 'Ne tient pas dans le bocal', petitBocal: 'petit bocal', grandBocal: 'grand bocal',
     bonbons: { bonbons: ['bonbon', 'bonbons'], etoiles: ['étoile', 'étoiles'] },
   },
   en: {
@@ -88,14 +89,14 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     aPeuPres: q => `About ${q}`,
     moments: { matin: 'Morning', apresMidi: 'Afternoon', soir: 'Evening', nuit: 'Night' },
     question: 'What do you want to do tomorrow?', aide: 'Tap a spoon to choose.', aideBonbons: 'The fuller the spoon, the more energy it takes.',
-    choisir: 'Choose', autres: n => `and ${n} more`,
+    choisir: 'Choose', autres: n => `and ${n} more`, autresRessentis: 'Other feelings',
     ajouterNuit: '+ Night', enleverNuit: 'Remove night', pret: 'All set', remplis: 'Fill it for me',
     bon: 'Done', uneQuete: '+ A quest',
     pourquoi: (r, d) => `${r} left. The night should give back ${d - r}.`,
     ilRestera: q => `After your quests: ${q}`,
     pasEncore: 'No answer yet this morning', faireLePoint: 'Check in', maNuit: 'My night', jeCommence: 'I start with', doucement: 'gently',
     voirCalcul: 'See the full count', cacherCalcul: 'Hide the count', bocalHabituel: 'My usual jar', totalEffets: 'Total effects',
-    tailleBocal: 'Jar size', restait: 'I had left', nuitAjoute: 'The night adds', depasse: 'Does not fit in the jar', petitBocal: 'small jar', grandBocal: 'big jar',
+    tailleBocal: 'Jar size', restait: 'Left from the last day', nuitAjoute: 'The night adds', depasse: 'Does not fit in the jar', petitBocal: 'small jar', grandBocal: 'big jar',
     bonbons: { bonbons: ['candy', 'candies'], etoiles: ['star', 'stars'] },
   },
   es: {
@@ -115,14 +116,14 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     aPeuPres: q => `Más o menos ${q}`,
     moments: { matin: 'Mañana', apresMidi: 'Tarde', soir: 'Noche', nuit: 'Madrugada' },
     question: '¿Qué quieres hacer mañana?', aide: 'Toca una cuchara para elegir.', aideBonbons: 'Cuanto más llena está la cuchara, más energía cuesta.',
-    choisir: 'Elegir', autres: n => `y ${n} más`,
+    choisir: 'Elegir', autres: n => `y ${n} más`, autresRessentis: 'Otras sensaciones',
     ajouterNuit: '+ Madrugada', enleverNuit: 'Quitar la madrugada', pret: 'Listo', remplis: 'Rellena por mí',
     bon: 'Vale', uneQuete: '+ Una misión',
     pourquoi: (r, d) => `Te quedan ${r}. La noche debería devolver ${d - r}.`,
     ilRestera: q => `Después de tus misiones: ${q}`,
     pasEncore: 'Aún sin respuesta esta mañana', faireLePoint: 'Hacer balance', maNuit: 'Mi noche', jeCommence: 'Empiezo con', doucement: 'con calma',
     voirCalcul: 'Ver todo el cálculo', cacherCalcul: 'Ocultar el cálculo', bocalHabituel: 'Mi tarro habitual', totalEffets: 'Total de efectos',
-    tailleBocal: 'Tamaño del tarro', restait: 'Me quedaban', nuitAjoute: 'La noche añade', depasse: 'No cabe en el tarro', petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
+    tailleBocal: 'Tamaño del tarro', restait: 'Lo que quedaba del último día', nuitAjoute: 'La noche añade', depasse: 'No cabe en el tarro', petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
     bonbons: { bonbons: ['caramelo', 'caramelos'], etoiles: ['estrella', 'estrellas'] },
   },
 };
