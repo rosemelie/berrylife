@@ -9,11 +9,12 @@ import { LienDiscret } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
 import { Compte } from '../commode/Compte';
+import { Conseils } from '../commode/Conseils';
 import { Demain } from '../commode/Demain';
 import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
-import { lavande, useMotBonbon } from '../quetes/bonbons';
+import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
@@ -23,10 +24,11 @@ const LAPIN = require('../../../assets/chambre/lapin.webp');
 const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
+const CARNET = require('../../../assets/journal/carnet.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
-/** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
+/** Sous la chambre : le bocal du jour, posé sur la commode, et ses tiroirs. */
 export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
@@ -59,13 +61,13 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
           {/* Bas, et la personne ne veut pas le voir : le bocal s’en va avec le chiffre. */}
           {!cache && (
             <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
-              <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+              <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={k} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
             </View>
           )}
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
               <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
-              <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${reste} sur ${bonbonsMax}`}</Text>
+              <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
               <LienDiscret taille={15.5} label={todayBasket.length ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
             </View>
             {!calm && !etroit && (
@@ -85,6 +87,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
           <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
+          <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={CARNET} montrer={montrer}>{() => <Conseils />}</Tiroir>
         </View>
       </View>
     </View>

@@ -16,6 +16,7 @@ import { Carnet } from './Carnet';
 import { CALME, DESSINS } from './dessins';
 import { Fantome } from './Fantome';
 import { ProprietesPage } from './PageQuetes';
+import { SousQuete } from './SousQuete';
 import { Supplements } from './Supplements';
 import { Onglet, Quete } from './types';
 
@@ -37,7 +38,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
 
   const quete = p.duMoment;
   const cache = hideIfLow && estBas(reste, bonbonsMax);
-  const ilReste = cache ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(reste)}`;
+  const ilReste = cache ? 'Vas-y doucement aujourd’hui' : reste < 0 ? `Tu es à ${mot(reste)}` : `Il te reste ${mot(reste)}`;
   const effet = quete ? p.variation(quete) : 0;
   const phrase = !quete ? ilReste
     : effet > 0 ? `Ça te rend ${mot(effet)}`
@@ -69,6 +70,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
         <View style={[styles.colonne, styles.quete]}>
           <Text style={[text(quete && quete.label.length > 22 ? 22 : 28, berryFonts.titre), styles.nom]}>{quete ? quete.label : 'Rien à faire'}</Text>
           <Text accessibilityLiveRegion="polite" style={[text(16, berryFonts.bouton), styles.phrase]}>{phrase}</Text>
+          {quete && <SousQuete quete={quete} />}
           {quete && <BoutonLavande label="Je la fais" onPress={() => p.deposer(quete, 'faire', 'finies')} style={styles.faire} />}
           <View style={styles.liens}>
             {p.listes.faire.length > 1 && <LienDiscret label="Une autre" onPress={p.autre} vague={CALME.vague} couleur={lavande.lien} />}
@@ -118,7 +120,7 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
         >
           <AjouterLavande label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>
-            {hideIfLow && estBas(bonbonsCurrent, bonbonsMax) ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(bonbonsCurrent)}`}
+            {hideIfLow && estBas(bonbonsCurrent, bonbonsMax) ? 'Vas-y doucement aujourd’hui' : bonbonsCurrent < 0 ? `Tu es à ${mot(bonbonsCurrent)}` : `Il te reste ${mot(bonbonsCurrent)}`}
           </Text>
         </Carnet>
         <Supplements {...p.supplements} titre={lavande.titre} doux={lavande.doux} />

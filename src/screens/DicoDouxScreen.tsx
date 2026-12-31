@@ -13,7 +13,7 @@ export function DicoDouxScreen() {
   const retour = () => nav.navigate('Jardin');
   useRetour(retour);
   return (
-    <Cadre>
+    <Cadre rapides>
       {ici && <StatusBar style="light" />}
       <View style={styles.page}>
         <Ciel />

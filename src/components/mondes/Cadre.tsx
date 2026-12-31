@@ -1,4 +1,4 @@
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,23 +14,27 @@ interface Props {
   children: React.ReactNode;
   /** Les réglages propres à une page. `fermer` ferme la fenêtre. */
   options?: (fermer: () => void) => React.ReactNode;
+  /** La Safe Place garde la fenêtre rapide. Ailleurs, sans option propre, on ouvre les Paramètres complets. */
+  rapides?: boolean;
 }
 
 /** Autour de chaque écran : les réglages et le message « Bientôt » restent quand on change de mode. */
-export function Cadre({ children, options }: Props) {
+export function Cadre({ children, options, rapides }: Props) {
+  const nav = useNavigation<any>();
+  const fenetre = rapides || !!options;
   const [reglages, setReglages] = useState(false);
   const [message, setMessage] = useState(false);
   const minuteur = useRef<ReturnType<typeof setTimeout>>(undefined);
   const { bottom } = useSafeAreaInsets();
   useEffect(() => () => clearTimeout(minuteur.current), []);
   const page = useMemo(() => ({
-    ouvrirReglages: () => setReglages(true),
+    ouvrirReglages: () => (fenetre ? setReglages(true) : nav.navigate('Paramètres')),
     bientot: () => {
       clearTimeout(minuteur.current);
       setMessage(true);
       minuteur.current = setTimeout(() => setMessage(false), 2500);
     },
-  }), []);
+  }), [fenetre, nav]);
   const fermer = () => setReglages(false);
   return (
     <Page.Provider value={page}>

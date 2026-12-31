@@ -1,6 +1,19 @@
 {
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/((?!api/|assets/|_expo/|favicon.ico).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|assets/|_expo/|favicon.ico).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/rappels-envoi?moment=matin",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/rappels-envoi?moment=soir",
+      "schedule": "0 20 * * *"
+    }
   ]
 }

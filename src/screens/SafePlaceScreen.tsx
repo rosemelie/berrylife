@@ -73,7 +73,7 @@ export function SafePlaceScreen({ route }: { route?: { params?: { initialTab?: T
     }
   };
   return (
-    <Cadre>
+    <Cadre rapides>
       {ici && <StatusBar style="light" />}
       <View style={styles.page}>
         <Ciel />

@@ -1,6 +1,6 @@
 import { AccalmiePhase, ACCALMIE_BANNED_LABELS_DOWN, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_BANNED_TYPES_UP } from '../../data/accalmie';
-import { computeDailyBocal, SLEEP_DEFAULT_MULTIPLIER } from '../../data/chips';
-import { ALL_QUESTS, REWARD_MAP, withPriority } from '../../data/quetes';
+import { computeDailyBocal, SLEEP_DEFAULT_RECHARGE } from '../../data/chips';
+import { ALL_QUESTS, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../../data/quetes';
 import { Moment, QuetePreparee } from '../../store/useStore';
 import { Quete } from '../quetes/types';
 
@@ -8,7 +8,7 @@ export const MOMENTS: Moment[] = ['matin', 'apresMidi', 'soir', 'nuit'];
 
 /** Le bocal de demain, à peu près. Ne change rien au bocal d'aujourd'hui. */
 export const estimer = (reference: number, reste: number, nuit?: number) =>
-  computeDailyBocal(reference, reste, 0, nuit ?? SLEEP_DEFAULT_MULTIPLIER).bonbonsDebut;
+  computeDailyBocal(reference, reste, 0, nuit ?? SLEEP_DEFAULT_RECHARGE).bonbonsDebut;
 
 /** Ce que la quête change dans les bonbons, comme sur la page Quêtes. */
 export const variationDe = (q: Quete, regles: boolean, malade: boolean) =>
@@ -33,6 +33,8 @@ const QUETES_MAX = 5;
 const QUAND: Record<number, Moment[]> = {
   1: ['apresMidi'], 4: ['apresMidi', 'soir'], 6: ['soir'], 8: ['apresMidi', 'soir'], 9: ['matin'],
   10: ['matin'], 11: ['matin', 'soir'], 12: ['matin', 'soir'], 15: ['matin'],
+  26: ['matin', 'soir'], 27: ['matin', 'soir'], 28: ['apresMidi', 'soir'], 29: ['matin', 'apresMidi'], 30: ['matin', 'apresMidi'], 31: ['matin', 'apresMidi'],
+  34: ['apresMidi', 'soir'], 35: ['soir'], 36: ['apresMidi', 'soir'], 37: ['matin', 'soir'], 38: ['matin'], 39: ['matin'],
   16: ['apresMidi', 'soir'], 17: ['matin', 'apresMidi'], 18: ['matin', 'apresMidi'], 19: ['matin', 'apresMidi'], 20: ['apresMidi', 'soir'],
 };
 
@@ -59,6 +61,8 @@ export function remplir({ posees, quetes, bocal, variation, dejaVues }: {
   for (const q of dansLOrdre) {
     if (choix.length === QUETES_MAX) break;
     if (q.type === 'repos' || choix.includes(q) || cout(q) > COUT_FACILE || cout(q) > reste) continue;
+    // Un seul des deux repas.
+    if (q.id === PETIT_REPAS && [...gardees, ...choix].some(c => c.id === VRAI_REPAS)) continue;
     prendre(q);
   }
   const pause = gardees.some(q => q.type === 'repos') ? undefined : dansLOrdre.find(q => q.type === 'repos');

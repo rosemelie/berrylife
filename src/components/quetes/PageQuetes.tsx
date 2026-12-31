@@ -5,6 +5,7 @@ import { useStore } from '../../store/useStore';
 import { BoutonSecondaire } from '../boutons';
 import { FenetreReglages, Ligne } from '../entree/FenetreReglages';
 import { FenetreQuete } from './FenetreQuete';
+import { FenetreRoutines } from './FenetreRoutines';
 import { PageCalme } from './PageCalme';
 import { PageNormale } from './PageNormale';
 import { MonstreDuJour } from './SceneMonstre';
@@ -58,6 +59,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
   const [seule, setSeule] = useState(false);
+  const [routines, setRoutines] = useState(false);
   const [choisie, setChoisie] = useState<number | null>(null);
   const listes = ranger(quetes, todayDoneIds, todaySkippedIds);
   const place = Math.max(0, listes.faire.findIndex(q => q.id === choisie));
@@ -97,11 +99,14 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
         />
       )}
 
+      {routines && <FenetreRoutines onFermer={() => setRoutines(false)} />}
+
       <FenetreReglages visible={reglages} onFermer={() => setReglages(false)}>
         {/* En Overstimulated, la page montre déjà une seule quête. */}
         {!overstimulatedMode && <Ligne label="Mode focus" aide="Une seule quête à la fois" actif={seule} onChange={() => setSeule(!seule)} />}
         <View style={styles.options}>
           <BoutonSecondaire compact label="Plus de suggestions" onPress={fermerPuis(() => { setSeule(false); reste.supplements.defis.proposer(); })} style={styles.option} />
+          <BoutonSecondaire compact label="Mes routines" onPress={fermerPuis(() => setRoutines(true))} style={styles.option} />
           <BoutonSecondaire compact label="Refaire le questionnaire" onPress={fermerPuis(refaireLeTest)} style={styles.option} />
           <BoutonSecondaire compact label="Tous les réglages" onPress={fermerPuis(() => reste.aller('Paramètres'))} style={styles.option} />
         </View>

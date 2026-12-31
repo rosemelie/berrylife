@@ -12,7 +12,7 @@ import { BocalTerrarium } from './BocalTerrarium';
 import { Cadre, useGrandTexte, useMesures } from './Cadre';
 import { boutonCalme, GabaritCalme } from './Calme';
 import { TERRARIUM } from './dessins';
-import { ACCUEIL_TERRARIUM, IdPartie, PARTIES } from './exemples';
+import { ACCUEIL_TERRARIUM, avancee, IdPartie, MONDES, PARTIES, useMonde } from './exemples';
 import { BoutonReglages, Bulle } from './Tetes';
 
 const TITRE = 'Mon terrarium';
@@ -131,7 +131,8 @@ function Explication({ choisi }: { choisi?: IdPartie }) {
 }
 
 function Calme({ choisi, toucher, expliquer, parcours, collection, dico }: Page) {
-  const { titre, phrase } = explication(choisi);
+  const energie = useMonde(MONDES[0]);
+  const { titre, phrase } = choisi ? explication(choisi) : { ...ACCUEIL_TERRARIUM, phrase: avancee(energie) };
   return (
     <GabaritCalme
       entete={TITRE} dessin={<BocalTerrarium largeur={242} choisi={choisi} onToucher={toucher} />} bas={41} titre={titre} phrase={phrase}

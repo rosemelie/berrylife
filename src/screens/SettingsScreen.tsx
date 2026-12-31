@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BoutonRond, BoutonSecondaire, LienDiscret, MoinsPlus, ReponseSecondaire } from '../components/boutons';
+import { BoutonRond, BoutonSecondaire, MoinsPlus, ReponseSecondaire } from '../components/boutons';
 import { FenetreLangue } from '../components/entree';
-import { FenetreAide } from '../components/entree/FenetreAide';
+import { Pause } from '../components/entree/Pause';
 import { Ligne } from '../components/entree/FenetreReglages';
 import { FenetreCgu } from '../components/parcours/Accord';
 import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
@@ -18,13 +18,22 @@ import type { Confort } from '../data/questionnaire';
 import { changerMode } from '../components/VoileMode';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { Passage } from '../components/Passage';
+import { PhotoProfil } from '../components/PhotoProfil';
+import { oublierRappels, reglerRappels, rappelsBranches, Resultat } from '../web/rappels';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
 const NAPPE = require('../../assets/dessins/pn-nappe.webp');
+const FRAISETTE = require('../../assets/pages/fraisette.webp');
 const TAILLES = ['S', 'M', 'L', 'XL'] as const;
 const BOCAUX = ['Petit', 'Moyen', 'Grand'];
 const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive', 'aline', 'aki'];
+const SOUCIS: Record<Exclude<Resultat, 'ok'>, string> = {
+  refuse: 'Les notifications sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur.',
+  impossible: 'Cet appareil ne sait pas recevoir les rappels ici. Sur iPhone ou iPad, ajoute Berry Life à l’écran d’accueil et ouvre-la depuis là.',
+  pasPret: 'Les rappels ne sont pas encore branchés. Réessaie plus tard.',
+  erreur: 'Ça n’a pas marché. Vérifie ta connexion et réessaie.',
+};
 const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
 
 type Page = 'affichage' | 'lecture' | 'rappels' | 'quotidien' | 'compagnon' | 'compte';
@@ -32,7 +41,7 @@ const PAGES: { cle: Page; titre: string; aide: string; bande: Confort; dessin: k
   { cle: 'affichage', titre: 'Affichage', aide: 'le calme, les animations, la langue', bande: 'lune', dessin: 'lune' },
   { cle: 'lecture', titre: 'Lecture et confort', aide: 'le texte, la police, les vibrations', bande: 'livre', dessin: 'livre' },
   { cle: 'rappels', titre: 'Rappels', aide: 'le matin, le soir, ou jamais', bande: 'cloche', dessin: 'cloche' },
-  { cle: 'quotidien', titre: 'Mon quotidien', aide: 'l’énergie, le suivi, les sujets sensibles', bande: 'coeurs', dessin: 'coeurs' },
+  { cle: 'quotidien', titre: 'Mon quotidien', aide: 'l’énergie, le suivi', bande: 'coeurs', dessin: 'coeurs' },
   { cle: 'compagnon', titre: 'Mon compagnon', aide: '', bande: 'escargot', dessin: 'coeurs' },
   { cle: 'compte', titre: 'Compte et données', aide: 'ton profil, ta vie privée', bande: 'tel', dessin: 'cadenas' },
 ];
@@ -103,14 +112,31 @@ export function SettingsScreen() {
   const nav = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page | null>(null);
-  const [fenetre, setFenetre] = useState<'aide' | 'langue' | 'cgu' | null>(null);
+  const [fenetre, setFenetre] = useState<'pause' | 'langue' | 'cgu' | null>(null);
   const [nom, setNom] = useState(store.userName);
   const [mot, setMot] = useState('');
+  const [branches, setBranches] = useState(false);
+  const [souci, setSouci] = useState('');
+  useEffect(() => { rappelsBranches().then(setBranches); }, []);
 
   const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
   const avec = (faire: () => void) => () => { vibrer(); faire(); };
   const interrupteur = (cle: Parameters<typeof store.toggle>[0], label: string, aide?: string) =>
     <Ligne label={label} aide={aide} actif={!!(store as any)[cle]} onChange={avec(() => store.toggle(cle))} />;
+  /** Un rappel n'est allumé que si cet appareil peut vraiment le recevoir. */
+  const rappel = (cle: 'notifMatin' | 'notifSoir', label: string, aide: string) => {
+    const actif = branches && store[cle];
+    const changer = async () => {
+      // Au premier allumage, on ne branche que le rappel touché.
+      const voulu = { notifMatin: branches && store.notifMatin, notifSoir: branches && store.notifSoir, [cle]: !actif };
+      setSouci('');
+      const resultat = await reglerRappels(voulu.notifMatin, voulu.notifSoir);
+      if (resultat !== 'ok') { setSouci(SOUCIS[resultat]); return; }
+      (['notifMatin', 'notifSoir'] as const).forEach(k => { if (useStore.getState()[k] !== voulu[k]) store.toggle(k); });
+      setBranches(voulu.notifMatin || voulu.notifSoir);
+    };
+    return <Ligne label={label} aide={aide} actif={actif} onChange={avec(changer)} />;
+  };
   const heure = `${String(store.bonbonResetHour).padStart(2, '0')}:00`;
   const unite = store.bonbonVocabulary === 'etoiles' ? 'étoiles' : 'bonbons';
   // Sans choix encore fait : le bocal dont le nombre est le plus proche.
@@ -143,8 +169,10 @@ export function SettingsScreen() {
     ),
     rappels: () => (
       <Carte>
-        {interrupteur('notifMatin', 'Le matin', 'À 8 h, pour préparer ta journée.')}
-        {interrupteur('notifSoir', 'Le soir', 'À 21 h, pour faire le point.')}
+        {rappel('notifMatin', 'Le matin', 'Vers 8 h, pour préparer ta journée.')}
+        {rappel('notifSoir', 'Le soir', 'Vers 21 h, pour faire le point.')}
+        {!!souci && <Note>{souci}</Note>}
+        <Note>Pour sonner, on garde une adresse de notification et les heures choisies. Rien d’autre.</Note>
         <Note>Un rappel passé, ce n’est pas grave. On ne compte rien.</Note>
       </Carte>
     ),
@@ -175,17 +203,6 @@ export function SettingsScreen() {
           {interrupteur('tracksPeriods', 'J’ai des menstruations', 'Pour adapter tes questions du matin.')}
           {interrupteur('pageCycle', 'Mon cycle', 'Un calendrier dans ton Journal.')}
           {interrupteur('pageGenre', 'Mon parcours de genre', 'Une page dans ton Journal.')}
-        </Carte>
-        <Carte titre="Sujets sensibles">
-          <Ligne label="Suivre mes hauts et mes bas" aide="Quand l’énergie ou l’humeur change beaucoup." actif={store.accalmieModeActive} onChange={avec(() => store.setAccalmieOverride(store.accalmieModeActive ? 'off' : 'on'))} />
-          <Ligne
-            label="Sans parler de nourriture" aide="Des étoiles à la place des bonbons, et ton compagnon ne parle ni de repas ni de poids."
-            actif={!!store.tcaModeDepuis}
-            onChange={avec(() => {
-              if (!store.tcaModeDepuis) store.activerModeTca();
-              else confirmer('Revenir comme avant ?', 'Les bonbons reviennent, et ton compagnon pourra reparler de repas. Tu peux remettre ce réglage quand tu veux.', 'Revenir', store.desactiverModeTca);
-            })}
-          />
         </Carte>
       </>
     ),
@@ -242,6 +259,7 @@ export function SettingsScreen() {
     compte: () => (
       <>
         <Carte titre="Mon profil">
+          <PhotoProfil />
           <ChampTexte label="Mon prénom" value={nom} onChangeText={setNom} onBlur={garderNom} onEndEditing={garderNom} maxLength={24} />
           <Note>{store.authEmail ? store.authEmail : 'Sans compte : tout reste sur ton appareil.'}</Note>
         </Carte>
@@ -261,7 +279,7 @@ export function SettingsScreen() {
           />
           <Ouvrir
             label="Tout effacer" aide="Pour toujours."
-            onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { useStore.persist.clearStorage(); store.resetAll(); })}
+            onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { oublierRappels(); useStore.persist.clearStorage(); store.resetAll(); setBranches(false); })}
           />
           <Note>Berry Life 1.0</Note>
         </Carte>
@@ -280,6 +298,13 @@ export function SettingsScreen() {
       <Passage cle={page ?? 'menu'} transparent={calm}><ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 28 }]}>
         {page ? contenu[page]() : (
           <>
+            <Carte>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <BoutonSecondaire compact label="Besoin d’aide ?" onPress={() => nav.navigate('Main', { screen: 'Safe Place', params: { initialTab: 'crise' } })} style={styles.unChoix} />
+                <BoutonSecondaire compact label="Pause" onPress={() => setFenetre('pause')} style={styles.unChoix} />
+              </View>
+              <Ligne label="Overstimulated" actif={store.overstimulatedMode} onChange={avec(changerMode)} />
+            </Carte>
             {calm ? (
               <View>
                 <View style={styles.fil}><LigneDeFil /></View>
@@ -292,17 +317,26 @@ export function SettingsScreen() {
                     </View>
                   </Pressable>
                 ))}
+                {!store.restrictedMode && (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Premium. ce qu’il ajoute" onPress={() => nav.navigate('Premium')} style={({ pressed }) => [styles.perle, pressed && styles.appui]}>
+                    <View style={styles.rond}><Image source={FRAISETTE} accessible={false} resizeMode="contain" style={styles.dessin} /></View>
+                    <View style={styles.textes}>
+                      <Text style={[text(18, berryFonts.bouton), styles.encre]}>Premium</Text>
+                      <Text style={[text(15, berryFonts.bouton), styles.aide]}>ce qu’il ajoute</Text>
+                    </View>
+                  </Pressable>
+                )}
               </View>
             ) : (
               <Carte>
                 {menu.map(p => <Bande key={p.cle} bande={p.bande} dessin={p.dessin} tete={p.tete} titre={p.titre} aide={p.aide} onPress={() => setPage(p.cle)} />)}
+                {!store.restrictedMode && <Bande bande="coeurs" dessin={FRAISETTE} titre="Premium" aide="ce qu’il ajoute" onPress={() => nav.navigate('Premium')} />}
               </Carte>
             )}
-            <View style={[styles.pastille, calm && styles.pastilleCalme]}><LienDiscret label="Besoin de parler à quelqu’un ?" onPress={() => setFenetre('aide')} /></View>
           </>
         )}
       </ScrollView></Passage>
-      <FenetreAide visible={fenetre === 'aide'} onFermer={() => setFenetre(null)} />
+      <Pause visible={fenetre === 'pause'} onFermer={() => setFenetre(null)} />
       <FenetreLangue visible={fenetre === 'langue'} onFermer={() => setFenetre(null)} />
       <FenetreCgu visible={fenetre === 'cgu'} onFermer={() => setFenetre(null)} />
     </View>
@@ -345,6 +379,4 @@ const styles = StyleSheet.create({
   perle: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 16 },
   rond: { width: 60, height: 60, borderRadius: 30, borderWidth: 4, borderColor: LAINE, backgroundColor: c.blanc, alignItems: 'center', justifyContent: 'center' },
   dessin: { width: 38, height: 38 },
-  pastille: { alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 4, borderRadius: 26, backgroundColor: c.papier },
-  pastilleCalme: { backgroundColor: 'transparent' },
 });

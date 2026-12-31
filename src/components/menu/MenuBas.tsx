@@ -35,7 +35,7 @@ export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
   const fontSize = Math.min(police.fontSize ?? 13, (Math.min(width, 620) / 5 - 4) / (police.fontFamily === berryFonts.dyslexia ? 6 : 4.4));
   // Le bord arrondi de la nappe passe par-dessus la page.
   const bord = sombre || calm ? 0 : 16 * k;
-  const ici = active.name === 'Parcours' ? 'Journal' : active.name === 'Jauges' ? 'Accueil' : ['Mondes', 'Monde', 'Collection', 'DicoDoux', 'AncienJardin'].includes(active.name) ? 'Jardin' : active.name;
+  const ici = ['Parcours', 'CycleTracking', 'GenderJourney'].includes(active.name) ? 'Journal' : active.name === 'Jauges' ? 'Accueil' : ['Mondes', 'Monde', 'Collection', 'DicoDoux', 'AncienJardin'].includes(active.name) ? 'Jardin' : active.name;
 
   return (
     <View onLayout={({ nativeEvent: { layout } }) => setMesure(layout.width)} style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>

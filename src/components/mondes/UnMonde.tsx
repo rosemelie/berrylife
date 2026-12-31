@@ -11,7 +11,8 @@ import { boutonCalme, GabaritCalme, ListeCalme } from './Calme';
 import { CarteLecon } from './Carte';
 import { EtiquetteRouge } from './Etiquettes';
 import { Etoiles } from './Etoiles';
-import { avancee, Lecon, LECONS, Monde, trouverMonde } from './exemples';
+import { avancee, Lecon, LECONS, Monde, trouverMonde, useMonde } from './exemples';
+import { useStore } from '../../store/useStore';
 import { Nappe } from './Nappe';
 import { Bulle, EnTete } from './Tetes';
 
@@ -22,7 +23,8 @@ interface Page { monde: Monde; lecons: Lecon[]; choisie?: Lecon; choisir: (lecon
 /** Écran 2. Un monde et ses leçons. */
 export function EcranMonde() {
   const nav = useNavigation() as any;
-  const monde = trouverMonde((useRoute().params as { monde?: string } | undefined)?.monde);
+  const monde = useMonde(trouverMonde((useRoute().params as { monde?: string } | undefined)?.monde));
+  const finies = useStore(s => s.lecons.finies);
   const { calm } = useBerryStyle();
   const [id, setId] = useState<string>();
   const lecons = LECONS[monde.id] ?? [];
@@ -31,15 +33,16 @@ export function EcranMonde() {
   const page: Page = {
     monde, lecons, retour,
     // Au début, la première leçon pas encore finie.
-    choisie: lecons.find(l => l.id === id) ?? lecons[monde.finies] ?? lecons[0],
+    choisie: lecons.find(l => l.id === id) ?? lecons.find(l => !finies.includes(l.id)) ?? lecons[0],
     choisir: l => setId(l.id),
     // `essai` : l'exercice repart du début à chaque fois.
-    commencer: () => nav.navigate('Exercice', { monde: monde.id, essai: Date.now() }),
+    commencer: () => nav.navigate('Exercice', { monde: monde.id, lecon: page.choisie?.id, essai: Date.now() }),
   };
   return <Cadre>{calm ? <Calme {...page} /> : <Normale {...page} />}</Cadre>;
 }
 
 function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
+  const finies = useStore(s => s.lecons.finies);
   const { text } = useBerryStyle();
   const { k, l, haut } = useMesures();
   const parRangee = useGrandTexte() ? 2 : 3;
@@ -54,7 +57,7 @@ function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
         <View style={{ marginLeft: 25 * k }}><BocalMonde monde={monde.id} largeur={158 * k} /></View>
         {lecons.length ? (
           <Bulle papier nom="Chérie" style={styles.bulle}>
-            <Text style={texte}>{monde.finies ? `Tu as déjà fini ${monde.finies}\u00A0leçon${monde.finies > 1 ? 's' : ''}. Choisis la\u00A0suite\u00A0!` : 'Choisis par où commencer, quand tu veux.'}</Text>
+            <Text style={texte}>{monde.finies ? `Tu as déjà fini ${monde.finies}\u00A0leçon${monde.finies > 1 ? 's' : ''}. Choisis la\u00A0suite\u00A0!` : 'Par où tu veux commencer\u00A0?'}</Text>
             <View accessible accessibilityLabel={avancee(monde)} style={styles.etoiles}><Etoiles finies={monde.finies} total={monde.total} taille={21} /></View>
           </Bulle>
         ) : (
@@ -70,7 +73,7 @@ function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
                 <Nappe haut={82} />
                 {r.map(lecon => {
                   const choisi = lecon === choisie;
-                  const faite = lecons.indexOf(lecon) < monde.finies;
+                  const faite = finies.includes(lecon.id);
                   return (
                     <Pressable
                       key={lecon.id} accessibilityRole="radio" accessibilityLabel={`${lecon.nom}${faite ? ', finie' : ''}`}

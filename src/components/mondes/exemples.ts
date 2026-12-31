@@ -1,3 +1,4 @@
+import { useStore } from '../../store/useStore';
 import { Couleur } from '../quetes/dessins';
 import { BOCAUX, CARTES_LECONS, ICONES } from './dessins';
 
@@ -29,6 +30,11 @@ const CRISE: Monde = { id: 'crise', nom: 'Mon plan de crise', finies: 0, total: 
 export const COLLECTION = [...MONDES.slice(0, 5), CRISE, ...MONDES.slice(5)];
 export const trouverMonde = (id?: string) => MONDES.find(m => m.id === id) ?? MONDES[0];
 
+/** « Mon énergie » compte les leçons vraiment finies. Les autres mondes sont encore des exemples. */
+export function useMonde(monde: Monde): Monde {
+  const finies = useStore(s => s.lecons.finies.length);
+  return monde.id === 'energie' ? { ...monde, finies: Math.min(finies, monde.total) } : monde;
+}
 /** « 2 leçons finies sur 5 » */
 export const avancee = ({ finies, total }: Monde) => (finies ? `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}` : `${total} leçons à découvrir`);
 

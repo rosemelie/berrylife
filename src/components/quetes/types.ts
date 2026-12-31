@@ -6,7 +6,7 @@ export type Importance = Extract<Priority, 'neutre' | 'importante' | 'urgente'>;
 export type Genre = 'mission' | 'routine' | 'attaque' | 'repos';
 /** `aide` : écrite sous le bouton. Le repos dit ce qu'il rend, avec le mot choisi (bonbons, étoiles). */
 export const GENRES: { id: Genre; label: string; aide: string }[] = [
-  { id: 'mission', label: 'Mission', aide: 'à faire une fois' },
+  { id: 'mission', label: 'Mission', aide: 'en petites étapes' },
   { id: 'routine', label: 'Routine', aide: 'tous les jours' },
   { id: 'attaque', label: 'Attaque', aide: 'un gros effort' },
   { id: 'repos', label: 'Repos', aide: 'rend des ' },

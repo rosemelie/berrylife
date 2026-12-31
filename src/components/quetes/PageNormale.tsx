@@ -12,6 +12,7 @@ import { Fantome } from './Fantome';
 import { LigneQuete } from './LigneQuete';
 import { ProprietesPage } from './PageQuetes';
 import { SceneMonstre } from './SceneMonstre';
+import { SousQuete } from './SousQuete';
 import { Supplements } from './Supplements';
 import { Onglet, Quete } from './types';
 
@@ -44,6 +45,7 @@ export function PageNormale(p: ProprietesPage) {
   const ailleurs = onglet === 'coince' ? 'faire' : 'coince';
   const dessous = (q: Quete) => q.id === ouverte && (
     <>
+      <SousQuete quete={q} />
       <BoutonPrincipal label="C’est fait !" onPress={() => finir(q)} style={styles.fait} />
       <LienDiscret label={ailleurs === 'coince' ? 'Ça coince' : 'Remettre dans « À faire »'} onPress={() => { setOuverte(null); p.deposer(q, onglet, ailleurs); }} />
     </>
@@ -67,6 +69,7 @@ export function PageNormale(p: ProprietesPage) {
               {duMoment ? (
                 <View style={styles.papier}>
                   <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} onCrayon={() => p.modifier(duMoment)}>
+                    <SousQuete quete={duMoment} />
                     <BoutonPrincipal label="C’est fait !" onPress={() => finir(duMoment)} style={styles.fait} />
                   </LigneQuete>
                 </View>

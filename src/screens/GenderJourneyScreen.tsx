@@ -1,220 +1,105 @@
 import React, { useState } from 'react';
-import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, TextInput,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import Ionicons from '@expo/vector-icons/Ionicons';
+import { BoutonDessin, BoutonPrincipal, LienDiscret, ReponseSecondaire } from '../components/boutons';
+import { Fenetre } from '../components/entree/Fenetre';
+import { SANS_CONTOUR } from '../components/parcours/Champs';
+import { Coussin, PageNappe } from '../components/suivi/PageNappe';
 import { useStore } from '../store/useStore';
-import { useTheme } from '../hooks/useTheme';
-import { spacing } from '../theme';
+import { useBerryStyle } from '../hooks/useBerryStyle';
+import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
-const PRONOUNS = [
-  { v: 'iel', l: 'Iel / Iels' },
-  { v: 'elle', l: 'Elle / Elles' },
-  { v: 'il', l: 'Il / Ils' },
-  { v: 'mixte', l: 'Mélange-moi ! ✨' },
-  { v: 'autre', l: 'Demandez-moi' },
+const CRAYON = require('../../assets/journal/crayon.webp');
+const CAL = require('../../assets/dessins/calend.webp');
+const PRONOMS = [['iel', 'Iel'], ['elle', 'Elle'], ['il', 'Il'], ['mixte', 'Mélange-moi'], ['autre', 'Demandez-moi']];
+const ECHELLE = [
+  { v: 1, mot: 'Dysphorie forte', d: require('../../assets/journal/hu0.webp') },
+  { v: 2, mot: 'Un peu difficile', d: require('../../assets/journal/hu1.webp') },
+  { v: 3, mot: 'Neutre', d: require('../../assets/journal/hu2.webp') },
+  { v: 4, mot: 'Plutôt bien', d: require('../../assets/journal/hu3.webp') },
+  { v: 5, mot: 'Euphorie de genre', d: require('../../assets/journal/hu4.webp') },
 ];
-
-// Échelle rapide dysphorie ↔ euphorie de genre — distincte de l'humeur générale du Journal
-const CHECKIN_SCALE = [
-  { v: 1, emoji: '😞', label: 'Dysphorie forte' },
-  { v: 2, emoji: '😕', label: 'Un peu difficile' },
-  { v: 3, emoji: '😐', label: 'Neutre' },
-  { v: 4, emoji: '🙂', label: 'Plutôt bien' },
-  { v: 5, emoji: '🥰', label: 'Euphorie de genre' },
-];
-
-const MONTHS_SHORT = ['jan','fév','mar','avr','mai','juin','juil','août','sep','oct','nov','déc'];
-function formatDate(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${d.getDate()} ${MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
-}
+const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const dire = (x: string) => { const d = new Date(x); return `${d.getDate()} ${MOIS[d.getMonth()]}`; };
+type Onglet = 'jour' | 'jalons' | 'suivi';
 
 export function GenderJourneyScreen() {
   const nav = useNavigation() as any;
-  const {
-    userName, userPronouns, setUserName, setUserPronouns,
-    genderCheckins, addGenderCheckin,
-    hrtLogs, addHrtLog,
-    transitionEntries, addTransitionEntry,
-  } = useStore();
-  const th = useTheme();
-
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayCheckin = genderCheckins.find(c => c.date === todayStr)?.value;
-
+  const { userName, userPronouns, setUserName, setUserPronouns, genderCheckins, addGenderCheckin, hrtLogs, addHrtLog, transitionEntries, addTransitionEntry } = useStore();
+  const { text } = useBerryStyle();
+  const today = new Date().toISOString().split('T')[0];
+  const choix = genderCheckins.find(x => x.date === today)?.value;
+  const [onglet, setOnglet] = useState<Onglet>('jour');
+  const [moi, setMoi] = useState(false);
   const [name, setName] = useState(userName);
-  const [hrtMed, setHrtMed] = useState('');
-  const [hrtDose, setHrtDose] = useState('');
   const [note, setNote] = useState('');
+  const [med, setMed] = useState('');
+  const [dose, setDose] = useState('');
+  const pronom = PRONOMS.find(p => p[0] === userPronouns)?.[1];
+  const champ = [text(17, berryFonts.bouton), s.champ];
 
   return (
-    <SafeAreaView style={[s.root, { backgroundColor: th.bg }]} edges={['top']}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 60 }}>
-        <View style={[s.header, { backgroundColor: th.headerBg }]}>
-          <TouchableOpacity onPress={() => nav.goBack()} style={s.backBtn} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Retour">
-            <Ionicons name="arrow-back" size={20} color={th.textMain} />
-          </TouchableOpacity>
-          <Text style={[s.title, { color: th.textMain, fontFamily: th.heading }]}>🌈 Transition & genre</Text>
-        </View>
-        <Text style={[s.introTxt, { color: th.textSub }]}>
-          Un espace à toi pour ton identité, ton suivi médical si tu en as un, et tes jalons — à ton rythme, sans pression.
-        </Text>
-
-        {/* Identité */}
-        <View style={[s.card, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading }]}>Mon identité</Text>
-          <Text style={[s.label, { color: th.textSub }]}>Prénom</Text>
-          <TextInput
-            style={[s.input, { backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body }]}
-            value={name}
-            onChangeText={setName}
-            onBlur={() => setUserName(name.trim() || userName)}
-            placeholder="Ton prénom"
-            placeholderTextColor={th.textSub}
-          />
-          <Text style={[s.label, { color: th.textSub, marginTop: 12 }]}>Pronoms</Text>
-          <View style={s.chipsRow}>
-            {PRONOUNS.map(p => (
-              <TouchableOpacity
-                key={p.v}
-                style={[s.chip, { borderColor: th.cardBorder }, userPronouns === p.v && s.chipActive]}
-                onPress={() => setUserPronouns(p.v)}
-              >
-                <Text style={[s.chipTxt, { color: th.textSub }, userPronouns === p.v && s.chipTxtActive]}>{p.l}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Check-in dysphorie/euphorie */}
-        <View style={[s.card, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading }]}>Comment tu te sens dans ton genre aujourd'hui ?</Text>
-          <View style={s.checkinRow}>
-            {CHECKIN_SCALE.map(c => (
-              <TouchableOpacity
-                key={c.v}
-                style={[s.checkinBtn, todayCheckin === c.v && { borderColor: '#DE7CCB', backgroundColor: '#FDE1F9' }]}
-                onPress={() => addGenderCheckin(c.v)}
-              >
-                <Text style={{ fontSize: 22 }}>{c.emoji}</Text>
-                <Text style={[s.checkinLbl, { color: th.textSub }]}>{c.label}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Suivi HRT */}
-        <View style={[s.card, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading }]}>Suivi HRT (facultatif)</Text>
-          <Text style={[s.label, { color: th.textSub, fontWeight: '400', marginBottom: 10 }]}>
-            Note tes prises pour garder un historique — utile pour toi ou ton suivi médical.
-          </Text>
-          <View style={{ flexDirection: 'row', gap: 8 }}>
-            <TextInput
-              style={[s.input, { flex: 1, backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body }]}
-              placeholder="Médicament (ex: œstrogènes)"
-              placeholderTextColor={th.textSub}
-              value={hrtMed}
-              onChangeText={setHrtMed}
-            />
-            <TextInput
-              style={[s.input, { width: 90, backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body }]}
-              placeholder="Dose"
-              placeholderTextColor={th.textSub}
-              value={hrtDose}
-              onChangeText={setHrtDose}
-            />
-          </View>
-          <TouchableOpacity
-            style={s.addBtn}
-            onPress={() => {
-              if (!hrtMed.trim()) return;
-              addHrtLog(hrtMed.trim(), hrtDose.trim());
-              setHrtMed(''); setHrtDose('');
-            }}
-          >
-            <Ionicons name="add-circle" size={18} color="#DE7CCB" />
-            <Text style={s.addBtnTxt}>Ajouter une prise</Text>
-          </TouchableOpacity>
-          {hrtLogs.slice(0, 8).map((log, i) => (
-            <View key={i} style={[s.logRow, { borderColor: th.cardBorder }]}>
-              <Text style={[s.logDate, { color: th.textSub }]}>{formatDate(log.date)}</Text>
-              <Text style={[s.logTxt, { color: th.textMain }]}>{log.medication}{log.dose ? ` · ${log.dose}` : ''}</Text>
-            </View>
+    <PageNappe titre="Parcours" texte={'Dans ton genre,\naujourd\u2019hui ?'}>
+      <Coussin h={270}>
+        <View style={s.visages}>
+          {ECHELLE.map(e => (
+            <Pressable key={e.v} accessibilityRole="radio" accessibilityLabel={e.mot} accessibilityState={{ checked: choix === e.v }} onPress={() => addGenderCheckin(e.v)} style={[s.rond, choix === e.v && s.choisi]}>
+              <Image source={e.d} resizeMode="contain" style={[s.visage, !!choix && choix !== e.v && { opacity: 0.55 }]} />
+            </Pressable>
           ))}
         </View>
-
-        {/* Journal de transition */}
-        <View style={[s.card, { backgroundColor: th.cardBg, borderColor: th.cardBorder }]}>
-          <Text style={[s.cardTitle, { color: th.textMain, fontFamily: th.heading }]}>Mes jalons</Text>
-          <Text style={[s.label, { color: th.textSub, fontWeight: '400', marginBottom: 10 }]}>
-            Un coming-out, une démarche administrative, un petit pas qui compte — note-le ici.
-          </Text>
-          <TextInput
-            style={[s.input, { minHeight: 70, textAlignVertical: 'top', backgroundColor: th.inputBg, borderColor: th.cardBorder, color: th.textMain, fontFamily: th.body }]}
-            placeholder="Ce que tu veux garder en mémoire..."
-            placeholderTextColor={th.textSub}
-            multiline
-            value={note}
-            onChangeText={setNote}
-          />
-          <TouchableOpacity
-            style={s.addBtn}
-            onPress={() => {
-              if (!note.trim()) return;
-              addTransitionEntry(note.trim());
-              setNote('');
-            }}
-          >
-            <Ionicons name="add-circle" size={18} color="#DE7CCB" />
-            <Text style={s.addBtnTxt}>Ajouter ce jalon</Text>
-          </TouchableOpacity>
-          {transitionEntries.slice(0, 10).map((entry, i) => (
-            <View key={i} style={[s.logRow, { borderColor: th.cardBorder, flexDirection: 'column', alignItems: 'flex-start', gap: 2 }]}>
-              <Text style={[s.logDate, { color: th.textSub }]}>{formatDate(entry.date)}</Text>
-              <Text style={[s.logTxt, { color: th.textMain }]}>{entry.note}</Text>
-            </View>
-          ))}
-          {transitionEntries.length === 0 && (
-            <Text style={[s.emptyTxt, { color: th.textSub }]}>Aucun jalon noté pour l'instant.</Text>
-          )}
+        <View style={s.mot}><Text style={[text(18, berryFonts.titre), { color: c.titre }]}>{ECHELLE.find(e => e.v === choix)?.mot ?? 'Touche un visage'}</Text></View>
+      </Coussin>
+      <View style={s.lien}><LienDiscret label={`${userName}${pronom ? ` · ${pronom}` : ''}`} onPress={() => setMoi(true)} /></View>
+      <View style={s.deux}>
+        <BoutonDessin petit label="Jalons" dessin={CRAYON} onPress={() => setOnglet('jalons')} style={{ minWidth: 164 }} />
+        <BoutonDessin petit label="Suivi" dessin={CAL} onPress={() => setOnglet('suivi')} style={{ minWidth: 164 }} />
+      </View>
+      <BoutonPrincipal label="Retour au journal" onPress={() => nav.navigate('Journal')} style={{ width: 245 }} />
+      <Fenetre titre="Mes jalons" visible={onglet === 'jalons'} onFermer={() => setOnglet('jour')}>
+        <Text style={[text(15, berryFonts.bouton), s.aide]}>Un coming-out, une démarche, un petit pas qui compte.</Text>
+        <TextInput multiline value={note} onChangeText={setNote} placeholder="Ce que tu veux garder…" accessibilityLabel="Ce que tu veux garder…" placeholderTextColor="#7A4352" style={[champ, { minHeight: 88, textAlignVertical: 'top' }]} />
+        <BoutonPrincipal label="Garder" disabled={!note.trim()} onPress={() => { addTransitionEntry(note.trim()); setNote(''); }} />
+        {transitionEntries.slice(0, 10).map((e, i) => (
+          <View key={i} style={s.entree}>
+            <Text style={[text(14, berryFonts.titre), { color: c.titre }]}>{dire(e.date)}</Text>
+            <Text style={[text(16, berryFonts.bouton), { color: c.texte }]}>{e.note}</Text>
+          </View>
+        ))}
+      </Fenetre>
+      <Fenetre titre="Mon suivi" visible={onglet === 'suivi'} onFermer={() => setOnglet('jour')}>
+        <Text style={[text(15, berryFonts.bouton), s.aide]}>Suivi HRT, seulement si tu veux.</Text>
+        <TextInput value={med} onChangeText={setMed} placeholder="Médicament" accessibilityLabel="Médicament" placeholderTextColor="#7A4352" style={champ} />
+        <TextInput value={dose} onChangeText={setDose} placeholder="Dose" accessibilityLabel="Dose" placeholderTextColor="#7A4352" style={champ} />
+        <BoutonPrincipal label="Noter la prise" disabled={!med.trim()} onPress={() => { addHrtLog(med.trim(), dose.trim()); setMed(''); setDose(''); }} />
+        {hrtLogs.slice(0, 8).map((l, i) => (
+          <View key={i} style={s.entree}>
+            <Text style={[text(14, berryFonts.titre), { color: c.titre }]}>{dire(l.date)}</Text>
+            <Text style={[text(16, berryFonts.bouton), { color: c.texte }]}>{l.medication}{l.dose ? ` · ${l.dose}` : ''}</Text>
+          </View>
+        ))}
+      </Fenetre>
+      <Fenetre titre="Moi" visible={moi} onFermer={() => { setUserName(name.trim() || userName); setMoi(false); }}>
+        <TextInput value={name} onChangeText={setName} placeholder="Ton prénom" accessibilityLabel="Ton prénom" style={champ} />
+        <View style={s.pronoms}>
+          {PRONOMS.map(([v, l]) => <ReponseSecondaire key={v} label={l} selected={userPronouns === v} onPress={() => setUserPronouns(v)} />)}
         </View>
-      </ScrollView>
-    </SafeAreaView>
+        <BoutonPrincipal label="C’est bon" onPress={() => { setUserName(name.trim() || userName); setMoi(false); }} />
+      </Fenetre>
+    </PageNappe>
   );
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1 },
-  header: { paddingHorizontal: spacing.lg, paddingTop: 10, paddingBottom: spacing.lg, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  backBtn: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20 },
-  introTxt: { fontSize: 12, lineHeight: 17, marginHorizontal: spacing.lg, marginBottom: 4 },
-
-  card: { margin: spacing.md, borderRadius: 18, padding: 16, borderWidth: 1.5 },
-  cardTitle: { fontSize: 15, marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: '600', marginBottom: 6 },
-
-  input: { borderWidth: 1.5, borderRadius: 12, padding: 10, fontSize: 13 },
-
-  chipsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderWidth: 1.5, borderRadius: 16, paddingVertical: 6, paddingHorizontal: 12 },
-  chipActive: { backgroundColor: '#DE7CCB', borderColor: '#DE7CCB' },
-  chipTxt: { fontSize: 12, fontWeight: '600' },
-  chipTxtActive: { color: '#FEEEFC' },
-
-  checkinRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  checkinBtn: { flex: 1, alignItems: 'center', borderRadius: 12, borderWidth: 1.5, borderColor: '#FCDAF8', paddingVertical: 8, gap: 3, marginHorizontal: 2 },
-  checkinLbl: { fontSize: 8, textAlign: 'center' },
-
-  addBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, alignSelf: 'flex-start' },
-  addBtnTxt: { color: '#DE7CCB', fontWeight: '700', fontSize: 12 },
-
-  logRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderTopWidth: 1, paddingVertical: 8, gap: 8 },
-  logDate: { fontSize: 11 },
-  logTxt: { fontSize: 12, fontWeight: '600', flex: 1 },
-  emptyTxt: { fontSize: 12, fontStyle: 'italic', opacity: 0.6, marginTop: 6 },
+  visages: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', width: 280, rowGap: 8, columnGap: 14 },
+  rond: { width: 78, height: 74, borderRadius: 39, alignItems: 'center', justifyContent: 'center' },
+  mot: { marginTop: 8, paddingHorizontal: 18, paddingVertical: 6, borderRadius: 22, backgroundColor: c.papier },
+  lien: { paddingHorizontal: 16, borderRadius: 24, backgroundColor: c.papier },
+  deux: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 8 },
+  choisi: { backgroundColor: '#FFE3EC', borderColor: c.titre, borderStyle: 'solid' },
+  visage: { width: 64, height: 60 },
+  aide: { color: c.aide, textAlign: 'center' },
+  champ: { minHeight: 52, borderRadius: 18, borderWidth: 2, borderColor: '#F4BFD6', paddingHorizontal: 14, paddingVertical: 12, color: c.texte, ...SANS_CONTOUR },
+  entree: { borderBottomWidth: 2, borderColor: '#F4BFD6', paddingBottom: 6 },
+  pronoms: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8 },
 });
