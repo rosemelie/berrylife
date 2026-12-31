@@ -1,0 +1,9 @@
+{
+  "name": "Berry Life",
+  "short_name": "Berry Life",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF6F1",
+  "theme_color": "#F79A9E",
+  "icons": [{ "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }]
+}

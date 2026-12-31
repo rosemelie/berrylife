@@ -56,6 +56,8 @@ export interface BerryState {
   // ne soit chargé. Voir App.tsx, qui n'affiche rien tant que ce n'est pas true.
   hasHydrated: boolean;
   userName: string;
+  /** Image réduite, en « data: ». Reste sur l'appareil. */
+  profilePhoto: string;
   companion: CompanionKey;
   appLanguage: AppLanguage; // stocké seulement pour l'instant — aucune traduction branchée dessus, réglable depuis l'icône langue de l'écran de chargement
   hasCompletedAuth: boolean;
@@ -201,6 +203,7 @@ export interface BerryState {
 
   // Actions
   setUserName: (name: string) => void;
+  setProfilePhoto: (photo: string) => void;
   setHasHydrated: (v: boolean) => void;
   resetAll: () => void;
   setGardenName: (name: string) => void;
@@ -318,6 +321,7 @@ const INITIAL_STATE = {
   appLanguage: 'fr' as AppLanguage,
   hasCompletedAuth: false,
   authEmail: '',
+  profilePhoto: '',
   wantsAccount: false,
   restrictedMode: false,
   isPremium: false,
@@ -421,6 +425,7 @@ export const useStore = create<BerryState>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       resetAll: () => set(INITIAL_STATE),
       setUserName: (name) => set({ userName: name }),
+      setProfilePhoto: (profilePhoto) => set({ profilePhoto }),
       setGardenName: (name) => set({ gardenName: name }),
       setAppLanguage: (appLanguage) => set({ appLanguage }),
       setHasCompletedAuth: (hasCompletedAuth) => set({ hasCompletedAuth }),

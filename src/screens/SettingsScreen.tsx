@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
@@ -17,6 +17,8 @@ import type { Confort } from '../data/questionnaire';
 import { changerMode } from '../components/VoileMode';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { Passage } from '../components/Passage';
+import { PhotoProfil } from '../components/PhotoProfil';
+import { oublierRappels, reglerRappels, rappelsBranches, Resultat } from '../web/rappels';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
@@ -24,6 +26,12 @@ const NAPPE = require('../../assets/dessins/pn-nappe.webp');
 const TAILLES = ['S', 'M', 'L', 'XL'] as const;
 const BOCAUX = [{ label: 'Petit', max: 10 }, { label: 'Moyen', max: 20 }, { label: 'Grand', max: 25 }];
 const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'];
+const SOUCIS: Record<Exclude<Resultat, 'ok'>, string> = {
+  refuse: 'Les notifications sont bloquées. Tu peux les autoriser dans les réglages de ton navigateur.',
+  impossible: 'Cet appareil ne sait pas recevoir les rappels ici. Sur iPhone ou iPad, ajoute Berry Life à l’écran d’accueil et ouvre-la depuis là.',
+  pasPret: 'Les rappels ne sont pas encore branchés. Réessaie plus tard.',
+  erreur: 'Ça n’a pas marché. Vérifie ta connexion et réessaie.',
+};
 const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
 
 type Page = 'affichage' | 'lecture' | 'rappels' | 'quotidien' | 'compagnon' | 'compte';
@@ -105,11 +113,28 @@ export function SettingsScreen() {
   const [fenetre, setFenetre] = useState<'aide' | 'langue' | 'cgu' | null>(null);
   const [nom, setNom] = useState(store.userName);
   const [mot, setMot] = useState('');
+  const [branches, setBranches] = useState(false);
+  const [souci, setSouci] = useState('');
+  useEffect(() => { rappelsBranches().then(setBranches); }, []);
 
   const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
   const avec = (faire: () => void) => () => { vibrer(); faire(); };
   const interrupteur = (cle: Parameters<typeof store.toggle>[0], label: string, aide?: string) =>
     <Ligne label={label} aide={aide} actif={!!(store as any)[cle]} onChange={avec(() => store.toggle(cle))} />;
+  /** Un rappel n'est allumé que si cet appareil peut vraiment le recevoir. */
+  const rappel = (cle: 'notifMatin' | 'notifSoir', label: string, aide: string) => {
+    const actif = branches && store[cle];
+    const changer = async () => {
+      // Au premier allumage, on ne branche que le rappel touché.
+      const voulu = { notifMatin: branches && store.notifMatin, notifSoir: branches && store.notifSoir, [cle]: !actif };
+      setSouci('');
+      const resultat = await reglerRappels(voulu.notifMatin, voulu.notifSoir);
+      if (resultat !== 'ok') { setSouci(SOUCIS[resultat]); return; }
+      (['notifMatin', 'notifSoir'] as const).forEach(k => { if (useStore.getState()[k] !== voulu[k]) store.toggle(k); });
+      setBranches(voulu.notifMatin || voulu.notifSoir);
+    };
+    return <Ligne label={label} aide={aide} actif={actif} onChange={avec(changer)} />;
+  };
   const heure = `${String(store.bonbonResetHour).padStart(2, '0')}:00`;
   const unite = store.bonbonVocabulary === 'etoiles' ? 'étoiles' : 'bonbons';
   const compagnon = DESSINS_COMPAGNONS[store.companion];
@@ -139,8 +164,10 @@ export function SettingsScreen() {
     ),
     rappels: () => (
       <Carte>
-        {interrupteur('notifMatin', 'Le matin', 'À 8 h, pour préparer ta journée.')}
-        {interrupteur('notifSoir', 'Le soir', 'À 21 h, pour faire le point.')}
+        {rappel('notifMatin', 'Le matin', 'Vers 8 h, pour préparer ta journée.')}
+        {rappel('notifSoir', 'Le soir', 'Vers 21 h, pour faire le point.')}
+        {!!souci && <Note>{souci}</Note>}
+        <Note>Pour sonner, on garde une adresse de notification et les heures choisies. Rien d’autre.</Note>
         <Note>Un rappel passé, ce n’est pas grave. On ne compte rien.</Note>
       </Carte>
     ),
@@ -229,6 +256,7 @@ export function SettingsScreen() {
     compte: () => (
       <>
         <Carte titre="Mon profil">
+          <PhotoProfil />
           <ChampTexte label="Mon prénom" value={nom} onChangeText={setNom} onBlur={garderNom} onEndEditing={garderNom} maxLength={24} />
           <Note>{store.authEmail ? store.authEmail : 'Sans compte : tout reste sur ton appareil.'}</Note>
         </Carte>
@@ -248,7 +276,7 @@ export function SettingsScreen() {
           />
           <Ouvrir
             label="Tout effacer" aide="Pour toujours."
-            onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { useStore.persist.clearStorage(); store.resetAll(); })}
+            onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { oublierRappels(); useStore.persist.clearStorage(); store.resetAll(); setBranches(false); })}
           />
           <Note>Berry Life 1.0</Note>
         </Carte>
