@@ -53,12 +53,3 @@ export const NUITS: { id: SleepAnswer; mot: string }[] = SLEEP_OPTIONS.map(({ ke
   id: key,
   mot: { pas_du_tout: 'Pas du tout reposante', mauvaise: 'Mauvaise', correct: 'Correcte', plutot: 'Plutôt bonne', tres: 'Très reposante' }[key],
 }));
-
-/** La phrase sous le nombre de bonbons. */
-export function phraseDuMatin(choisis: string[], peu: boolean) {
-  const a = (...ids: string[]) => ids.some(id => choisis.includes(id));
-  if (a('extenuee')) return 'Aujourd’hui, que du tout doux. Le reste attendra.';
-  if (a('crise_panique', 'shutdown', 'depersonnalisee', 'vide')) return 'Rien ne presse. D’abord, un endroit calme et du temps.';
-  if (a('hyperfocalisee', 'rayonnante', 'euphorique')) return 'Belle énergie ! Pense à faire une pause de temps en temps.';
-  return peu ? 'On y va doucement.' : 'À ton rythme.';
-}

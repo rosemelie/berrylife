@@ -15,7 +15,7 @@ export function Emotions({ roue, aller, retour }: { roue: Roue; aller: Aller; re
   return (
     <PageViolette titre="Mes émotions" retour={retour} sansEtoiles={vue === 'roue'}>
       <View style={styles.haut}><Pastille egales label="Comment chercher ton émotion" options={VUES} actif={vue} onChange={setVue} style={styles.pastille} /></View>
-      {vue === 'roue' ? <RoueEmotions roue={roue} aide={() => aller('aide')} /> : <MotJuste />}
+      {vue === 'roue' ? <RoueEmotions roue={roue} aide={() => aller('aide')} /> : <MotJuste aller={aller} />}
     </PageViolette>
   );
 }

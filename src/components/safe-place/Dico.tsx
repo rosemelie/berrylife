@@ -6,26 +6,42 @@ import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { BoutonSecondaire, LienDiscret } from '../boutons';
 import { DICO } from './donneesDico';
 import { Carte, Ligne } from './Elements';
 import { joli, PageViolette } from './PageViolette';
 
-/** Dico doux : cinq mots, expliqués simplement. */
-export function Dico({ retour }: { retour: () => void }) {
+/** Dico doux : cinq mots. D'abord la scène, le reste quand on le demande. */
+export function Dico({ retour, aller }: { retour: () => void; aller: (page: string, params?: object) => void }) {
   const { text } = useBerryStyle();
   const [ouvert, setOuvert] = useState<string | null>(null);
+  const [plus, setPlus] = useState(false);
   return (
     <PageViolette titre="Dico doux" retour={retour}>
       <View style={styles.colonne}>
-        {DICO.map(({ key, title, explain, tip }) => {
+        {DICO.map(({ key, title, scene, pourquoi, geste, source, suite }) => {
           const ici = key === ouvert;
+          const partie = (titre: string, texte: string) => (
+            <View>
+              <Text style={[text(14, berryFonts.titre), styles.idee]}>{titre}</Text>
+              <Text style={[text(15, berryFonts.bouton), styles.texte]}>{joli(texte)}</Text>
+            </View>
+          );
           return (
             <React.Fragment key={key}>
-              <Ligne texte={title} label={`${title}, ${ici ? 'ouvert' : 'fermé'}`} onPress={() => setOuvert(ici ? null : key)} droite={<Chevron ouvert={ici} />} />
+              <Ligne texte={title} label={`${title}, ${ici ? 'ouvert' : 'fermé'}`} onPress={() => { setOuvert(ici ? null : key); setPlus(false); }} droite={<Chevron ouvert={ici} />} />
               {ici && (
                 <Carte style={styles.carte}>
-                  <Text style={[text(15, berryFonts.bouton), styles.texte]}>{joli(explain)}</Text>
-                  <Text style={[text(15, berryFonts.bouton), styles.idee]}>{joli(tip)}</Text>
+                  {partie('Ça te parle ?', scene)}
+                  {!plus && <LienDiscret taille={15} label="Pourquoi ça arrive" onPress={() => setPlus(true)} />}
+                  {plus && (
+                    <>
+                      {partie('Pourquoi', pourquoi)}
+                      {partie('À essayer', geste)}
+                      <BoutonSecondaire compact label={suite.label} onPress={() => aller(suite.page, suite.params)} />
+                      <Text style={[text(12, berryFonts.bouton), styles.source]}>{joli(`D’après : ${source} Ce texte ne remplace pas l’avis d’un·e médecin.`)}</Text>
+                    </>
+                  )}
                 </Carte>
               )}
             </React.Fragment>
@@ -45,4 +61,5 @@ const styles = StyleSheet.create({
   carte: { alignItems: 'stretch', gap: 10, marginTop: 2, marginBottom: 8 },
   texte: { color: c.texte },
   idee: { color: c.titre },
+  source: { color: c.aide, textAlign: 'center' },
 });

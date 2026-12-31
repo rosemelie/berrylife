@@ -6,6 +6,7 @@ import { CarteGagnee } from './CarteGagnee';
 import { CHOSES, IdTri, Rangement, trouverMonde } from './exemples';
 import { MesBocaux } from './MesBocaux';
 import { estEcrite, Lecon } from './lecons/Lecon';
+import { Debut } from './lecons/Debut';
 import { MonBocal } from './MonBocal';
 import { Ranger } from './Ranger';
 
@@ -19,7 +20,7 @@ export function EcranExercice() {
 function Exercice({ idMonde }: { idMonde?: string }) {
   const nav = useNavigation() as any;
   const monde = trouverMonde(idMonde);
-  const [etape, setEtape] = useState<'bocal' | 'ranger' | 'fini' | 'carte'>('bocal');
+  const [etape, setEtape] = useState<'debut' | 'bocal' | 'ranger' | 'fini' | 'carte'>(idMonde === 'energie' ? 'debut' : 'bocal');
   const [niveau, setNiveau] = useState(3);
   const [rang, setRang] = useState(0);
   const [choix, setChoix] = useState<IdTri>();
@@ -41,6 +42,7 @@ function Exercice({ idMonde }: { idMonde?: string }) {
 
   return (
     <Cadre>
+      {etape === 'debut' && <Debut lecon="mon-bocal" suite={() => setEtape('bocal')} fermer={fermer} />}
       {etape === 'bocal' && <MonBocal niveau={niveau} setNiveau={setNiveau} suite={() => allerA(0)} fermer={fermer} />}
       {etape === 'ranger' && <Ranger rang={rang} rangement={rangement} choix={choix} choisir={setChoix} ranger={ranger} arreter={finir} fermer={fermer} />}
       {etape === 'fini' && <MesBocaux rangement={rangement} bocal={bocal} setBocal={setBocal} changer={() => allerA(0)} garder={() => setEtape('carte')} fermer={fermer} />}

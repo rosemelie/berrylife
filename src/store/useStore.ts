@@ -172,7 +172,7 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number } }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   /** Les étapes d'une quête, gardées d'un jour à l'autre. Les cases cochées repartent à zéro. */

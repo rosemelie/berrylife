@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { estBas } from '../../data/bonbonStades';
+import { phraseDuMatin } from '../../data/ressentisDuJour';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -14,7 +15,6 @@ import { BONBONS, DESSINS } from '../quetes/dessins';
 import { Bulle } from './Bulle';
 import { DecorPiqueNique, Page } from './DecorPiqueNique';
 import { DECORS, ETOILES } from './dessins';
-import { phraseDuMatin } from './ressentis';
 
 interface Props { page: Page; haut: number; bas: number; calme: boolean; choisis: string[]; suite: () => void }
 
@@ -28,7 +28,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const immobile = useSansAnimation();
-  const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow } = useStore();
+  const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow, companion, matin } = useStore();
   const aPoser = Math.max(0, Math.min(MAX, nombre));
   const [poses, setPoses] = useState(0);
   const vus = immobile ? aPoser : Math.min(poses, aPoser);
@@ -42,7 +42,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
 
   const cache = hideIfLow && estBas(nombre, bonbonsMax);
   const titre = !fini ? 'Ton bocal se remplit…' : cache ? 'Tout doux aujourd’hui' : `${mot(nombre)} pour aujourd’hui`;
-  const phrase = phraseDuMatin(choisis, nombre <= 2);
+  const phrase = phraseDuMatin(companion, choisis, matin?.nuit ?? null);
   const bouton = <BoutonsPage droite={{ label: 'Voir mes quêtes', onPress: suite }} />;
 
   if (calme) {

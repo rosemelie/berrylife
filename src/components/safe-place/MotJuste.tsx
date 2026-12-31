@@ -7,15 +7,17 @@ import { BoutonImage } from '../boutons/BoutonImage';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
 import { CARTES, DECOR, EMOTIONS } from './dessins';
-import { EMO_DATA } from './donneesEmotions';
-import { Carte, useMotEntier } from './Elements';
+import { EMO_DATA, LienEmotion } from './donneesEmotions';
+import { BoutonAide, Carte, Lien, useMotEntier } from './Elements';
+import type { Aller } from './pages';
 import { joli, NUIT } from './PageViolette';
 
 const CHOISIE = [{ l: 94, h: 104, source: DECOR.emotionChoisie }];
+const LIENS: Record<Exclude<LienEmotion, 'aide'>, string> = { respirer: 'Respirer avec Duvet', dechirer: 'L’écrire, puis le déchirer' };
 const CLES = Object.keys(EMO_DATA);
 
 /** 6. Le mot juste : une émotion, puis une nuance. */
-export function MotJuste() {
+export function MotJuste({ aller }: { aller: Aller }) {
   const { text } = useBerryStyle();
   const [emotion, setEmotion] = useState<string | null>(null);
   const [nuance, setNuance] = useState<number | null>(null);
@@ -46,11 +48,18 @@ export function MotJuste() {
         <Carte style={styles.carte}>
           <View accessibilityLiveRegion="polite" style={styles.resultat}>
             <Text style={[text(19.5, berryFonts.titre), styles.centre, { color: c.titre }]}>{resultat.n}</Text>
-            <Text style={[text(13.8, berryFonts.bouton), styles.centre, { color: c.texte }]}>{joli(resultat.d)}</Text>
-            <Text style={[text(14.3, berryFonts.bouton), styles.centre, { color: c.titre }]}>{joli(resultat.t)}</Text>
+            <Text style={[text(15, berryFonts.bouton), styles.centre, { color: c.texte }]}>{joli(resultat.d)}</Text>
+            <Text style={[text(15, berryFonts.bouton), styles.centre, { color: c.titre }]}>{joli(resultat.t)}</Text>
           </View>
         </Carte>
       )}
+      {resultat?.lien === 'aide' && (
+        <View style={styles.suite}>
+          <Text style={[text(15, berryFonts.bouton), styles.centre, { color: NUIT.titre }]}>{joli('Si tu penses au suicide, le 3114 répond jour et nuit, gratuitement.')}</Text>
+          <BoutonAide onPress={() => aller('aide')} />
+        </View>
+      )}
+      {resultat?.lien && resultat.lien !== 'aide' && <Lien label={LIENS[resultat.lien]} onPress={() => aller(resultat.lien!)} style={styles.suite} />}
     </View>
   );
 }
@@ -83,5 +92,6 @@ const styles = StyleSheet.create({
   nuances: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 4, rowGap: 4 },
   nuance: { flexGrow: 1, flexBasis: 150, maxWidth: 178, minHeight: 66, paddingHorizontal: 9, paddingTop: 6, paddingBottom: 10 },
   carte: { paddingHorizontal: 14, marginTop: 18, minHeight: 120 },
-  resultat: { alignItems: 'center', gap: 4 },
+  resultat: { alignItems: 'center', gap: 9 },
+  suite: { marginTop: 14, gap: 10, paddingHorizontal: 9 },
 });

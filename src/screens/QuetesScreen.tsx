@@ -19,7 +19,8 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
-import { ALL_QUESTS, INDISPENSABLES, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
+import { choixDuJour } from '../data/ressentisDuJour';
+import { ALL_QUESTS, INDISPENSABLES, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
 // Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
@@ -77,8 +78,9 @@ function getLevel(score: number) {
 // glissée dans le panier au même titre que les autres (voir data/accalmie.ts).
 //
 // bonbons : ce qui reste ; les propositions n'en demandent jamais plus. prix : le coût du jour d'une quête.
-type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean };
-interface Contexte { mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
+type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean; entiere?: { label: string; cost: number }; pourquoi?: string };
+// ressentis : ceux du matin ; ils choisissent ce qui passe devant et ce qu'on laisse de côté (data/ressentisDuJour.ts).
+interface Contexte { ressentis: string[]; mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
 
 const melanger = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 
@@ -90,11 +92,30 @@ function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase, mesRoutin
   return liste.filter(q => (gentleMode || !mesRoutines || q.type !== 'routine' || mesRoutines.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
 }
 
+/** Ce qu'on peut proposer, moins ce que les ressentis écartent. Un jour qui pèse, les versions mini. */
+function quetesDuJour(contexte: Contexte): Modele[] {
+  const { sauf, mini } = choixDuJour(contexte.ressentis);
+  return quetesPermises(contexte).filter(q => !sauf.includes(q.id)).map(q => (
+    mini && q.id !== VRAI_REPAS && MINI[q.id] ? { ...q, ...MINI[q.id], entiere: { label: q.label, cost: q.cost } } : q
+  ));
+}
+
+/** Les quêtes que les ressentis mettent devant, avec la raison. Celles qui ne coûtent rien passent à tous les niveaux d'énergie. */
+function quetesDevant(contexte: Contexte, pool: Modele[]): Modele[] {
+  const { sansRepas, mesRoutines } = contexte;
+  const gratuites: Modele[] = ALL_QUESTS.filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !mesRoutines || mesRoutines.includes(q.id)));
+  return choixDuJour(contexte.ressentis).devant.flatMap(({ id, pourquoi }) => {
+    const q = pool.find(x => x.id === id) ?? gratuites.find(x => x.id === id);
+    return q ? [{ ...q, pourquoi }] : [];
+  });
+}
+
 function generateBasket(contexte: Contexte) {
   const { score, gentleMode, sansRepas, accalmiePhase, bonbons, prix, mesRoutines } = contexte;
   const lvl = getLevel(score);
   const maxCost = Math.max(0, gentleMode ? bonbons : Math.min(lvl.maxCost, bonbons));
-  const maxQuests = gentleMode ? 6 : lvl.maxQuests;
+  // Un jour qui pèse, une longue liste pèse aussi.
+  const maxQuests = gentleMode || choixDuJour(contexte.ressentis).mini ? Math.min(6, lvl.maxQuests) : lvl.maxQuests;
   const basket: Modele[] = [];
   let totalCost = 0;
   // toujours : même si la liste est déjà pleine (les bonbons, eux, comptent toujours).
@@ -114,7 +135,7 @@ function generateBasket(contexte: Contexte) {
     ajouter(possible ? repas : modele(PETIT_REPAS));
   }
 
-  const pool = melanger(quetesPermises(contexte)).filter(q => q.id !== VRAI_REPAS && q.id !== PETIT_REPAS && q.id !== 905);
+  const pool = melanger(quetesDuJour(contexte)).filter(q => q.id !== VRAI_REPAS && q.id !== PETIT_REPAS && q.id !== 905);
   // Les routines choisies passent avant le hasard.
   if (mesRoutines && !gentleMode) pool.filter(q => q.type === 'routine').sort((a, b) => a.id - b.id).forEach(q => ajouter(q, true));
   // Quête recommandée Mode Accalmie — ni signalée, ni distinguable des autres quêtes du panier.
@@ -123,7 +144,11 @@ function generateBasket(contexte: Contexte) {
     const pick = melanger(recommended)[0];
     ajouter({ ...pick, type: pick.cost > 0 ? 'routine' : 'repos' });
   }
-  ajouter(pool.find(q => q.type === 'repos'), true);
+  // Ce qui répond aux ressentis : deux au plus, pour garder une liste courte. La première passe même si la liste est pleine.
+  // Une seule mission à la fois : la suivante serait déjà une liste.
+  const devant = quetesDevant(contexte, pool).filter(q => !basket.some(b => b.id === q.id));
+  devant.filter((q, i) => q.type !== 'mission' || !devant.slice(0, i).some(d => d.type === 'mission')).slice(0, 2).forEach((q, i) => ajouter(q, i === 0));
+  if (!basket.some(q => q.type === 'repos')) ajouter(pool.find(q => q.type === 'repos'), true);
   pool.forEach(q => ajouter(q));
   return basket.map(withPriority);
 }
@@ -131,7 +156,9 @@ function generateBasket(contexte: Contexte) {
 /** « Plus de suggestions » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
 function quetesEnPlus(contexte: Contexte, panier: { id: number; label: string }[]) {
   let reste = contexte.bonbons;
-  return melanger(quetesPermises(contexte)).filter(q => {
+  const pool = melanger(quetesDuJour(contexte));
+  const devant = quetesDevant(contexte, pool);
+  return [...devant, ...pool.filter(q => !devant.some(d => d.id === q.id))].filter(q => {
     if (panier.some(p => p.id === q.id || p.label === q.label)) return false;
     if (q.cost > 0 && contexte.prix(q.cost) > reste) return false;
     reste -= contexte.prix(q.cost);
@@ -350,7 +377,12 @@ export function QuetesScreen() {
   // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas la taille
   // du jour : diviser par un bocal déjà rétréci par des chips négatifs faisait remonter les
   // mauvais jours en haut de l'échelle. Avec la référence fixe, le score reflète la quantité dans l'absolu.
+  const ressentisDuMatin = () => {
+    const { matin, bonbonResetHour } = useStore.getState();
+    return matin?.date === effectiveDateStr(bonbonResetHour) ? matin.effets.map(e => e.id) : [];
+  };
   const contexteDe = (bonbons: number): Contexte => ({
+    ressentis: ressentisDuMatin(),
     score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
     gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, bonbons, prix: cost => getCost({ cost }),
   });

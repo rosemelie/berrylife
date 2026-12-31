@@ -27,6 +27,7 @@ export function SousQuete({ quete }: { quete: Quete }) {
   const lien = calm ? { vague: LAVANDE.vague, couleur: lavande.lien } : {};
   return (
     <View style={styles.bloc}>
+      {!!quete.pourquoi && <Text style={[text(15, berryFonts.bouton), styles.pourquoi]}>{quete.pourquoi}</Text>}
       {noms.map((nom, rang) => {
         const faite = cochees.includes(rang);
         return (
@@ -81,6 +82,7 @@ function FenetreEtapes({ quete, onFermer }: { quete: Quete; onFermer: () => void
 }
 
 const styles = StyleSheet.create({
+  pourquoi: { color: c.titre, textAlign: 'center', paddingHorizontal: 12, paddingBottom: 4 },
   bloc: { gap: 2, paddingHorizontal: 8, paddingBottom: 4, alignSelf: 'stretch' },
   etape: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
   case: { width: 28, height: 28 },

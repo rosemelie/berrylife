@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
+import { NUIT } from '../../nuit/couleurs';
+import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -29,9 +31,10 @@ export function EnTete({ titre, retour }: { titre?: string; retour?: () => void 
 }
 
 export function Croix({ onPress, couleur = c.aide }: { onPress: () => void; couleur?: string }) {
+  const nuit = useNuit();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel="Fermer" onPress={onPress} style={styles.croix}>
-      <Svg width={26} height={26} viewBox="0 0 26 26" fill="none" stroke={couleur} strokeWidth={4.6} strokeLinecap="round"><Path d="M5 5L21 21M21 5L5 21" /></Svg>
+      <Svg width={26} height={26} viewBox="0 0 26 26" fill="none" stroke={nuit ? NUIT.texte : couleur} strokeWidth={4.6} strokeLinecap="round"><Path d="M5 5L21 21M21 5L5 21" /></Svg>
     </Pressable>
   );
 }

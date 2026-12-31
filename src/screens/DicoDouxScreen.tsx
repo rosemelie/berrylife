@@ -18,7 +18,7 @@ export function DicoDouxScreen() {
       {ici && <StatusBar style="light" />}
       <View style={styles.page}>
         <Ciel />
-        <Dico retour={retour} />
+        <Dico retour={retour} aller={(page, params) => nav.navigate(page, params)} />
       </View>
     </Cadre>
   );

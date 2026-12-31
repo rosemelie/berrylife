@@ -1,43 +1,53 @@
 // ── Dico Doux ────────────────────────────────────────────────────────────────
-export const DICO = [
+// Chaque mot : une scène du quotidien, pourquoi ça arrive, un geste, puis où aller.
+// Textes à faire relire par un·e professionnel·le de santé avant la mise en ligne.
+export interface MotDico {
+  key: string; title: string;
+  scene: string; pourquoi: string; geste: string;
+  /** D'où vient ce qui est écrit dans `pourquoi`. */
+  source: string;
+  suite: { label: string; page: string; params?: Record<string, string> };
+}
+
+export const DICO: MotDico[] = [
   {
-    key: 'tdah',
-    icon: '🌀',
-    iconBg: '#FBDE9C',
-    title: 'TDA / TDAH',
-    explain: "Ton cerveau va à 1000 à l'heure ! Tu as des milliards d'idées, mais tu manques de la \"colle\" (la dopamine) qui permet de rester concentré·e sur une tâche ennuyeuse. Ce n'est pas de la flemme, c'est ton cerveau qui cherche du fun pour fonctionner !",
-    tip: "Nous transformons les tâches ennuyeuses en quêtes épiques pour donner à ton cerveau la petite étincelle de jeu dont il a besoin pour démarrer.",
+    key: 'tdah', title: 'TDA / TDAH',
+    scene: 'Tu dois répondre à ce mail. Tu y penses depuis trois jours. Et tu viens de passer deux heures sur un sujet qui te passionne, sans voir le temps passer.',
+    pourquoi: 'Avec un TDAH, s’organiser et finir une tâche longue demande plus d’effort. Quand un sujet t’intéresse, tu peux au contraire t’y plonger très longtemps. On appelle ça l’hyperfocus. Ce n’est pas un manque de volonté.',
+    geste: 'Ne vise pas « répondre au mail ». Ouvre-le, écris « Bonjour », puis décide si tu continues.',
+    source: 'Royal College of Psychiatrists ; étude sur l’hyperfocus, 2019.',
+    suite: { label: 'Découper une quête', page: 'Quête' },
   },
   {
-    key: 'anx',
-    icon: '☁️',
-    iconBg: '#D9EEC9',
-    title: 'Anxiété',
-    explain: "Ton système d'alarme intérieur est un peu trop protecteur. Il perçoit du danger ou anticipe des catastrophes même quand tu es en sécurité. C'est épuisant pour le corps et l'esprit d'être toujours sur le qui-vive.",
-    tip: "La Safe Place est là pour toi. Aucun chrono stressant, juste une respiration douce et la possibilité de tout mettre en pause sans jamais culpabiliser.",
+    key: 'anx', title: 'Anxiété',
+    scene: 'Quelqu’un t’écrit « il faut qu’on parle ». Ton ventre se serre. Le temps de poser ton téléphone, tu as déjà imaginé dix conversations, et aucune ne se passe bien.',
+    pourquoi: 'L’inquiétude sert à se préparer à un danger. Quand elle devient trop forte et qu’elle dure, le corps suit : fatigue, muscles tendus, maux de tête, cœur qui s’emballe, sommeil abîmé. Ces signes sont bien réels, tu ne les inventes pas.',
+    geste: 'Écris la phrase qui tourne dans ta tête. Ajoute à côté : « ce que je sais vraiment, c’est… ».',
+    source: 'info.gouv.fr, dossier Parlons santé mentale.',
+    suite: { label: 'Respirer avec Duvet', page: 'Safe Place', params: { initialTab: 'respiration' } },
   },
   {
-    key: 'fat',
-    icon: '🪫',
-    iconBg: '#FCDAF8',
-    title: 'Fatigue Chronique / Spoonie',
-    explain: "Imagine que ta batterie de téléphone soit cassée. Même après une nuit de charge (sommeil), elle ne dépasse jamais les 30%, et se vide très vite. Tu dois mesurer chaque effort (la théorie des cuillères).",
-    tip: "C'est à ça que sert ta Bonbonnière d'énergie ! Elle t'apprend à ne pas te surmener et à activer le Mode Zéro Énergie les jours difficiles.",
+    key: 'fat', title: 'Fatigue chronique / Spoonie',
+    scene: 'Samedi, tu te sens mieux. Tu ranges, tu vois du monde, tu rattrapes tout. Lundi, impossible de te lever, et tu ne comprends pas pourquoi.',
+    pourquoi: 'Dans certaines maladies, comme l’encéphalomyélite myalgique, un effort, même petit, peut aggraver les symptômes 12 à 48 heures plus tard. Rester dans ses limites aide à l’éviter. « Spoonie » vient de Christine Miserandino, qui a expliqué son lupus en 2003 avec des cuillères : chaque geste en coûte une.',
+    geste: 'Un jour où ça va mieux, choisis une chose que tu ne feras pas, et garde-la pour un autre jour.',
+    source: 'NICE, recommandation NG206 ; C. Miserandino, « The Spoon Theory ».',
+    suite: { label: 'La leçon « Garder des bonbons »', page: 'Exercice', params: { monde: 'energie', lecon: 'garder-des-bonbons' } },
   },
   {
-    key: 'dep',
-    icon: '🌧️',
-    iconBg: '#D9EEC9',
-    title: 'Dépression',
-    explain: "Un nuage lourd qui masque le soleil et les émotions. Sortir du lit ou te laver peut te paraître insurmontable, comme s'il fallait soulever une montagne. Tu n'es pas faible, tu portes juste un poids invisible très lourd.",
-    tip: "Célébrer les micro-victoires. Si tu as juste réussi à boire un verre d'eau aujourd'hui, nous te donnerons autant d'étoiles que si tu avais gravi l'Everest. ⭐",
+    key: 'dep', title: 'Dépression',
+    scene: 'La douche est à trois mètres. Tu la regardes depuis une heure. Même la série que tu adores ne te dit plus rien, et tu t’en veux.',
+    pourquoi: 'La dépression est une maladie, pas une faiblesse. Elle peut enlever l’envie, l’énergie, le sommeil, et même donner mal au dos ou à la tête. Si la tristesse ou la perte d’envie sont là presque tous les jours depuis deux semaines, tu peux en parler à un·e médecin. Ça se soigne.',
+    geste: 'Pas la douche entière : juste de l’eau sur le visage. Ça compte pour aujourd’hui.',
+    source: 'info.gouv.fr et Santé publique France.',
+    suite: { label: 'Voir mon plan et mes contacts', page: 'Safe Place', params: { initialTab: 'crise' } },
   },
   {
-    key: 'aut',
-    icon: '🧩',
-    iconBg: '#CCE8B7',
-    title: 'Autisme / TSA',
-    explain: "Tu captes le monde sans aucun filtre. Les lumières, les bruits, ou la foule peuvent saturer ton cerveau. Les interactions sociales demandent parfois de \"masquer\" (faire semblant), ce qui vide tes batteries à vitesse grand V.",
-    tip: "Le mode Overstimulated (Surstimulation) permet de couper toutes les couleurs et animations pour t'offrir un refuge visuel calme et prévisible.",
+    key: 'aut', title: 'Autisme / TSA',
+    scene: 'La fête était bien. Tu as souri au bon moment, tu as suivi trois conversations malgré la musique. En rentrant, tu éteins tout, et tu ne peux plus parler à personne.',
+    pourquoi: 'Beaucoup de personnes autistes perçoivent les sons, les lumières ou les matières plus fort, ou autrement. Certaines cachent aussi leurs réactions pour ressembler aux autres. Dans une étude auprès de 92 adultes autistes, la conséquence la plus citée de ce masque était l’épuisement, et beaucoup avaient besoin d’être un moment sans personne ensuite.',
+    geste: 'Avant la prochaine sortie, prévois déjà l’heure de calme qui viendra après. Elle fait partie de la sortie.',
+    source: 'Hull et ses collègues, 2017, « Putting on My Best Normal ».',
+    suite: { label: 'Rendre l’appli plus calme', page: 'Paramètres' },
   },
 ];

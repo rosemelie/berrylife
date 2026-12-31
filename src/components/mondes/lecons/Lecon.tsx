@@ -11,6 +11,7 @@ import { BocalBonbons, couleursDuNiveau } from '../Bocal';
 import { CARTES_LECONS, DECOR } from '../dessins';
 import { Etape, IdLecon, IMAGES, LECONS_ECRITES } from './contenu';
 import { CARNET, IDEES, Jeu, Legumes, QUETES, Reserve } from './Jeux';
+import { Debut } from './Debut';
 import { BoutonEcrire, Feuille, Page, s, Sur, T } from './pieces';
 
 export const estEcrite = (id?: string): id is IdLecon => !!id && id in LECONS_ECRITES;
@@ -25,13 +26,15 @@ export function Lecon({ id }: { id: IdLecon }) {
   const repondre = useStore(x => x.repondreLecon);
   const finir = useStore(x => x.finirLecon);
   const { etapes, phrase } = LECONS_ECRITES[id];
+  // L'histoire du début n'est pas une étape : « Changer quelque chose » revient aux questions, pas à elle.
+  const [debut, setDebut] = useState(true);
   const [rang, setRang] = useState(0);
   const [ecrit, setEcrit] = useState<string>();
   // En Overstimulated, la réponse montrée en ce moment.
   const [vue, setVue] = useState(0);
 
   const fermer = () => nav.navigate('Monde', { monde: 'energie' });
-  useRetour(() => (ecrit !== undefined ? setEcrit(undefined) : rang > 0 && rang < etapes.length ? aller(rang - 1) : fermer()));
+  useRetour(() => (ecrit !== undefined ? setEcrit(undefined) : rang > 0 && rang < etapes.length ? aller(rang - 1) : rang === 0 && !debut ? setDebut(true) : fermer()));
 
   const aller = (n: number) => { setVue(0); setRang(n); if (n === etapes.length) finir(id); };
   const suite = () => aller(rang + 1);
@@ -44,6 +47,8 @@ export function Lecon({ id }: { id: IdLecon }) {
   if (ecrit !== undefined) {
     return <Feuille depart={texteDe(ecrit)} fermer={() => setEcrit(undefined)} garder={t => { repondre(`${ecrit}:texte`, t ? [t] : []); setEcrit(undefined); }} />;
   }
+
+  if (debut) return <Debut lecon={id} suite={() => setDebut(false)} fermer={fermer} />;
 
   // La fin : la carte de la leçon et la phrase à garder.
   if (!etape) {
