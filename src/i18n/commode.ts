@@ -3,6 +3,10 @@ import { AppLanguage, BonbonVocabulary, Moment, useStore } from '../store/useSto
 interface Textes {
   compte: [string, string];
   demain: [string, string];
+  conseils: [string, string];
+  unAutre: string;
+  /** Un conseil : titre, texte, source. Le texte reste court, pour quelqu'un de très fatigué. */
+  faits: [string, string, string][];
   aPeuPres: (combien: string) => string;
   moments: Record<Moment, string>;
   question: string;
@@ -42,6 +46,18 @@ interface Textes {
 export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   fr: {
     compte: ['Ce qui a compté', 'Pourquoi ce chiffre\u00A0?'], demain: ['Demain', 'Préparer ma journée'],
+    conseils: ['Conseils', 'Bon à savoir'], unAutre: 'Un autre',
+    faits: [
+      ['La dette de sommeil', 'Le sommeil qui manque s’ajoute, nuit après nuit.', 'Van Dongen, 2003'],
+      ['On ne la sent pas toujours', 'L’attention peut beaucoup baisser, même si la fatigue paraît légère.', 'Van Dongen, 2003'],
+      ['Une longue nuit aide', 'Mais il en faut parfois plusieurs pour récupérer.', 'Banks, 2010'],
+      ['La petite sieste', '5 à 20 minutes, entre 12\u00A0h et 15\u00A0h. Avec un réveil.', 'Ameli'],
+      ['La lumière du matin', 'Voir le jour au réveil aide à garder un rythme.', 'Ameli'],
+      ['Café et thé', 'Après 14\u00A0h, ils peuvent gêner le sommeil.', 'Ameli'],
+      ['TDAH, autisme et sommeil', 'Mal dormir est plus fréquent. Un médecin peut aider.', 'Méta-analyse, 2022'],
+      ['Un verre d’eau', 'Manquer un peu d’eau peut fatiguer.', 'Université du Connecticut, 2012'],
+      ['Dire quand', '«\u00A0Après le repas, je lave un bol\u00A0» aide plus que «\u00A0il faut faire la vaisselle\u00A0».', 'Gollwitzer, 2006'],
+    ],
     aPeuPres: q => `À peu près ${q}`,
     moments: { matin: 'Matin', apresMidi: 'Après-midi', soir: 'Soir', nuit: 'Nuit' },
     question: 'Tu veux faire quoi demain\u00A0?', aide: 'Touche une cuillère pour choisir.', aideBonbons: 'Plus la cuillère est pleine, plus ça prend d’énergie.',
@@ -57,6 +73,18 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   },
   en: {
     compte: ['What counted', 'Why this number?'], demain: ['Tomorrow', 'Plan my day'],
+    conseils: ['Tips', 'Good to know'], unAutre: 'Another one',
+    faits: [
+      ['Sleep debt', 'Missed sleep adds up, night after night.', 'Van Dongen, 2003'],
+      ['You may not feel it', 'Attention can drop a lot, even when tiredness feels mild.', 'Van Dongen, 2003'],
+      ['A long night helps', 'But it can take several to recover.', 'Banks, 2010'],
+      ['The short nap', '5 to 20 minutes, between noon and 3\u00A0pm. With an alarm.', 'Ameli'],
+      ['Morning light', 'Seeing daylight when you wake helps keep a rhythm.', 'Ameli'],
+      ['Coffee and tea', 'After 2\u00A0pm, they can get in the way of sleep.', 'Ameli'],
+      ['ADHD, autism and sleep', 'Sleeping badly is more common. A doctor can help.', 'Meta-analysis, 2022'],
+      ['A glass of water', 'Being a little short of water can make you tired.', 'University of Connecticut, 2012'],
+      ['Say when', '“After lunch, I wash one bowl” helps more than “I have to do the dishes”.', 'Gollwitzer, 2006'],
+    ],
     aPeuPres: q => `About ${q}`,
     moments: { matin: 'Morning', apresMidi: 'Afternoon', soir: 'Evening', nuit: 'Night' },
     question: 'What do you want to do tomorrow?', aide: 'Tap a spoon to choose.', aideBonbons: 'The fuller the spoon, the more energy it takes.',
@@ -72,6 +100,18 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   },
   es: {
     compte: ['Lo que contó', '¿Por qué este número?'], demain: ['Mañana', 'Preparar mi día'],
+    conseils: ['Consejos', 'Es bueno saberlo'], unAutre: 'Otro',
+    faits: [
+      ['La deuda de sueño', 'El sueño que falta se suma, noche tras noche.', 'Van Dongen, 2003'],
+      ['No siempre se nota', 'La atención puede bajar mucho, aunque el cansancio parezca leve.', 'Van Dongen, 2003'],
+      ['Una noche larga ayuda', 'Pero a veces hacen falta varias para recuperarse.', 'Banks, 2010'],
+      ['La siesta corta', 'De 5 a 20 minutos, entre las 12 y las 15. Con alarma.', 'Ameli'],
+      ['La luz de la mañana', 'Ver la luz del día al despertar ayuda a mantener un ritmo.', 'Ameli'],
+      ['Café y té', 'Después de las 14, pueden molestar el sueño.', 'Ameli'],
+      ['TDAH, autismo y sueño', 'Dormir mal es más frecuente. Un médico puede ayudar.', 'Metaanálisis, 2022'],
+      ['Un vaso de agua', 'Que falte un poco de agua puede cansar.', 'Universidad de Connecticut, 2012'],
+      ['Decir cuándo', '«Después de comer, lavo un bol» ayuda más que «tengo que fregar los platos».', 'Gollwitzer, 2006'],
+    ],
     aPeuPres: q => `Más o menos ${q}`,
     moments: { matin: 'Mañana', apresMidi: 'Tarde', soir: 'Noche', nuit: 'Madrugada' },
     question: '¿Qué quieres hacer mañana?', aide: 'Toca una cuchara para elegir.', aideBonbons: 'Cuanto más llena está la cuchara, más energía cuesta.',

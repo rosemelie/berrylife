@@ -8,6 +8,7 @@ import { LienDiscret } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
 import { Compte } from '../commode/Compte';
+import { Conseils } from '../commode/Conseils';
 import { Demain } from '../commode/Demain';
 import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
@@ -22,10 +23,11 @@ const LAPIN = require('../../../assets/chambre/lapin.webp');
 const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
+const CARNET = require('../../../assets/journal/carnet.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
-/** Sous la chambre : le bocal du jour, posé sur la commode, et ses deux tiroirs. */
+/** Sous la chambre : le bocal du jour, posé sur la commode, et ses tiroirs. */
 export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
@@ -81,6 +83,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
           <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} lignes={prevu} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
+          <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={CARNET} montrer={montrer}>{() => <Conseils />}</Tiroir>
         </View>
       </View>
     </View>
