@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { imageNette } from './imageNette';
 import { Visuel } from './visuels';
 

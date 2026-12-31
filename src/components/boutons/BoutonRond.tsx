@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

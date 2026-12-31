@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Animated, Easing, PanResponder, StyleSheet } from 'react-native';
+import { Image, Text, TextInput, View } from '../../nuit/rn';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import type { TexteInscription } from '../../i18n/inscription';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

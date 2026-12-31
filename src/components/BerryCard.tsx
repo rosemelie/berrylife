@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, ViewStyle, StyleSheet } from 'react-native';
+import { ViewStyle, StyleSheet } from 'react-native';
+import { View } from '../nuit/rn';
 import { colors, radius, spacing, shadows } from '../theme';
 
 interface Props {

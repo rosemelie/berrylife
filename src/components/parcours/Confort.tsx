@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import type { Confort } from '../../data/questionnaire';
 import { CONFORTS } from '../../data/questionnaire';
 import { ImageFixe } from '../ImageFixe';

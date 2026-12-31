@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

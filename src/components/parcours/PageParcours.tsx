@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Animated, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Image, ScrollView, Text, View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';

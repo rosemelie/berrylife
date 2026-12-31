@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -34,13 +35,13 @@ export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
   const police = text(13 * Math.min(k, 1.25), berryFonts.bouton);
   const fontSize = Math.min(police.fontSize ?? 13, (Math.min(width, 620) / 5 - 4) / (police.fontFamily === berryFonts.dyslexia ? 6 : 4.4));
   // Le bord arrondi de la nappe passe par-dessus la page.
-  const bord = sombre || calm ? 0 : 16 * k;
+  const bord = calm ? 0 : 16 * k;
   const ici = ['Parcours', 'CycleTracking', 'GenderJourney'].includes(active.name) ? 'Journal' : active.name === 'Jauges' ? 'Accueil' : ['Mondes', 'Monde', 'Collection', 'DicoDoux', 'AncienJardin'].includes(active.name) ? 'Jardin' : active.name;
 
   return (
     <View onLayout={({ nativeEvent: { layout } }) => setMesure(layout.width)} style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>
-      <View style={[styles.fond, sombre ? styles.sombre : calm ? styles.calme : { top: bord - 10 * k }]}>
-        {!sombre && !calm && <Image source={NAPPE} accessible={false} resizeMode="stretch" style={{ width: '100%', height: Math.max(width / 3, 150) }} />}
+      <View style={[styles.fond, calm ? (sombre ? styles.sombre : styles.calme) : { top: bord - 10 * k }]}>
+        {!calm && <Image source={NAPPE} accessible={false} resizeMode="stretch" style={{ width: '100%', height: Math.max(width / 3, 150) }} />}
       </View>
       <View accessibilityRole="tablist" style={styles.onglets}>
         {ONGLETS.map(({ route, nom, image }) => {

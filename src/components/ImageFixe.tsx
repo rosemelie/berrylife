@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageProps, ImageSourcePropType, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { ImageProps, ImageSourcePropType, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Image, View } from '../nuit/rn';
 
 interface Props {
   sources: ImageSourcePropType[];

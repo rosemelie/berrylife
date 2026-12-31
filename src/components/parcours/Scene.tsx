@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, GestureResponderEvent, Image, Platform, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Animated, Easing, GestureResponderEvent, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

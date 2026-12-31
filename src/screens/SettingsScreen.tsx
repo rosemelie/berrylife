@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Platform, Share, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from '../nuit/rn';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -122,7 +123,7 @@ export function SettingsScreen() {
     affichage: () => (
       <Carte>
         <Ligne label="Overstimulated" aide="Moins de décor, moins de couleurs, moins de bruit." actif={store.overstimulatedMode} onChange={avec(changerMode)} />
-        <Ligne label="Mode sombre" aide="Reposant pour les yeux. Les nouvelles pages restent claires pour l’instant." actif={store.darkMode} onChange={avec(store.toggleDarkMode)} />
+        <Ligne label="Mode sombre" aide="Reposant pour les yeux." actif={store.darkMode} onChange={avec(store.toggleDarkMode)} />
         {interrupteur('reduceAnimations', 'Sans animation', 'Les images bougent moins.')}
         <Ouvrir label="Langue" aide={LANGUES[store.appLanguage] ?? LANGUES.fr} onPress={() => setFenetre('langue')} />
       </Carte>

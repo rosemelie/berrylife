@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, ImageSourcePropType, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, Platform, StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { COULEUR_NOMBRE, DESSINS_ECHELLE } from './dessinsEchelle';

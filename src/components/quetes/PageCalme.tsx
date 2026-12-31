@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BackHandler, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';

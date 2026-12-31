@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';

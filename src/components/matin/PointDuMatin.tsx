@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SleepAnswer, sOpposent } from '../../data/chips';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';

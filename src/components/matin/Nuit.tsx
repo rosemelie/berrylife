@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import Svg, { Circle, Defs, Path, RadialGradient, Stop } from 'react-native-svg';
 import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

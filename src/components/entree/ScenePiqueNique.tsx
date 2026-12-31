@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
 import { useTexteEntree } from '../../hooks/useTexteEntree';
 import { useSansAnimation } from '../../hooks/useSansAnimation';

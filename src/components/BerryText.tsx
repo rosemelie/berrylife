@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, TextStyle, StyleSheet } from 'react-native';
+import { TextStyle, StyleSheet } from 'react-native';
+import { Text } from '../nuit/rn';
 import { colors, fonts, fontSizes } from '../theme';
 
 type Variant = 'display' | 'heading' | 'subtitle' | 'body' | 'bodyBold' | 'caption';

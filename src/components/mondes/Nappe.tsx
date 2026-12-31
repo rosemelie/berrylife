@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import { imageNette } from '../boutons/imageNette';
 import { DESSINS } from '../quetes/dessins';

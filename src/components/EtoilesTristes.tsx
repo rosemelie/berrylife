@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, View } from '../nuit/rn';
 
 const ETOILE = require('../../assets/dessins/etoile-triste.png');
 const PENCHE = [-16, 6, 18, -8, 12];

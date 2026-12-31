@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

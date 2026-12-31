@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, ScrollView, View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { imageNette } from '../boutons/imageNette';

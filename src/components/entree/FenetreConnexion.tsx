@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
+import { StyleSheet, TextInputProps } from 'react-native';
+import { Text, TextInput, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteEntree } from '../../hooks/useTexteEntree';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Text, View } from '../nuit/rn';
 import { LienDiscret } from '../components/boutons';
 import { Ajuste } from '../components/parcours/Ajuste';
 import { PasserFil } from '../components/parcours/Champs';

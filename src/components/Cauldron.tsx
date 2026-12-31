@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Animated, StyleSheet, Easing, Text } from 'react-native';
+import { Animated, StyleSheet, Easing } from 'react-native';
+import { View, Text } from '../nuit/rn';
 
 // Habillage visuel du Panier du jour (brief "Chaudron" v2) — traduit le résultat de
 // taille_bocal_aujourdhui en un rendu silencieux (niveau + couleur du liquide), jamais

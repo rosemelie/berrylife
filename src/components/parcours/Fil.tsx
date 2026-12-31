@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 import Svg, { Circle, Ellipse, Path } from 'react-native-svg';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';

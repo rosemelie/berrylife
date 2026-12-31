@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { BackHandler, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { BackHandler, StyleSheet } from 'react-native';
+import { ScrollView, Text, TextInput, View } from '../../nuit/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BONBON_WORDS } from '../../data/bonbonStades';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

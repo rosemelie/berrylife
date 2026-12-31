@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, View } from '../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal, BoutonRond, BoutonSecondaire } from '../components/boutons';
 import { AccueilCalme, ContenuBol, EntreesCalmes, FenetreConnexion, FenetreLangue, FenetreReglages, PagePiqueNique } from '../components/entree';

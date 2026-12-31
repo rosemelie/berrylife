@@ -1,5 +1,7 @@
+import { useNuit } from '../nuit/useNuit';
 import React, { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from '../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -41,6 +43,7 @@ export function JournalEntryScreen() {
   const demande = (useRoute().params as { date?: string } | undefined)?.date;
   const insets = useSafeAreaInsets();
   const { calm, text } = useBerryStyle();
+  const nuit = useNuit();
   const { journalEntries, addJournalEntry } = useStore();
   const [jourLu, setJourLu] = useState(demande);
   const [emotions, setEmotions] = useState(false);
@@ -64,11 +67,11 @@ export function JournalEntryScreen() {
   const place = Math.max(ligne * 4, zone, hauteur);
 
   return (
-    <KeyboardAvoidingView style={[styles.page, calm && styles.calme]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={[styles.page, calm && styles.calme, nuit && styles.pageNuit]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       {!calm && <Image source={NAPPE} accessible={false} resizeMode="cover" style={styles.nappe} />}
-      {!calm && <View style={[styles.jardin, { height: insets.top + 98 }]}>{Array.from({ length: 40 }, (_, i) => <View key={i} style={styles.latte} />)}</View>}
+      {!calm && <View style={[styles.jardin, { height: insets.top + 98 }, nuit && styles.jardinNuit]}>{Array.from({ length: 40 }, (_, i) => <View key={i} style={styles.latte} />)}</View>}
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.contenu, { paddingTop: insets.top + (calm ? 66 : 74), paddingBottom: 14 }]}>
-        <View style={[styles.papier, calm ? styles.papierCalme : styles.papierNormal]}>
+        <View style={[styles.papier, calm ? styles.papierCalme : styles.papierNormal, nuit && styles.papierNuit]}>
           {!calm && <View style={styles.anneaux}>{Array.from({ length: 9 }, (_, i) => <View key={i} style={styles.anneau} />)}</View>}
           <View style={styles.tete}>
             <Chevron sens={-1} label="La page d’avant" onPress={() => tourner(-1)} disabled={rang <= 0} />
@@ -131,6 +134,9 @@ export function JournalEntryScreen() {
 }
 
 const styles = StyleSheet.create({
+  pageNuit: { backgroundColor: '#3D2A63' },
+  jardinNuit: { backgroundColor: '#2F4A55' },
+  papierNuit: { borderColor: '#67559A' },
   page: { flex: 1, overflow: 'hidden', backgroundColor: '#F79A9E' },
   calme: { backgroundColor: '#FFF6F1' },
   nappe: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },

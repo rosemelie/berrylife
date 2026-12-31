@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Pressable, Text, TextInput, View } from '../nuit/rn';
 import { useNavigation } from '@react-navigation/native';
 import { BoutonDessin, BoutonPrincipal, LienDiscret, ReponseSecondaire } from '../components/boutons';
 import { Fenetre } from '../components/entree/Fenetre';

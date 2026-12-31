@@ -1,5 +1,6 @@
 import React from 'react';
-import { Animated, Image, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { imageNette } from '../boutons/imageNette';
 import { Humeur, MACHER, useBattement, useRebond } from './Cherie';
 

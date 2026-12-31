@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../nuit/rn';
 import { ReponseSecondaire, LienDiscret } from '../components/boutons';
 import { Accord } from '../components/parcours/Accord';
 import { Ajuste } from '../components/parcours/Ajuste';
