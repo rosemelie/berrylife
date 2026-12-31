@@ -3,9 +3,9 @@ import { Alert, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text,
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BoutonRond, BoutonSecondaire, LienDiscret, MoinsPlus, ReponseSecondaire } from '../components/boutons';
+import { BoutonRond, BoutonSecondaire, MoinsPlus, ReponseSecondaire } from '../components/boutons';
 import { FenetreLangue } from '../components/entree';
-import { FenetreAide } from '../components/entree/FenetreAide';
+import { Pause } from '../components/entree/Pause';
 import { Ligne } from '../components/entree/FenetreReglages';
 import { FenetreCgu } from '../components/parcours/Accord';
 import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
@@ -23,6 +23,7 @@ import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
 const NAPPE = require('../../assets/dessins/pn-nappe.webp');
+const FRAISETTE = require('../../assets/pages/fraisette.webp');
 const TAILLES = ['S', 'M', 'L', 'XL'] as const;
 const BOCAUX = [{ label: 'Petit', max: 10 }, { label: 'Moyen', max: 20 }, { label: 'Grand', max: 25 }];
 const COMPAGNONS: CompanionKey[] = ['cherry', 'memelou', 'berry', 'mure', 'malika', 'olive'];
@@ -39,7 +40,7 @@ const PAGES: { cle: Page; titre: string; aide: string; bande: Confort; dessin: k
   { cle: 'affichage', titre: 'Affichage', aide: 'le calme, les animations, la langue', bande: 'lune', dessin: 'lune' },
   { cle: 'lecture', titre: 'Lecture et confort', aide: 'le texte, la police, les vibrations', bande: 'livre', dessin: 'livre' },
   { cle: 'rappels', titre: 'Rappels', aide: 'le matin, le soir, ou jamais', bande: 'cloche', dessin: 'cloche' },
-  { cle: 'quotidien', titre: 'Mon quotidien', aide: 'l’énergie, le suivi, les sujets sensibles', bande: 'coeurs', dessin: 'coeurs' },
+  { cle: 'quotidien', titre: 'Mon quotidien', aide: 'l’énergie, le suivi', bande: 'coeurs', dessin: 'coeurs' },
   { cle: 'compagnon', titre: 'Mon compagnon', aide: '', bande: 'escargot', dessin: 'coeurs' },
   { cle: 'compte', titre: 'Compte et données', aide: 'ton profil, ta vie privée', bande: 'tel', dessin: 'cadenas' },
 ];
@@ -110,7 +111,7 @@ export function SettingsScreen() {
   const nav = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState<Page | null>(null);
-  const [fenetre, setFenetre] = useState<'aide' | 'langue' | 'cgu' | null>(null);
+  const [fenetre, setFenetre] = useState<'pause' | 'langue' | 'cgu' | null>(null);
   const [nom, setNom] = useState(store.userName);
   const [mot, setMot] = useState('');
   const [branches, setBranches] = useState(false);
@@ -198,9 +199,6 @@ export function SettingsScreen() {
           {interrupteur('tracksPeriods', 'J’ai des menstruations', 'Pour adapter tes questions du matin.')}
           {interrupteur('pageCycle', 'Mon cycle', 'Un calendrier dans ton Journal.')}
           {interrupteur('pageGenre', 'Mon parcours de genre', 'Une page dans ton Journal.')}
-        </Carte>
-        <Carte titre="Sujets sensibles">
-          <Ligne label="Suivre mes hauts et mes bas" aide="Quand l’énergie ou l’humeur change beaucoup." actif={store.accalmieModeActive} onChange={avec(() => store.setAccalmieOverride(store.accalmieModeActive ? 'off' : 'on'))} />
         </Carte>
       </>
     ),
@@ -295,6 +293,13 @@ export function SettingsScreen() {
       <Passage cle={page ?? 'menu'} transparent={calm}><ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={[styles.contenu, { paddingBottom: insets.bottom + 28 }]}>
         {page ? contenu[page]() : (
           <>
+            <Carte>
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <BoutonSecondaire compact label="Besoin d’aide ?" onPress={() => nav.navigate('Main', { screen: 'Safe Place', params: { initialTab: 'crise' } })} style={styles.unChoix} />
+                <BoutonSecondaire compact label="Pause" onPress={() => setFenetre('pause')} style={styles.unChoix} />
+              </View>
+              <Ligne label="Overstimulated" actif={store.overstimulatedMode} onChange={avec(changerMode)} />
+            </Carte>
             {calm ? (
               <View>
                 <View style={styles.fil}><LigneDeFil /></View>
@@ -307,17 +312,26 @@ export function SettingsScreen() {
                     </View>
                   </Pressable>
                 ))}
+                {!store.restrictedMode && (
+                  <Pressable accessibilityRole="button" accessibilityLabel="Premium. ce qu’il ajoute" onPress={() => nav.navigate('Premium')} style={({ pressed }) => [styles.perle, pressed && styles.appui]}>
+                    <View style={styles.rond}><Image source={FRAISETTE} accessible={false} resizeMode="contain" style={styles.dessin} /></View>
+                    <View style={styles.textes}>
+                      <Text style={[text(18, berryFonts.bouton), styles.encre]}>Premium</Text>
+                      <Text style={[text(15, berryFonts.bouton), styles.aide]}>ce qu’il ajoute</Text>
+                    </View>
+                  </Pressable>
+                )}
               </View>
             ) : (
               <Carte>
                 {menu.map(p => <Bande key={p.cle} bande={p.bande} dessin={p.dessin} tete={p.tete} titre={p.titre} aide={p.aide} onPress={() => setPage(p.cle)} />)}
+                {!store.restrictedMode && <Bande bande="coeurs" dessin={FRAISETTE} titre="Premium" aide="ce qu’il ajoute" onPress={() => nav.navigate('Premium')} />}
               </Carte>
             )}
-            <View style={[styles.pastille, calm && styles.pastilleCalme]}><LienDiscret label="Besoin de parler à quelqu’un ?" onPress={() => setFenetre('aide')} /></View>
           </>
         )}
       </ScrollView></Passage>
-      <FenetreAide visible={fenetre === 'aide'} onFermer={() => setFenetre(null)} />
+      <Pause visible={fenetre === 'pause'} onFermer={() => setFenetre(null)} />
       <FenetreLangue visible={fenetre === 'langue'} onFermer={() => setFenetre(null)} />
       <FenetreCgu visible={fenetre === 'cgu'} onFermer={() => setFenetre(null)} />
     </View>
@@ -360,6 +374,4 @@ const styles = StyleSheet.create({
   perle: { minHeight: 84, flexDirection: 'row', alignItems: 'center', gap: 16 },
   rond: { width: 60, height: 60, borderRadius: 30, borderWidth: 4, borderColor: LAINE, backgroundColor: c.blanc, alignItems: 'center', justifyContent: 'center' },
   dessin: { width: 38, height: 38 },
-  pastille: { alignSelf: 'center', paddingHorizontal: 18, paddingBottom: 4, borderRadius: 26, backgroundColor: c.papier },
-  pastilleCalme: { backgroundColor: 'transparent' },
 });

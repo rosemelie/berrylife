@@ -3,7 +3,7 @@ import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleShee
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { CrisisInterruptCard } from '../components';
-import { BoutonRond, MessageCompagnon, MessageMoi } from '../components/boutons';
+import { BoutonRond, LienDiscret, MessageCompagnon, MessageMoi } from '../components/boutons';
 import { BarreEcrire, FeuilleAide, ReponsesRapides, RessourceCiblee } from '../components/parler';
 import { COMPANIONS } from '../data/companions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
@@ -114,6 +114,7 @@ export function CompagnonChatScreen() {
           </View>
           {!attente && <View style={styles.decale}>{reponses}</View>}
           {note}
+          {limitReached && !restrictedMode && !crisisActive && <LienDiscret label="Voir le Premium" onPress={() => nav.navigate('Premium')} />}
         </ScrollView>
 
         <View

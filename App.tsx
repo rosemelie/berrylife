@@ -15,6 +15,7 @@ import { EcranJauges } from './src/components/jauges/EcranJauges';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
 import { DicoDouxScreen } from './src/screens/DicoDouxScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
+import { PremiumScreen } from './src/screens/PremiumScreen';
 import { QuetesScreen } from './src/screens/QuetesScreen';
 import { JournalScreen } from './src/screens/JournalScreen';
 import { JournalEntryScreen } from './src/screens/JournalEntryScreen';
@@ -72,12 +73,12 @@ function MainTabs() {
 
 const DOUX = {
   AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
-  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen), PremiumScreen: enDouceur(PremiumScreen),
   JournalEntryScreen: enDouceur(JournalEntryScreen),
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'DicoDoux', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'DicoDoux', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
@@ -115,6 +116,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
             <Stack.Screen name="Main" component={DOUX.MainTabs} />
             <Stack.Screen name="Jour" component={DOUX.JourScreen} />
             <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Premium" component={DOUX.PremiumScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
           </>
         )}
