@@ -5,9 +5,14 @@ import { BoutonSecondaire } from './boutons';
 
 /** Les compagnons qui existent en volume (une page autonome dans public/ pour chaque). */
 const EN_3D: Record<string, { page: string; titre: string }> = {
+  cherry: { page: '/cherie-3d.html', titre: 'Chérie en 3D' },
+  berry: { page: '/berry-3d.html', titre: 'Berry en 3D' },
+  memelou: { page: '/memelou-3d.html', titre: 'Meme-lou en 3D' },
+  malika: { page: '/malika-3d.html', titre: 'Malika en 3D' },
   mure: { page: '/mure-3d.html', titre: 'Mure en 3D' },
   aline: { page: '/aline-3d.html', titre: 'Aline en 3D' },
   olive: { page: '/olive-3d.html', titre: 'Olive en 3D' },
+  aki: { page: '/aki-3d.html', titre: 'Aki en 3D' },
 };
 
 /** Bouton « Voir en 3D ». Sur le web seulement : ailleurs, ou sans modèle, rien. */

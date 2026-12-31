@@ -23,9 +23,9 @@ export const DESSINS_COMPAGNONS: Record<CompanionKey, DessinCompagnon> = {
   malika: { bulle: 'malika', nom: 'Malika', bonjour: 'bonjour @. installe-toi, on a le temps.', corps: require('../../assets/dessins/pn-p-malika.webp') },
   mure: { bulle: 'mure', nom: 'Mure', bonjour: 'Salut @ ! (^_-) Quoi de neuf ?', corps: require('../../assets/dessins/pn-p-mure.webp') },
   aline: { bulle: 'aline', nom: 'Aline', bonjour: 'Oh, salut @ ! On explore quoi ?', corps: require('../../assets/dessins/pn-p-aline.webp') },
-  // Olive et Aki n'ont pas encore d'étiquette validée : étiquette verte de Meme-lou. Aki n'a pas encore de dessin.
+  // Olive et Aki n'ont pas encore d'étiquette validée : étiquette verte de Meme-lou.
   olive: { bulle: 'memelou', nom: 'Olive', bonjour: 'coucou @ ! je suis là. on fait quoi ?', corps: require('../../assets/dessins/pn-p-olive.webp') },
-  aki: { bulle: 'memelou', nom: 'Aki', bonjour: 'Salut @. On fait avec ce qu’il y a, tranquille.' },
+  aki: { bulle: 'memelou', nom: 'Aki', bonjour: 'Salut @. On fait avec ce qu’il y a, tranquille.', corps: require('../../assets/dessins/pn-p-aki.webp') },
 };
 
 export function phraseBonjour(compagnon: CompanionKey, prenom: string) {
