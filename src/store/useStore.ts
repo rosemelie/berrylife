@@ -12,6 +12,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
 import { computeDailyBocal, detteMax, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
+import { MINI } from '../data/quetes';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
 export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive';
@@ -164,9 +165,19 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number } }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
+  /** Les étapes d'une quête, gardées d'un jour à l'autre. Les cases cochées repartent à zéro. */
+  etapes: Record<number, string[]>;
+  etapesCochees: Record<number, number[]>;
+  /** Les routines choisies. `null` : elles sont tirées au hasard. */
+  mesRoutines: number[] | null;
+  setEtapes: (id: number, noms: string[]) => void;
+  cocherEtape: (id: number, rang: number) => void;
+  setMesRoutines: (ids: number[] | null) => void;
+  /** Passe à la version mini, ou revient à l'entière. */
+  basculerMini: (id: number) => void;
   todayScore: number;
   // Le tiroir « Demain » de la commode. `pour` : le jour préparé, 'YYYY-MM-DD'.
   preparations: { pour: string; quetes: QuetePreparee[] }[];
@@ -383,6 +394,9 @@ const INITIAL_STATE = {
   genderCheckins: [] as any[],
 
   todayBasket: [] as any[],
+  etapes: {} as Record<number, string[]>,
+  etapesCochees: {} as Record<number, number[]>,
+  mesRoutines: null as number[] | null,
   preparations: [] as BerryState['preparations'],
   nuitPreparee: false,
   jourBocal: null as BerryState['jourBocal'],
@@ -620,7 +634,7 @@ export const useStore = create<BerryState>()(
         }
         // Les jauges repartent aussi, sauf si le point du jour ou un réglage est déjà passé.
         const jauges = s.energyGaugesDate === todayStr ? {} : { energyPhysical: JAUGES_DEPART.corps, energyPain: JAUGES_DEPART.douleur };
-        set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
+        set({ todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
 
       commencerJour: (effectsBocal, recharge, override) => {
@@ -652,7 +666,7 @@ export const useStore = create<BerryState>()(
 
       setTodayBasket: (todayBasket, todayScore) => {
         get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);
-        set({ todayBasket, todayScore, todayDoneIds: [], todaySkippedIds: [] });
+        set({ todayBasket, todayScore, todayDoneIds: [], todaySkippedIds: [], etapesCochees: {} });
       },
       recordDailyScore: (date, score) =>
         set((s) => {
@@ -721,13 +735,29 @@ export const useStore = create<BerryState>()(
         todayBasket: s.todayBasket.filter(q => q.id !== id),
       })),
       updateQuestCost: (id, cost) => set((s) => ({
-        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, cost } : q),
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, cost, entiere: undefined } : q),
       })),
       updateQuestReward: (id, reward) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, reward } : q),
       })),
       updateQuestLabel: (id, label) => set((s) => ({
-        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, label } : q),
+        todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, label, ...(label !== q.label && { entiere: undefined }) } : q),
+      })),
+      setEtapes: (id, noms) => set((s) => ({
+        etapes: { ...s.etapes, [id]: noms },
+        etapesCochees: { ...s.etapesCochees, [id]: [] },
+      })),
+      cocherEtape: (id, rang) => set((s) => {
+        const avant = s.etapesCochees[id] ?? [];
+        return { etapesCochees: { ...s.etapesCochees, [id]: avant.includes(rang) ? avant.filter(r => r !== rang) : [...avant, rang] } };
+      }),
+      setMesRoutines: (mesRoutines) => set({ mesRoutines }),
+      basculerMini: (id) => set((s) => ({
+        todayBasket: s.todayBasket.map(q => {
+          if (q.id !== id) return q;
+          if (q.entiere) return { ...q, ...q.entiere, entiere: undefined };
+          return MINI[id] ? { ...q, ...MINI[id], entiere: { label: q.label, cost: q.cost } } : q;
+        }),
       })),
       updateQuestType: (id, type) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, type } : q),

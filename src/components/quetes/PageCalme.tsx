@@ -15,6 +15,7 @@ import { Carnet } from './Carnet';
 import { CALME, DESSINS } from './dessins';
 import { Fantome } from './Fantome';
 import { ProprietesPage } from './PageQuetes';
+import { SousQuete } from './SousQuete';
 import { Supplements } from './Supplements';
 import { Onglet, Quete } from './types';
 
@@ -68,6 +69,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
         <View style={[styles.colonne, styles.quete]}>
           <Text style={[text(quete && quete.label.length > 22 ? 22 : 28, berryFonts.titre), styles.nom]}>{quete ? quete.label : 'Rien à faire'}</Text>
           <Text accessibilityLiveRegion="polite" style={[text(16, berryFonts.bouton), styles.phrase]}>{phrase}</Text>
+          {quete && <SousQuete quete={quete} />}
           {quete && <BoutonLavande label="Je la fais" onPress={() => p.deposer(quete, 'faire', 'finies')} style={styles.faire} />}
           <View style={styles.liens}>
             {p.listes.faire.length > 1 && <LienDiscret label="Une autre" onPress={p.autre} vague={CALME.vague} couleur={lavande.lien} />}

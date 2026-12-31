@@ -78,27 +78,28 @@ function getLevel(score: number) {
 //
 // bonbons : ce qui reste ; les propositions n'en demandent jamais plus. prix : le coût du jour d'une quête.
 type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean };
-interface Contexte { score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
+interface Contexte { mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
 
 const melanger = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 
 /** Ce que l'application a le droit de proposer aujourd'hui. */
-function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase }: Contexte): Modele[] {
+function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase, mesRoutines }: Contexte): Modele[] {
   const noms = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
   const types = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
   const liste: Modele[] = gentleMode ? REGLES_QUESTS : ALL_QUESTS.filter(q => getLevel(score).types.includes(q.type));
-  return liste.filter(q => !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
+  return liste.filter(q => (gentleMode || !mesRoutines || q.type !== 'routine' || mesRoutines.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
 }
 
 function generateBasket(contexte: Contexte) {
-  const { score, gentleMode, sansRepas, accalmiePhase, bonbons, prix } = contexte;
+  const { score, gentleMode, sansRepas, accalmiePhase, bonbons, prix, mesRoutines } = contexte;
   const lvl = getLevel(score);
   const maxCost = Math.max(0, gentleMode ? bonbons : Math.min(lvl.maxCost, bonbons));
   const maxQuests = gentleMode ? 6 : lvl.maxQuests;
   const basket: Modele[] = [];
   let totalCost = 0;
-  const ajouter = (q?: Modele) => {
-    if (!q || basket.length >= maxQuests || basket.some(b => b.id === q.id || b.label === q.label)) return;
+  // toujours : même si la liste est déjà pleine (les bonbons, eux, comptent toujours).
+  const ajouter = (q?: Modele, toujours = false) => {
+    if (!q || (!toujours && basket.length >= maxQuests) || basket.some(b => b.id === q.id || b.label === q.label)) return;
     if (q.cost > 0 && totalCost + prix(q.cost) > maxCost) return;
     basket.push(q);
     totalCost += prix(q.cost);
@@ -106,7 +107,7 @@ function generateBasket(contexte: Contexte) {
 
   // Les indispensables d'abord, puis un repas : le vrai si l'énergie le permet, sinon un petit quelque chose.
   const modele = (id: number) => ALL_QUESTS.find(q => q.id === id)!;
-  INDISPENSABLES.map(modele).filter(q => !(sansRepas && q.foodRelated)).forEach(ajouter);
+  INDISPENSABLES.filter(id => !mesRoutines || mesRoutines.includes(id)).map(modele).filter(q => !(sansRepas && q.foodRelated)).forEach(q => ajouter(q));
   if (!sansRepas) {
     const repas: Modele = gentleMode ? REGLES_QUESTS.find(q => q.id === 905)! : modele(VRAI_REPAS);
     const possible = (gentleMode || lvl.types.includes('routine')) && prix(repas.cost) <= maxCost;
@@ -114,14 +115,16 @@ function generateBasket(contexte: Contexte) {
   }
 
   const pool = melanger(quetesPermises(contexte)).filter(q => q.id !== VRAI_REPAS && q.id !== PETIT_REPAS && q.id !== 905);
+  // Les routines choisies passent avant le hasard.
+  if (mesRoutines && !gentleMode) pool.filter(q => q.type === 'routine').sort((a, b) => a.id - b.id).forEach(q => ajouter(q, true));
   // Quête recommandée Mode Accalmie — ni signalée, ni distinguable des autres quêtes du panier.
   const recommended = accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : [];
   if (recommended.length > 0) {
     const pick = melanger(recommended)[0];
     ajouter({ ...pick, type: pick.cost > 0 ? 'routine' : 'repos' });
   }
-  ajouter(pool.find(q => q.type === 'repos'));
-  pool.forEach(ajouter);
+  ajouter(pool.find(q => q.type === 'repos'), true);
+  pool.forEach(q => ajouter(q));
   return basket.map(withPriority);
 }
 
@@ -343,7 +346,7 @@ export function QuetesScreen() {
   // mauvais jours en haut de l'échelle. Avec la référence fixe, le score reflète la quantité dans l'absolu.
   const contexteDe = (bonbons: number): Contexte => ({
     score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
-    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, bonbons, prix: cost => getCost({ cost }),
+    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, bonbons, prix: cost => getCost({ cost }),
   });
   const proposer = (bonbons: number) => {
     const contexte = contexteDe(bonbons);

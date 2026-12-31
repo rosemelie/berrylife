@@ -11,18 +11,28 @@ export const ALL_QUESTS = [
   { id:7, type:'repos', label:'Faire une pause', cost:0, reward:1, icon:'pause-circle' },
   { id:8, type:'repos', label:'Se servir un bon chocolat chaud', cost:0, reward:1, icon:'cafe', foodRelated:true },
   { id:9, type:'repos', label:'Rester au lit', cost:0, reward:1, icon:'bed' },
+  { id:40, type:'repos', label:'Mettre son casque anti-bruit', cost:0, reward:2, icon:'headset' },
+  { id:41, type:'repos', label:'Tamiser la lumière', cost:0, reward:1, icon:'bulb' },
+  { id:42, type:'repos', label:'Manipuler un objet qui apaise', cost:0, reward:1, icon:'shapes' },
+  { id:43, type:'repos', label:'Dessiner, lire ou jouer 10 min', cost:0, reward:1, icon:'color-palette' },
   { id:12, type:'routine', label:'Prendre ses médicaments, si tu en as', cost:0, icon:'medkit' },
   { id:14, type:'routine', label:'Boire de l\'eau', cost:0, icon:'water', foodRelated:true },
   { id:13, type:'routine', label:'Manger un vrai repas', cost:3, icon:'restaurant', foodRelated:true },
   { id:25, type:'routine', label:'Manger un petit quelque chose', cost:0, icon:'nutrition', foodRelated:true },
   { id:10, type:'routine', label:'Se lever et s\'habiller', cost:3, icon:'shirt' },
   { id:11, type:'routine', label:'Se brosser les dents', cost:2, icon:'happy' },
+  { id:37, type:'routine', label:'Se laver le visage', cost:1, icon:'water' },
+  { id:38, type:'routine', label:'Changer de vêtements', cost:1, icon:'shirt' },
   { id:26, type:'routine', label:'Faire une toilette rapide', cost:2, icon:'water' },
   { id:27, type:'routine', label:'Prendre une douche', cost:4, icon:'water' },
   { id:28, type:'routine', label:'Préparer à manger', cost:4, icon:'restaurant', foodRelated:true },
   { id:15, type:'routine', label:'Faire son lit', cost:2, icon:'bed' },
+  { id:39, type:'routine', label:'Ouvrir la fenêtre', cost:0, icon:'sunny' },
+  { id:35, type:'routine', label:'Sortir les poubelles', cost:2, icon:'trash' },
   { id:16, type:'mission', label:'Répondre à un message', cost:4, icon:'chatbubble' },
   { id:29, type:'mission', label:'Lancer une lessive', cost:4, icon:'shirt' },
+  { id:36, type:'mission', label:'Ranger le linge', cost:3, icon:'shirt' },
+  { id:34, type:'mission', label:'Faire la vaisselle', cost:4, icon:'restaurant' },
   { id:17, type:'mission', label:'Faire une corvée rapide', cost:5, icon:'sparkles' },
   { id:19, type:'mission', label:'Sortir de chez soi', cost:5, icon:'walk' },
   { id:18, type:'mission', label:'20 min de travail/études', cost:6, icon:'book' },
@@ -39,6 +49,31 @@ export const ALL_QUESTS = [
 export const INDISPENSABLES = [12, 14];
 export const PETIT_REPAS = 25;
 export const VRAI_REPAS = 13;
+
+/** La version mini d'une quête, pour les jours où l'entière est trop dure. */
+export const MINI: Record<number, { label: string; cost: number }> = {
+  10: { label: 'S\'asseoir au bord du lit', cost: 1 },
+  11: { label: 'Faire un bain de bouche', cost: 1 },
+  13: { label: 'Manger quelque chose de tout prêt', cost: 1 },
+  15: { label: 'Tirer la couette', cost: 1 },
+  27: { label: 'Faire une toilette au gant', cost: 1 },
+  28: { label: 'Sortir quelque chose de tout prêt', cost: 1 },
+  35: { label: 'Fermer le sac poubelle', cost: 1 },
+  16: { label: 'Répondre juste avec un emoji', cost: 1 },
+  17: { label: 'Jeter trois choses', cost: 1 },
+  18: { label: '5 min de travail/études', cost: 2 },
+  19: { label: 'Aller sur le pas de la porte', cost: 1 },
+  20: { label: 'Laisser un message vocal', cost: 2 },
+  29: { label: 'Mettre le linge sale au panier', cost: 1 },
+  30: { label: 'Écrire la liste de courses', cost: 2 },
+  31: { label: 'Noter le numéro à appeler', cost: 1 },
+  34: { label: 'Laver une assiette et un verre', cost: 1 },
+  36: { label: 'Plier trois vêtements', cost: 1 },
+  21: { label: '5 min d\'étirements', cost: 2 },
+  23: { label: 'Y passer seulement 30 min', cost: 4 },
+  32: { label: 'Ouvrir l\'enveloppe ou le mail', cost: 2 },
+  33: { label: 'Ranger cinq objets', cost: 2 },
+};
 
 export const REWARD_MAP: Record<string, number> = { repos:2, routine:2, mission:3, attaque:5 };
 
