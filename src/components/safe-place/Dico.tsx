@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text, View } from '../../nuit/rn';
+import { NUIT as NUIT_APPLI } from '../../nuit/couleurs';
+import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -34,7 +37,7 @@ export function Dico({ retour }: { retour: () => void }) {
 }
 
 const Chevron = ({ ouvert }: { ouvert: boolean }) => (
-  <Svg width={16} height={16} viewBox="0 0 16 16" fill="none" stroke="#B5367E" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><Path d={ouvert ? 'M2.5 10.5L8 5L13.5 10.5' : 'M2.5 5.5L8 11L13.5 5.5'} /></Svg>
+  <Svg width={16} height={16} viewBox="0 0 16 16" fill="none" stroke={useNuit() ? NUIT_APPLI.accent : '#B5367E'} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><Path d={ouvert ? 'M2.5 10.5L8 5L13.5 10.5' : 'M2.5 5.5L8 11L13.5 5.5'} /></Svg>
 );
 
 const styles = StyleSheet.create({

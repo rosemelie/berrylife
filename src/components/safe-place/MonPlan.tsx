@@ -1,5 +1,8 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
+import { NUIT as NUIT_APPLI } from '../../nuit/couleurs';
+import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts } from '../../theme/berry';
@@ -50,7 +53,7 @@ export function MonPlan({ plan, aller, retour }: { plan: Plan; aller: Aller; ret
   );
 }
 
-const Plus = () => <Svg width={12} height={12} viewBox="0 0 12 12" fill="none" stroke="#B5367E" strokeWidth={2.2} strokeLinecap="round"><Path d="M6 1.5V10.5M1.5 6H10.5" /></Svg>;
+const Plus = () => <Svg width={12} height={12} viewBox="0 0 12 12" fill="none" stroke={useNuit() ? NUIT_APPLI.accent : '#B5367E'} strokeWidth={2.2} strokeLinecap="round"><Path d="M6 1.5V10.5M1.5 6H10.5" /></Svg>;
 
 const styles = StyleSheet.create({
   colonne: { paddingHorizontal: 14, paddingTop: 11 },

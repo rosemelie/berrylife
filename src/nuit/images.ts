@@ -258,6 +258,19 @@ const PAIRES: [ImageSourcePropType, ImageSourcePropType][] = [
   [require('../../assets/quetes/calme_boite.webp'), require('../../assets/nuit/quetes/calme_boite.webp')],
   [require('../../assets/fonds/fond-nuit-maximalist.png'), require('../../assets/nuit/fonds/fond-nuit-maximalist.png')],
   [require('../../assets/dessins/pn-jour.webp'), require('../../assets/nuit/dessins/pn-jour.webp')],
+  [require('../../assets/quetes/calme_nappe.webp'), require('../../assets/nuit/quetes/calme_nappe.webp')],
+  [require('../../assets/safe-place/ligne.webp'), require('../../assets/nuit/safe-place/ligne.webp')],
+  [require('../../assets/safe-place/ligne-haute.webp'), require('../../assets/nuit/safe-place/ligne-haute.webp')],
+  [require('../../assets/safe-place/ligne-choisie.webp'), require('../../assets/nuit/safe-place/ligne-choisie.webp')],
+  [require('../../assets/safe-place/ligne-haute-choisie.webp'), require('../../assets/nuit/safe-place/ligne-haute-choisie.webp')],
+  [require('../../assets/safe-place/carte.webp'), require('../../assets/nuit/safe-place/carte.webp')],
+  [require('../../assets/safe-place/carte-choisie.webp'), require('../../assets/nuit/safe-place/carte-choisie.webp')],
+  [require('../../assets/safe-place/case.webp'), require('../../assets/nuit/safe-place/case.webp')],
+  [require('../../assets/safe-place/case-cochee.webp'), require('../../assets/nuit/safe-place/case-cochee.webp')],
+  [require('../../assets/safe-place/emotion-choisie.webp'), require('../../assets/nuit/safe-place/emotion-choisie.webp')],
+  [require('../../assets/safe-place/roue/tip-96.webp'), require('../../assets/nuit/safe-place/roue/tip-96.webp')],
+  [require('../../assets/safe-place/roue/tip-122.webp'), require('../../assets/nuit/safe-place/roue/tip-122.webp')],
+  [require('../../assets/safe-place/roue/tip-148.webp'), require('../../assets/nuit/safe-place/roue/tip-148.webp')],
 ];
 
 /** Sur le web, `imageNette` change l'adresse (@2x, @3x) : on compare sans ce suffixe. */
