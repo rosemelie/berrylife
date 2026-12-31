@@ -87,7 +87,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
       {!calm && <Nappe l={large} h={hauteur} />}
       <BocalDemain
         nombre={bocal} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
-        apres={posees.length ? Math.max(-detteMax(s.bonbonsReference), Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
+        apres={posees.length ? Math.max(-detteMax(s.bonbonsReference), Math.min(s.bonbonsReference, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
       />
       <View style={[styles.aide, !calm && styles.papier]}>
         <Text style={[text(19, berryFonts.titre), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{t.question}</Text>

@@ -31,6 +31,8 @@ interface Textes {
   totalEffets: string;
   tailleBocal: string;
   restait: string;
+  nuitAjoute: string;
+  depasse: string;
   petitBocal: string;
   grandBocal: string;
   bonbons: Record<BonbonVocabulary, [string, string]>;
@@ -50,7 +52,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
     pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
     voirCalcul: 'Voir tout le calcul', cacherCalcul: 'Cacher le calcul', bocalHabituel: 'Mon bocal habituel', totalEffets: 'Total des effets',
-    tailleBocal: 'Taille du bocal', restait: 'Il me restait', petitBocal: 'petit bocal', grandBocal: 'grand bocal',
+    tailleBocal: 'Taille du bocal', restait: 'Il me restait', nuitAjoute: 'La nuit ajoute', depasse: 'Ne tient pas dans le bocal', petitBocal: 'petit bocal', grandBocal: 'grand bocal',
     bonbons: { bonbons: ['bonbon', 'bonbons'], etoiles: ['étoile', 'étoiles'] },
   },
   en: {
@@ -65,7 +67,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     ilRestera: q => `After your quests: ${q}`,
     pasEncore: 'No answer yet this morning', faireLePoint: 'Check in', maNuit: 'My night', jeCommence: 'I start with', doucement: 'gently',
     voirCalcul: 'See the full count', cacherCalcul: 'Hide the count', bocalHabituel: 'My usual jar', totalEffets: 'Total effects',
-    tailleBocal: 'Jar size', restait: 'I had left', petitBocal: 'small jar', grandBocal: 'big jar',
+    tailleBocal: 'Jar size', restait: 'I had left', nuitAjoute: 'The night adds', depasse: 'Does not fit in the jar', petitBocal: 'small jar', grandBocal: 'big jar',
     bonbons: { bonbons: ['candy', 'candies'], etoiles: ['star', 'stars'] },
   },
   es: {
@@ -80,7 +82,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     ilRestera: q => `Después de tus misiones: ${q}`,
     pasEncore: 'Aún sin respuesta esta mañana', faireLePoint: 'Hacer balance', maNuit: 'Mi noche', jeCommence: 'Empiezo con', doucement: 'con calma',
     voirCalcul: 'Ver todo el cálculo', cacherCalcul: 'Ocultar el cálculo', bocalHabituel: 'Mi tarro habitual', totalEffets: 'Total de efectos',
-    tailleBocal: 'Tamaño del tarro', restait: 'Me quedaban', petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
+    tailleBocal: 'Tamaño del tarro', restait: 'Me quedaban', nuitAjoute: 'La noche añade', depasse: 'No cabe en el tarro', petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
     bonbons: { bonbons: ['caramelo', 'caramelos'], etoiles: ['estrella', 'estrellas'] },
   },
 };
@@ -89,5 +91,5 @@ export function useTexteCommode() {
   const langue = useStore(s => s.appLanguage);
   const mots = useStore(s => s.bonbonVocabulary);
   const t = TEXTE_COMMODE[langue] ?? TEXTE_COMMODE.fr;
-  return { t, compter: (n: number) => `${n} ${t.bonbons[mots][n > 1 ? 1 : 0]}` };
+  return { t, compter: (n: number) => `${String(n).replace('-', '−')} ${t.bonbons[mots][Math.abs(n) > 1 ? 1 : 0]}` };
 }

@@ -13,7 +13,6 @@ import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
 import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
-import { EtoilesTristes } from '../EtoilesTristes';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
@@ -57,8 +56,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
       <View style={{ width: l }}>
         <View style={[styles.pose, etroit && styles.empile, { paddingHorizontal: 24 * k }]}>
           <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
-            <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
-              {!cache && reste < 0 && <View style={[styles.dette, { left: 18 * k, right: 18 * k, bottom: 16 * k }]}><EtoilesTristes nombre={-reste} taille={30 * k} /></View>}
+            <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={k} onTenir={onTenir} label={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
           </View>
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
@@ -134,7 +132,6 @@ function Tiroir({ montrer, children, ...devant }: Omit<PropsFacade, 'ouvert' | '
 }
 
 const styles = StyleSheet.create({
-  dette: { position: 'absolute', pointerEvents: 'none' },
   bas: { alignItems: 'center', overflow: 'hidden' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   rayures: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },

@@ -16,12 +16,16 @@ interface Pose { place: Animated.ValueXY; angle: Animated.Value }
 
 interface Props {
   nombre: number;
+  /** La dette : des étoiles tristes à la place des bonbons. */
+  triste?: boolean;
   /** Lu par les lecteurs d'écran. */
   label: string;
   /** La page ne défile pas pendant qu'on déplace un bonbon. */
   onTenir: (tenu: boolean) => void;
 }
 
+/** En dessous de zéro, on joue avec les étoiles tristes. */
+const ETOILE_TRISTE = require('../../../assets/dessins/etoile-triste.png');
 const BOCAL = { l: 152, h: 192 };
 const DESSIN_BOCAL = require('../../../assets/chambre/bocal.webp');
 
@@ -34,7 +38,7 @@ export const BocalBonbons = (p: Props & { echelle: number }) => <Bonbons {...p} 
 interface Dessin { monde: Monde; taille: { l: number; h: number }; fond: ImageSourcePropType; echelle: number; defile?: boolean }
 
 /** On attrape les bonbons, ils se poussent. Rien ne bouge sans qu'on y touche, et ça ne dépense rien. */
-function Bonbons({ nombre, label, onTenir, monde, taille, fond, echelle, defile }: Props & Dessin) {
+function Bonbons({ nombre, triste, label, onTenir, monde, taille, fond, echelle, defile }: Props & Dessin) {
   const reduit = useMouvementReduit();
   const actuel = useRef({ reduit, onTenir, echelle });
   actuel.current = { reduit, onTenir, echelle };
@@ -124,7 +128,7 @@ function Bonbons({ nombre, label, onTenir, monde, taille, fond, echelle, defile 
               transform: [{ translateX: place.x }, { translateY: place.y }, { rotate: angle.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }],
             }]}
           >
-            <Image source={imageNette(BONBONS[COULEURS[i % COULEURS.length]])} style={styles.plein} accessible={false} />
+            <Image source={triste ? ETOILE_TRISTE : imageNette(BONBONS[COULEURS[i % COULEURS.length]])} resizeMode="contain" style={styles.plein} accessible={false} />
           </Animated.View>
         ))}
       </View>

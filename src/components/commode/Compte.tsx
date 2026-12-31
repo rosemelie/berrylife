@@ -16,6 +16,8 @@ import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
 const MAX = 4;
 const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+/** Le nombre, avec un vrai signe moins. */
+const signeSeul = (n: number) => String(n).replace('-', '−');
 const motDe = (id: string) => {
   const mot = QUESTIONS.flatMap(q => q.mots).find(m => m.id === id)?.mot ?? id;
   return mot.charAt(0).toUpperCase() + mot.slice(1);
@@ -55,6 +57,8 @@ function Calcul({ matin }: { matin: Matin }) {
   const total = matin.effets.reduce((somme, e) => somme + e.effet, 0);
   const nuit = NUITS.find(n => n.id === matin.nuit)?.mot;
   const cache = hideIfLow && matin.bonbonsDebut <= 2;
+  // Ce que la nuit ajoute à ce qui restait, puis ce qui déborde du bocal.
+  const avecNuit = matin.recharge === undefined ? undefined : Math.round(matin.restait + matin.tailleBocal * matin.recharge);
   const fort = calm ? lavande.bouton : c.titre;
   const trait = [styles.trait, { borderColor: calm ? lavande.bord : '#F0A8C8' }];
 
@@ -65,16 +69,24 @@ function Calcul({ matin }: { matin: Matin }) {
         {comptes.slice(0, MAX).map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={`${signe(e.effet * 10)}\u00A0%`} />)}
         {autres > 0 && <Rang nom={t.autres(autres)} />}
         {nuit && <Rang nom={t.maNuit} valeur={nuit.toLowerCase()} />}
-        <View style={trait} />
-        <Rang nom={t.jeCommence} valeur={cache ? t.doucement : String(matin.bonbonsDebut)} couleur={fort} />
+        {/* Calcul ouvert : le total se lit en bas de l’addition. */}
+        {(!tout || avecNuit === undefined) && (
+          <>
+            <View style={trait} />
+            <Rang nom={t.jeCommence} valeur={cache ? t.doucement : signeSeul(matin.bonbonsDebut)} couleur={fort} />
+          </>
+        )}
         {tout && (
           <>
             <View style={trait} />
             <Rang nom={t.bocalHabituel} valeur={String(matin.reference)} />
             {!seul && <Rang nom={t.totalEffets} valeur={`${signe(total * 10)}\u00A0%`} />}
             <Rang nom={t.tailleBocal} valeur={String(matin.tailleBocal)} />
-            <Rang nom={t.restait} valeur={String(matin.restait)} />
-            {matin.recharge !== undefined && <Rang nom={t.maNuit} valeur={`+\u00A0${Math.round(matin.recharge * 100)}\u00A0%`} />}
+            <View style={trait} />
+            <Rang nom={t.restait} valeur={signeSeul(matin.restait)} />
+            {avecNuit !== undefined && <Rang nom={t.nuitAjoute} valeur={`+${avecNuit - matin.restait}`} />}
+            {avecNuit !== undefined && avecNuit > matin.bonbonsDebut && <Rang nom={t.depasse} valeur={signe(matin.bonbonsDebut - avecNuit)} />}
+            {!cache && <Rang nom={t.jeCommence} valeur={signeSeul(matin.bonbonsDebut)} couleur={fort} />}
           </>
         )}
       </Carte>
