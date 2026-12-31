@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useStore, estPerso } from '../store/useStore';
+import { useStore, effectiveDateStr, estPerso } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { Pause } from '../components/entree/Pause';
@@ -9,8 +9,8 @@ import { MONSTRES } from '../components/quetes/dessins';
 import { MonstreDuJour } from '../components/quetes/SceneMonstre';
 import { Quete, SaisieQuete } from '../components/quetes/types';
 import {
-  sumRegularEffects, computeDailyBocal, computeJauges, findRegularChip, findSpecialChip, basculerChip,
-  SLEEP_OPTIONS, SLEEP_DEFAULT_MULTIPLIER, SleepAnswer,
+  sumRegularEffects, computeJauges, findRegularChip, findSpecialChip, basculerChip,
+  SLEEP_OPTIONS, SLEEP_DEFAULT_RECHARGE, SleepAnswer,
 } from '../data/chips';
 import {
   JEUNE_QUESTS, WINDOW_TITLES, getCurrentJeuneWindow, isJeuneDay,
@@ -124,13 +124,13 @@ type Phase = 'sleep' | 'bocal' | 'basket';
 export function QuetesScreen() {
   const nav = useNavigation() as any;
   const {
-    bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, setBonbons, setJauges,
+    bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, commencerJour, setJauges,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
     accalmieModeActive,
     todayBasket,
     setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, getAverageScore, scoreHistory,
+    addCustomQuest, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
   } = useStore();
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
@@ -295,9 +295,9 @@ export function QuetesScreen() {
       nav.navigate('Safe Place' as never, { initialTab: 'crise' } as never);
       return;
     }
-    const sleepMultiplier = sleepAnswer
-      ? SLEEP_OPTIONS.find(o => o.key === sleepAnswer)!.multiplier
-      : SLEEP_DEFAULT_MULTIPLIER;
+    const recharge = sleepAnswer
+      ? SLEEP_OPTIONS.find(o => o.key === sleepAnswer)!.recharge
+      : SLEEP_DEFAULT_RECHARGE;
 
     const override: 'force_minimum' | 'force_maximum' | undefined = hasSpecial('extenuee')
       ? 'force_minimum'
@@ -310,39 +310,43 @@ export function QuetesScreen() {
     const specialBocal = selectedSpecial.reduce((sum, id) => sum + (findSpecialChip(id)?.effects.bocal ?? 0), 0);
     const effectsBocal = regularSum.bocal + specialBocal;
 
-    const { tailleBocal, bonbonsDebut } = computeDailyBocal(bonbonsReference, bonbonsCurrent, effectsBocal, sleepMultiplier, override);
-    setBonbons(bonbonsDebut, tailleBocal);
+    const { tailleBocal, bonbonsDebut, restait, bonbons } = commencerJour(effectsBocal, recharge, override);
     // Même si les jauges sont éteintes : elles seront justes si on les allume en cours de journée.
     setJauges(computeJauges(choisis));
-    setDerniereNuit(sleepAnswer ? sleepMultiplier : null);
+    setDerniereNuit(sleepAnswer ? recharge : null);
     setMatin({
       effets: choisis.map(id => ({ id, effet: (findRegularChip(id) ?? findSpecialChip(id))?.effects.bocal ?? 0 })),
-      force: override, nuit: sleepAnswer, multiplicateur: sleepMultiplier,
-      reference: bonbonsReference, restait: bonbonsCurrent, tailleBocal, bonbonsDebut,
+      force: override, nuit: sleepAnswer, recharge,
+      reference: bonbonsReference, restait, tailleBocal, bonbonsDebut,
     });
 
-    // Plus d'énergie dès le matin (0 ou 1 bonbon) : la pause d'abord, puis des quêtes toutes douces.
-    if (bonbonsDebut <= 1) setPause(true);
+    // Plus d'énergie dès le matin (1 bonbon ou moins) : la pause d'abord, puis des quêtes toutes douces.
+    if (bonbons <= 1) setPause(true);
 
-    // Pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS, p.29) — bridging non
-    // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas tailleBocal
-    // du jour : diviser par un bocal déjà rétréci par des chips négatifs faisait remonter les
-    // mauvais jours en haut de l'échelle (ex. "exténué·e" à taille plancher générait le palier le
-    // plus exigeant). Avec la référence fixe, le score reflète la quantité récupérée dans l'absolu.
-    const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbonsDebut / bonbonsReference) * 15))) : 7;
-    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase, pourPropositions(bonbonsDebut), c => getCost({ cost: c })), score);
+    proposer(bonbons);
     setPhase('bocal');
   };
 
-  // Sommeil + chips passés : moyenne des 7 derniers jours renseignés (repli "journée équilibrée"
-  // si aucun historique) — jamais bloquant, jamais remis à zéro.
+  // Pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS, p.29) — bridging non
+  // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas la taille
+  // du jour : diviser par un bocal déjà rétréci par des chips négatifs faisait remonter les
+  // mauvais jours en haut de l'échelle. Avec la référence fixe, le score reflète la quantité dans l'absolu.
+  const proposer = (bonbons: number) => {
+    const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7;
+    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase, pourPropositions(Math.max(0, bonbons)), c => getCost({ cost: c })), score);
+  };
+
+  // Sommeil + chips passés : une nuit correcte et rien de particulier. Déjà fait aujourd'hui : rien ne bouge.
   const skipToBasket = () => {
-    setDerniereNuit(null);
-    setMatin(null);
-    const s = getAverageScore();
-    const dispo = Math.max(0, Math.round((s / 15) * bonbonsReference));
-    setBonbons(dispo, bonbonsReference);
-    setTodayBasket(generateBasket(s, gentleMode, jeuneActiveToday, accalmiePhase, pourPropositions(dispo), c => getCost({ cost: c })), s);
+    const { jourBocal, matin, bonbonResetHour } = useStore.getState();
+    const jour = effectiveDateStr(bonbonResetHour);
+    if (jourBocal?.date === jour || matin?.date === jour) {
+      proposer(useStore.getState().bonbonsCurrent);
+    } else {
+      setDerniereNuit(null);
+      setMatin(null);
+      proposer(commencerJour(0, SLEEP_DEFAULT_RECHARGE).bonbons);
+    }
     setPhase('basket');
   };
 

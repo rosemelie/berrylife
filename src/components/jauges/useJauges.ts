@@ -23,7 +23,7 @@ function jaugeTete(reste: number, max: number, masquer: boolean): EtatJauge {
   const total = max > 20 ? 10 : Math.max(1, max);
   const plein = Math.max(0, Math.min(reste, max));
   const pleines = max > 20 ? Math.max(plein ? 1 : 0, Math.round((plein / max) * 10)) : plein;
-  return { nom: 'tete', valeur: cache ? 'doucement' : sur(reste, max), pleines, total, cache };
+  return { nom: 'tete', valeur: cache ? 'doucement' : sur(reste, max).replace('-', '−'), pleines, total, cache };
 }
 
 /** Les trois jauges du store. `corps` : la valeur montrée pendant qu'on glisse le curseur. */

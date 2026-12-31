@@ -7,6 +7,7 @@ import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonsPage } from '../boutons';
 import { imageNette } from '../boutons/imageNette';
+import { EtoilesTristes } from '../EtoilesTristes';
 import { useMotBonbon } from '../quetes/bonbons';
 import { BONBONS, DESSINS } from '../quetes/dessins';
 import { Bulle } from './Bulle';
@@ -27,7 +28,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
   const mot = useMotBonbon();
   const immobile = useSansAnimation();
   const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow } = useStore();
-  const aPoser = Math.min(MAX, nombre);
+  const aPoser = Math.max(0, Math.min(MAX, nombre));
   const [poses, setPoses] = useState(0);
   const vus = immobile ? aPoser : Math.min(poses, aPoser);
   const fini = vus >= aPoser;
@@ -61,6 +62,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
             );
           })}
         </View>
+        {!cache && nombre < 0 && <EtoilesTristes nombre={-nombre} taille={40} />}
         <View style={styles.phrase}><Text style={[text(17, berryFonts.bouton), styles.texte]}>{phrase}</Text></View>
       </ScrollView>
       {bouton}
@@ -76,6 +78,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
         <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + Math.min(78, page.h * 0.075), paddingBottom: 12 }]}>
           <Bulle titre="Ce matin" texte={titre} petit={fini ? phrase : undefined} />
           <View style={styles.espace} />
+          {!cache && nombre < 0 && <EtoilesTristes nombre={-nombre} taille={46} />}
           <View aria-hidden importantForAccessibility="no-hide-descendants" style={[styles.bocal, { width: BOCAL.l * k, height: BOCAL.h * k }]}>
             <Image source={DECORS.bocal} style={styles.plein} resizeMode="stretch" accessible={false} />
             {Array.from({ length: vus }, (_, i) => <Etoile key={i} i={i} k={k} immobile={immobile} />)}
