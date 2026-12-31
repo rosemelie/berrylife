@@ -1,15 +1,18 @@
 import React, { useState } from 'react';
 import { useNavigation, useRoute } from '@react-navigation/native';
+import { useStore } from '../../store/useStore';
 import { Cadre, useRetour } from './Cadre';
 import { CarteGagnee } from './CarteGagnee';
 import { CHOSES, IdTri, Rangement, trouverMonde } from './exemples';
 import { MesBocaux } from './MesBocaux';
+import { estEcrite, Lecon } from './lecons/Lecon';
 import { MonBocal } from './MonBocal';
 import { Ranger } from './Ranger';
 
-/** Écrans 4 à 7, l'un après l'autre. La même suite pour toutes les leçons, en attendant les vraies. */
+/** Les leçons 2 à 5 de « Mon énergie » ont leurs écrans. Les autres gardent la suite d'exemple (écrans 4 à 7). */
 export function EcranExercice() {
-  const { monde, essai } = (useRoute().params ?? {}) as { monde?: string; essai?: number };
+  const { monde, essai, lecon } = (useRoute().params ?? {}) as { monde?: string; essai?: number; lecon?: string };
+  if (estEcrite(lecon)) return <Cadre key={essai}><Lecon id={lecon} /></Cadre>;
   return <Exercice key={essai} idMonde={monde} />;
 }
 
@@ -27,7 +30,8 @@ function Exercice({ idMonde }: { idMonde?: string }) {
   useRetour(fermer);
 
   const allerA = (n: number, r = rangement) => { setRang(n); setChoix(r[CHOSES[n].nom]); setEtape('ranger'); };
-  const finir = () => { setBocal(0); setEtape('fini'); };
+  const finirLecon = useStore(s => s.finirLecon);
+  const finir = () => { setBocal(0); setEtape('fini'); if (monde.id === 'energie') finirLecon('mon-bocal'); };
   const ranger = (id?: IdTri) => {
     const { [CHOSES[rang].nom]: _, ...suivant } = rangement;
     if (id) suivant[CHOSES[rang].nom] = id;

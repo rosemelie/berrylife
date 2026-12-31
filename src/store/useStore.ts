@@ -206,6 +206,10 @@ export interface BerryState {
   setProfilePhoto: (photo: string) => void;
   setHasHydrated: (v: boolean) => void;
   resetAll: () => void;
+  /** Le parcours : les réponses par étape, et les leçons finies. */
+  lecons: { reponses: Record<string, string[]>; finies: string[] };
+  repondreLecon: (etape: string, reponses: string[]) => void;
+  finirLecon: (lecon: string) => void;
   setGardenName: (name: string) => void;
   setCompanion: (c: CompanionKey) => void;
   setAppLanguage: (lang: AppLanguage) => void;
@@ -316,6 +320,7 @@ export const effectiveDateStr = (resetHour: number, dans = 0) => {
 // resetAll() (Réglages > Compte & données > Réinitialiser). hasHydrated n'en fait pas
 // partie : géré à part, jamais remis à false après le premier chargement (voir plus bas).
 const INITIAL_STATE = {
+  lecons: { reponses: {} as Record<string, string[]>, finies: [] as string[] },
   userName: 'toi',
   companion: 'cherry' as CompanionKey,
   appLanguage: 'fr' as AppLanguage,
@@ -424,6 +429,8 @@ export const useStore = create<BerryState>()(
 
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       resetAll: () => set(INITIAL_STATE),
+      repondreLecon: (etape, reponses) => set(s => ({ lecons: { ...s.lecons, reponses: { ...s.lecons.reponses, [etape]: reponses } } })),
+      finirLecon: (lecon) => set(s => (s.lecons.finies.includes(lecon) ? s : { lecons: { ...s.lecons, finies: [...s.lecons.finies, lecon] } })),
       setUserName: (name) => set({ userName: name }),
       setProfilePhoto: (profilePhoto) => set({ profilePhoto }),
       setGardenName: (name) => set({ gardenName: name }),

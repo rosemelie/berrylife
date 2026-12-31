@@ -10,7 +10,7 @@ import { Cadre, LARGEUR_MAX, useMesures, usePage, useRetour } from './Cadre';
 import { boutonCalme, GabaritCalme, ListeCalme } from './Calme';
 import { EtiquetteBlanche, EtiquetteRouge } from './Etiquettes';
 import { Etoiles } from './Etoiles';
-import { avancee, IdMonde, Monde, MONDES, RANGEES, trouverMonde } from './exemples';
+import { avancee, IdMonde, Monde, MONDES, RANGEES, trouverMonde, useMonde } from './exemples';
 import { Nappe } from './Nappe';
 import { EnTete } from './Tetes';
 
@@ -53,7 +53,8 @@ function Normale({ entrer, aide }: Page) {
   );
 }
 
-function BocalAOuvrir({ monde, onPress }: { monde: Monde; onPress: () => void }) {
+function BocalAOuvrir({ monde: brut, onPress }: { monde: Monde; onPress: () => void }) {
+  const monde = useMonde(brut);
   const { text } = useBerryStyle();
   const { k } = useMesures();
   return (
@@ -69,14 +70,14 @@ function BocalAOuvrir({ monde, onPress }: { monde: Monde; onPress: () => void })
 
 function Calme({ entrer, aide, montre, montrer }: Page) {
   const [liste, setListe] = useState(false);
-  const monde = trouverMonde(montre);
+  const monde = useMonde(trouverMonde(montre));
   if (liste) return <ListeCalme titre="Tous les mondes" lignes={MONDES} choisie={montre} choisir={m => montrer(m.id)} retour={() => setListe(false)} />;
   return (
     <GabaritCalme
       entete="Mes petits mondes" dessin={<BocalMonde monde={monde.id} largeur={206} />} bas={55}
       titre={monde.nom} phrase={avancee(monde)}
       liens={[
-        { label: 'Un autre', onPress: () => montrer(MONDES[(MONDES.indexOf(monde) + 1) % MONDES.length].id) },
+        { label: 'Un autre', onPress: () => montrer(MONDES[(MONDES.findIndex(m => m.id === monde.id) + 1) % MONDES.length].id) },
         { label: 'Tous les mondes', onPress: () => setListe(true) },
         { label: 'Mon plan de crise', onPress: aide },
       ]}
