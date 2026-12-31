@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { BoutonSecondaire, LienDiscret } from '../components/boutons';
-import { Mure3D } from '../components/Mure3D';
+import { Compagnon3D } from '../components/Compagnon3D';
 import { Ajuste } from '../components/parcours/Ajuste';
 import { PasserFil } from '../components/parcours/Champs';
 import { useEspace } from '../components/parcours/Fil';
@@ -93,7 +93,7 @@ export function OnboardingScreen() {
   const autres = rep.some((r, i) => QUESTIONS[i].pts && r?.length) ? classement(rep).filter(k => k !== cle).slice(0, 2) : [];
   const aussi = (
     <View style={styles.essayer}>
-      {cle === 'mure' && <Mure3D />}
+      <Compagnon3D key={cle} cle={cle} />
       {autres.length > 0 && <><Text style={[text(15, berryFonts.bouton), styles.bientot]}>{t.essayer}</Text>{choix(autres)}</>}
     </View>
   );

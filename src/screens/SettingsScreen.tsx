@@ -11,7 +11,7 @@ import { FenetreCgu } from '../components/parcours/Accord';
 import { ChampTexte, SANS_CONTOUR, useGrandesLettres } from '../components/parcours/Champs';
 import { Bande, TeteSeule, DESSINS_CONFORT } from '../components/parcours/Confort';
 import { LAINE, LigneDeFil } from '../components/parcours/Fil';
-import { Mure3D } from '../components/Mure3D';
+import { Compagnon3D } from '../components/Compagnon3D';
 import { COMPANIONS } from '../data/companions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
 import type { Confort } from '../data/questionnaire';
@@ -213,7 +213,7 @@ export function SettingsScreen() {
                 );
               })}
             </View>
-            {store.companion === 'mure' && <Mure3D />}
+            <Compagnon3D key={store.companion} cle={store.companion} />
             <Note>{libre ? 'Tu pourras changer une fois par jour.' : 'Tu as déjà changé aujourd’hui. Reviens demain !'}</Note>
             <Note>Ton compagnon est une IA, il peut se tromper.</Note>
           </Carte>

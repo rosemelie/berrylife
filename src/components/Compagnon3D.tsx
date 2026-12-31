@@ -3,17 +3,24 @@ import { Modal, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonSecondaire } from './boutons';
 
-/** La Mure en volume (public/mure-3d.html, autonome). Sur le web seulement : ailleurs, rien. */
-export function Mure3D() {
+/** Les compagnons qui existent en volume (une page autonome dans public/ pour chaque). */
+const EN_3D: Record<string, { page: string; titre: string }> = {
+  mure: { page: '/mure-3d.html', titre: 'Mure en 3D' },
+  aline: { page: '/aline-3d.html', titre: 'Aline en 3D' },
+};
+
+/** Bouton « Voir en 3D ». Sur le web seulement : ailleurs, ou sans modèle, rien. */
+export function Compagnon3D({ cle }: { cle: string }) {
+  const modele = EN_3D[cle];
   const [ouverte, setOuverte] = useState(false);
   const insets = useSafeAreaInsets();
-  if (Platform.OS !== 'web') return null;
+  if (Platform.OS !== 'web' || !modele) return null;
   return (
     <View style={styles.bouton}>
       <BoutonSecondaire compact label="Voir en 3D" onPress={() => setOuverte(true)} />
       <Modal visible={ouverte} animationType="fade" onRequestClose={() => setOuverte(false)}>
         <View style={[styles.page, { paddingTop: insets.top, paddingBottom: insets.bottom + 12 }]}>
-          {React.createElement('iframe', { src: '/mure-3d.html', title: 'Mure en 3D', style: { flex: 1, width: '100%', border: 0 } })}
+          {React.createElement('iframe', { src: modele.page, title: modele.titre, style: { flex: 1, width: '100%', border: 0 } })}
           <View style={styles.bouton}><BoutonSecondaire label="Fermer" onPress={() => setOuverte(false)} /></View>
         </View>
       </Modal>
