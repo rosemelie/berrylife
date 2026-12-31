@@ -33,6 +33,8 @@ export const NB_QUESTIONS = QUESTIONS.length;
 export const QUESTION_REGLAGES = NB_QUESTIONS - 1;
 /** Les cases de la dernière page, dans l’ordre affiché. */
 export const REGLAGE = { rappel: 0, calme: 1, jauges: 2, accalmie: 3, nourriture: 4 } as const;
+/** La case « nourriture » attend la relecture par un·e professionnel·le des TCA : cachée d’ici là. Remettre à true pour la montrer. */
+export const NOURRITURE_RELUE: boolean = false;
 
 /** Pour chaque question, les réponses choisies. */
 export type Reponses = number[][];

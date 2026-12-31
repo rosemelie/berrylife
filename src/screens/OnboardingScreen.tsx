@@ -9,7 +9,7 @@ import { useEspace } from '../components/parcours/Fil';
 import { CherieDebout, PageParcours } from '../components/parcours/PageParcours';
 import { Sachets } from '../components/parcours/Questions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
-import { NB_QUESTIONS, QUESTIONS, QUESTION_REGLAGES, REGLAGE, Reponses, classement, confortsConseilles, premiers } from '../data/questionnaire';
+import { NB_QUESTIONS, QUESTIONS, QUESTION_REGLAGES, REGLAGE, NOURRITURE_RELUE, Reponses, classement, confortsConseilles, premiers } from '../data/questionnaire';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useConforts } from '../hooks/useConforts';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
@@ -41,7 +41,8 @@ export function OnboardingScreen() {
     const reglages = n === QUESTION_REGLAGES;
     const aide = reglages ? t.aides.reglages : max === 1 ? t.aides.un : max === 2 ? t.aides.deux : t.aides.tant;
     const label = pts > 0 ? t.nsp : t.rien;
-    const { titre, options } = t.questions[n];
+    const { titre, options: toutes } = t.questions[n];
+    const options = reglages && !NOURRITURE_RELUE ? toutes.filter((_, i) => i !== REGLAGE.nourriture) : toutes;
     return (
       <PageParcours cle={`q${n}`} titre={titre} aide={aide} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={progres} retour={retour} suivant={suivant}>
         <Sachets
@@ -82,7 +83,7 @@ export function OnboardingScreen() {
     const coches = rep[QUESTION_REGLAGES] ?? [];
     // Une case cochée active le mode ; une case vide n’éteint rien.
     if (coches.includes(REGLAGE.accalmie)) { store.recordAccalmieVariationDetected(); store.setMoodFluctuationScore(5); }
-    if (coches.includes(REGLAGE.nourriture)) store.activerModeTca();
+    if (NOURRITURE_RELUE && coches.includes(REGLAGE.nourriture)) store.activerModeTca();
     store.setCompanion(cle);
     store.setHasOnboarded(true);
   };
