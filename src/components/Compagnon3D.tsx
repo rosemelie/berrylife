@@ -7,6 +7,7 @@ import { BoutonSecondaire } from './boutons';
 const EN_3D: Record<string, { page: string; titre: string }> = {
   mure: { page: '/mure-3d.html', titre: 'Mure en 3D' },
   aline: { page: '/aline-3d.html', titre: 'Aline en 3D' },
+  olive: { page: '/olive-3d.html', titre: 'Olive en 3D' },
 };
 
 /** Bouton « Voir en 3D ». Sur le web seulement : ailleurs, ou sans modèle, rien. */
