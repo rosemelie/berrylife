@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 import { DefiQuest } from '../../data/defi';
 import { JeuneQuest } from '../../data/jeune';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

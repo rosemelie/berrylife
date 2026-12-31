@@ -1,5 +1,7 @@
+import { Text as TexteFonce } from 'react-native';
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
 import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -34,7 +36,8 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
       <View style={styles.barre}>
         <Image source={DESSINS.vieVide} accessible={false} resizeMode="stretch" style={styles.dessin} />
         {reste > 0 && <View style={[styles.plein, { width: 30 + (BARRE - 30) * vie }]}><Image source={DESSINS.viePleine} accessible={false} resizeMode="stretch" style={styles.dessin} /></View>}
-        <Text style={[text(14.5, berryFonts.bouton), styles.compte]}>Vie {reste}/{total}</Text>
+        {/* La barre reste claire, de nuit aussi : son texte reste foncé. */}
+        <TexteFonce style={[text(14.5, berryFonts.bouton), styles.compte]}>Vie {reste}/{total}</TexteFonce>
         <Image source={imageNette(BONBONS[reste ? 'rose' : 'vert'])} accessible={false} style={styles.bonbon} />
       </View>
     </View>

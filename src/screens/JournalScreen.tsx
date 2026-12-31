@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { BoutonDessin, BoutonPrincipal, LienDiscret } from '../components/boutons';

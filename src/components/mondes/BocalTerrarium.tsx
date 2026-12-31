@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Pressable, View } from '../../nuit/rn';
 import { imageNette } from '../boutons/imageNette';
 import { TERRARIUM } from './dessins';
 import { IdPartie, PARTIES } from './exemples';

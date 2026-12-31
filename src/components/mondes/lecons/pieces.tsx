@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ImageBackground, Pressable, ScrollView, StyleProp, StyleSheet, Text, TextInput, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Image, ImageBackground, Pressable, ScrollView, Text, TextInput, View } from '../../../nuit/rn';
 import { useBerryStyle } from '../../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../../theme/berry';
 import { BoutonPrincipal } from '../../boutons';

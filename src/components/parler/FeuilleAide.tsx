@@ -1,5 +1,6 @@
 import React from 'react';
-import { Linking, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Modal, StyleSheet } from 'react-native';
+import { Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

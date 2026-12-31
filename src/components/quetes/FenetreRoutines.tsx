@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Text } from 'react-native';
+import { Text } from '../../nuit/rn';
 import { ALL_QUESTS, INDISPENSABLES, PETIT_REPAS, VRAI_REPAS } from '../../data/quetes';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';

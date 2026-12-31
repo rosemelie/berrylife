@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import Svg, { Ellipse } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

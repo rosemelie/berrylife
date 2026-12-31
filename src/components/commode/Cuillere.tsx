@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
 import { Moment } from '../../store/useStore';

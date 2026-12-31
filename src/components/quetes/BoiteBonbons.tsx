@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from 'react';
-import { Animated, Image, ImageSourcePropType, PanResponder, Platform, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, ImageSourcePropType, PanResponder, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';
 import { imageNette } from '../boutons/imageNette';

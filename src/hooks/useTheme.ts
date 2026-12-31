@@ -1,5 +1,6 @@
 import { useStore } from '../store/useStore';
 import { palette } from '../theme/colors';
+import { NUIT } from '../nuit/couleurs';
 
 export function useTheme() {
   const { darkMode, overstimulatedMode, dyslexiaFont, textSize, letterSpacing: letterSpacingOn } = useStore();
@@ -17,6 +18,9 @@ export function useTheme() {
   const textSub    = overstimulatedMode ? (darkMode ? '#A8D883' : '#83216F') : dark ? '#DE7CCB' : '#2D1D58';
   const headerBg   = overstimulatedMode ? (darkMode ? '#2D1D58' : '#F1F9EC') : dark ? palette.rouge[2] : palette.rose[4];
   const inputBg    = overstimulatedMode ? (darkMode ? '#2D1D58' : '#FEEEFC') : dark ? palette.rouge[2] : palette.rose[5];
+
+  // Le mode sombre hors Overstimulated : la nuit violette.
+  const nuit = darkMode && !overstimulatedMode;
 
   const sizeScale: Record<string, number> = { S: 0.85, M: 1, L: 1.15, XL: 1.3 };
   const scale = sizeScale[textSize] ?? 1;
@@ -43,5 +47,9 @@ export function useTheme() {
   const fs = (base: number) => Math.round(base * scale);
   const ls = (letterSpacingOn ? 0.5 : 0) + (overstimulatedMode ? 0.2 : 0);
 
-  return { dark, overstimulatedMode, bg, cardBg, cardBorder, textMain, textSub, headerBg, inputBg, heading, headingFun, subtitle, body, bodyBold, fs, ls };
+  return { dark, overstimulatedMode,
+    ...(nuit
+      ? { bg: NUIT.page, cardBg: NUIT.carte, cardBorder: NUIT.bord, textMain: NUIT.texte, textSub: '#D9C8F5', headerBg: NUIT.creux, inputBg: NUIT.creux }
+      : { bg, cardBg, cardBorder, textMain, textSub, headerBg, inputBg }),
+    heading, headingFun, subtitle, body, bodyBold, fs, ls };
 }

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, View } from '../../../nuit/rn';
 import { couleursBoutons as c } from '../../../theme/berry';
 import { BONBONS } from '../../quetes/dessins';
 import { BocalBonbons, couleursDuNiveau } from '../Bocal';

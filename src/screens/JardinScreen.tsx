@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import {
-  View, ScrollView, StyleSheet, TouchableOpacity, Text, Image,
-} from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Text, Image } from '../nuit/rn';
 import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';

@@ -1,5 +1,6 @@
 import React, { useMemo, useRef } from 'react';
-import { Animated, Easing, PanResponder, Platform, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { View } from '../../nuit/rn';
 
 export interface Point { x: number; y: number }
 

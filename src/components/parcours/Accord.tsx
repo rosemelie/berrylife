@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { PanResponder, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, StyleSheet } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
 import { CGU } from '../../data/cgu';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

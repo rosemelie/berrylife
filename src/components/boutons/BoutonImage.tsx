@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { AccessibilityRole, Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { AccessibilityRole, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Pressable } from '../../nuit/rn';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { FondImage, Taille } from './FondImage';
 import { Visuel } from './visuels';

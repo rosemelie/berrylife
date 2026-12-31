@@ -1,5 +1,8 @@
+import { LinearGradient } from 'expo-linear-gradient';
+import { NUIT } from '../../nuit/couleurs';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { ScrollView, Text, View } from '../../nuit/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTheme } from '../../hooks/useTheme';
@@ -53,6 +56,7 @@ export function PageNormale(p: ProprietesPage) {
 
   return (
     <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: darkMode ? th.bg : '#FDEFF3' }]}>
+      {darkMode && <LinearGradient colors={NUIT.degrade} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />}
       <View ref={geste.page} collapsable={false} style={styles.page}>
         <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu}>
           <View style={styles.entete}>

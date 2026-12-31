@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { Animated, Easing, Platform, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { View } from '../nuit/rn';
 import { useFocusEffect } from '@react-navigation/native';
 import { useMouvementReduit } from '../hooks/useSansAnimation';
 

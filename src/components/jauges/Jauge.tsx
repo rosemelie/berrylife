@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import { Image, Pressable, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { CORPS_MAX } from '../../data/chips';

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import { useTaillePage } from '../../hooks/useTaillePage';
 
 const COULEURS = ['#D70007', '#F4A3D2', '#FFD35C', '#8CC6FF', '#FFFFFF', '#7EC26A'];

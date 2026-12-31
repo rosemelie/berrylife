@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Text, View } from '../nuit/rn';
 import { useTaillePage } from '../hooks/useTaillePage';
 import { changerMode } from '../components/VoileMode';
 import { useGrandesLettres } from '../components/parcours/Champs';

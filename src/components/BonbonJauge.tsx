@@ -1,5 +1,6 @@
 import React from 'react';
-import { View, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View } from '../nuit/rn';
 import { colors, radius, spacing } from '../theme';
 import { BerryText } from './BerryText';
 import { getBonbonStade, STADE_EMOJI, STADE_COLOR, BONBON_WORDS } from '../data/bonbonStades';

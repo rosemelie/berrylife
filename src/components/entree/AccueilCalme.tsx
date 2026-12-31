@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { Animated, Image, StyleSheet, View } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useMouvementReduit } from '../../hooks/useSansAnimation';
 import { useTexteEntree } from '../../hooks/useTexteEntree';

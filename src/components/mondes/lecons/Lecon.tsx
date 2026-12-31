@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View } from 'react-native';
+import { Image, View } from '../../../nuit/rn';
 import { useNavigation } from '@react-navigation/native';
 import { useBerryStyle } from '../../../hooks/useBerryStyle';
 import { useStore } from '../../../store/useStore';

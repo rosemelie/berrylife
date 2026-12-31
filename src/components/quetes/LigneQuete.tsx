@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { Image, PanResponder, Platform, Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { PanResponder, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { FondImage, Taille } from '../boutons/FondImage';

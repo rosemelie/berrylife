@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Animated, Easing, Image, ImageSourcePropType, Platform, Pressable, ScrollView, StyleSheet, Text, View, ViewStyle,
-} from 'react-native';
+import { Animated, Easing, ImageSourcePropType, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
 import { ImageFixe } from '../ImageFixe';
 import { useBerryStyle } from '../../hooks/useBerryStyle';

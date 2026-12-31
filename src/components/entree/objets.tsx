@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { GestureResponderEvent, Image, StyleSheet, View } from 'react-native';
+import { GestureResponderEvent, StyleSheet } from 'react-native';
+import { Image, View } from '../../nuit/rn';
 import { clavierWeb, GLISSER_WEB } from './ObjetAGlisser';
 
 export const VERRES = [

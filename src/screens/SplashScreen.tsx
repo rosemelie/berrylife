@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { Image, Text, View } from '../nuit/rn';
 import Svg, { ClipPath, Defs, Image as ImageSvg, Path } from 'react-native-svg';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../hooks/useSansAnimation';

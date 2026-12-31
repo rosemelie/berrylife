@@ -1,5 +1,8 @@
+import { imageDeNuit } from '../../nuit/images';
+import { useNuit } from '../../nuit/useNuit';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, PanResponder, Platform, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, StyleSheet, ViewStyle } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
 import * as Haptics from 'expo-haptics';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
@@ -46,6 +49,7 @@ export function BoutonGlisser({ label, onOuvrir }: Props) {
   const police = text(19, berryFonts.bouton);
   const mot = { ...police, fontSize: Math.min(police.fontSize ?? 19, dyslexie ? 19 : 22), letterSpacing: Math.min(police.letterSpacing ?? 0, 0.4) };
   const d = DESSINS[calm ? 'calme' : 'normal'];
+  const nuit = useNuit();
   const x = useRef(new Animated.Value(0)).current;
   const lueur = useRef(new Animated.Value(0)).current;
   const [fini, setFini] = useState(false);
@@ -103,7 +107,7 @@ export function BoutonGlisser({ label, onOuvrir }: Props) {
         // Chaque flèche disparaît quand le rond passe dessus.
         <Animated.View key={i} style={[styles.fleche, { left: 227 + 15 * i, opacity: x.interpolate({ inputRange: [165 + 15 * i, 175 + 15 * i], outputRange: [1, 0], extrapolate: 'clamp' }) }]}>
           <Animated.Image
-            source={imageNette(d.fleche)} accessible={false} resizeMode="stretch"
+            source={imageNette(nuit ? imageDeNuit(d.fleche) : d.fleche)} accessible={false} resizeMode="stretch"
             style={[styles.plein, { opacity: immobile ? force : lueur.interpolate({ inputRange: [0, 0.12 + 0.14 * i, 0.26 + 0.14 * i, 0.5 + 0.14 * i, 1], outputRange: [force, force, i === 2 ? 0.45 : 1, force, force] }) }]}
           />
         </Animated.View>

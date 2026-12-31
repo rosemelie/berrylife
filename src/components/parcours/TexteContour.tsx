@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { StyleProp, StyleSheet, TextStyle } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 
 const TOURS = Array.from({ length: 16 }, (_, i) => (i / 16) * 2 * Math.PI);
 

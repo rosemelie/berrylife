@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Linking } from 'react-native';
+import { StyleSheet, Linking } from 'react-native';
+import { View, Text, TouchableOpacity } from '../nuit/rn';
 import { fonts, spacing } from '../theme';
 import { CrisisTheme, getCrisisResource } from '../data/crisisResources';
 

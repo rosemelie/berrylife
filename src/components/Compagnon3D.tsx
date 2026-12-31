@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, Platform, StyleSheet, View } from 'react-native';
+import { Modal, Platform, StyleSheet } from 'react-native';
+import { View } from '../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonSecondaire } from './boutons';
 

@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { estBas } from '../../data/bonbonStades';
 import { detteMax } from '../../data/chips';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
 import { BoutonPrincipal, LienDiscret } from '../boutons';
 import { BoutonImage } from '../boutons/BoutonImage';
 import { imageNette } from '../boutons/imageNette';

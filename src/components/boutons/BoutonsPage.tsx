@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoutonPrincipal, BoutonSecondaire } from './BoutonPrincipal';
 

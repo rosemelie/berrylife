@@ -1,6 +1,8 @@
+import { useNuit } from '../../nuit/useNuit';
 import React, { useRef, useState } from 'react';
 import { estBas } from '../../data/bonbonStades';
-import { Image, ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ImageSourcePropType, StyleSheet } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
 import { effectiveDateStr, useStore } from '../../store/useStore';
@@ -98,6 +100,7 @@ interface PropsFacade { k: number; titre: string; phrase: string; dessin: ImageS
 
 /** Le devant d'un tiroir : le dessin, le titre et le bouton. `ouvert` : il se déplie. */
 function Facade({ k, titre, phrase, dessin, cote, lignes = [], ouvert, onPress, ref }: PropsFacade) {
+  const nuit = useNuit();
   const { text, calm } = useBerryStyle();
   // La poignée est dessinée dans le bas du fond, qui s'étire avec le texte : le texte s'arrête au-dessus.
   const [mots, setMots] = useState(0);
@@ -113,7 +116,7 @@ function Facade({ k, titre, phrase, dessin, cote, lignes = [], ouvert, onPress, 
       {/* Au milieu de toute la façade, et pas seulement du texte. */}
       <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: (cote ?? 58) * k, height: (cote ?? 66) * k, marginRight: cote ? (58 - cote) * k : 0, transform: [{ translateY: (sousLeTexte - 10) / 2 }] }} />
       <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
-        <Text style={[text(21, berryFonts.titre), { color: c.titre }]}>{titre}</Text>
+        <Text style={[text(21, berryFonts.titre), { color: c.titre }, nuit && styles.titreNuit]}>{titre}</Text>
         <View style={styles.bouton} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
           <FondImage visuels={(calm ? CALME : NORMAL).plusNuit} taille={taille} />
           <Text style={[text(16, berryFonts.bouton), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{phrase}</Text>
@@ -139,6 +142,7 @@ function Tiroir({ montrer, children, ...devant }: Omit<PropsFacade, 'ouvert' | '
 }
 
 const styles = StyleSheet.create({
+  titreNuit: { color: '#FFFFFF' },
   bas: { alignItems: 'center', overflow: 'hidden' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   rayures: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },

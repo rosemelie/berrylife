@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import { REWARD_MAP } from '../../data/quetes';
 import { useStore } from '../../store/useStore';
 import { BoutonSecondaire } from '../boutons';

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { estBas } from '../../data/bonbonStades';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { useStore } from '../../store/useStore';

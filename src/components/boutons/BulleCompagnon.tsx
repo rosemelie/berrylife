@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AccessibilityInfo, Animated, Easing, Image, ImageSourcePropType, Platform, Pressable, StyleProp, StyleSheet, Text, View, ViewStyle,
-} from 'react-native';
+import { AccessibilityInfo, Animated, Easing, ImageSourcePropType, Platform, StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';

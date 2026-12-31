@@ -1,5 +1,6 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
+import { View } from '../../nuit/rn';
 import { LienDiscret, ReponseSecondaire } from '../boutons';
 
 const AIDE = 'Parler à une vraie personne';

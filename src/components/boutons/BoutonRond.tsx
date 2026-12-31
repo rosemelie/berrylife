@@ -1,6 +1,9 @@
 import React from 'react';
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { NUIT } from '../../nuit/couleurs';
+import { useNuit } from '../../nuit/useNuit';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from './BoutonImage';
@@ -30,6 +33,7 @@ interface Props {
 /** 10. Bouton rond : réglages, fermer, envoyer. */
 export function BoutonRond({ icone, texte, label, onPress, disabled, petit, style }: Props) {
   const { text } = useBerryStyle();
+  const nuit = useNuit();
   return (
     <BoutonImage
       label={label}
@@ -44,7 +48,7 @@ export function BoutonRond({ icone, texte, label, onPress, disabled, petit, styl
         <View>
           <Svg
             width={petit ? 21 : 25} height={petit ? 21 : 25} viewBox="0 0 24 24" fill="none"
-            stroke={icone === 'envoyer' ? c.titre : c.texte} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"
+            stroke={nuit ? NUIT.texte : icone === 'envoyer' ? c.titre : c.texte} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"
           >
             {ICONES[icone]}
           </Svg>

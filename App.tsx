@@ -1,6 +1,8 @@
+import { useNuit } from './src/nuit/useNuit';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { View, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { StyleSheet, Platform } from 'react-native';
+import { View, TouchableOpacity } from './src/nuit/rn';
 import { useFonts } from 'expo-font';
 import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -191,6 +193,7 @@ function AppContent() {
 }
 
 export default function App() {
+  const nuit = useNuit();
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_400Regular: require('./assets/fonts/Fredoka_400Regular.ttf'),
     Fredoka_600SemiBold: require('./assets/fonts/Fredoka_600SemiBold.ttf'),
@@ -210,7 +213,7 @@ export default function App() {
 
   const app = (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style={nuit ? 'light' : 'dark'} />
       <AppContent />
     </SafeAreaProvider>
   );
