@@ -75,6 +75,20 @@ export const MINI: Record<number, { label: string; cost: number }> = {
   33: { label: 'Ranger cinq objets', cost: 2 },
 };
 
+/** Une mission est une quête découpée : ses étapes de départ, que la personne peut changer. */
+export const ETAPES: Record<number, string[]> = {
+  16: ['Ouvrir le message', 'Écrire une réponse, même courte', 'Envoyer'],
+  17: ['Choisir une seule corvée', 'Sortir ce qu’il faut', 'La faire', 'Ranger ce que tu as sorti'],
+  18: ['Choisir une seule tâche', 'Ouvrir ou sortir ce qu’il faut', 'Lancer un minuteur de 20 min', 'S’arrêter quand il sonne'],
+  19: ['S’habiller pour dehors', 'Prendre les clés et le téléphone', 'Passer la porte', 'Marcher un peu, puis rentrer'],
+  20: ['Choisir qui appeler', 'Noter ce que tu veux dire', 'Appeler'],
+  29: ['Rassembler le linge', 'Le mettre dans la machine', 'Ajouter la lessive', 'Lancer le programme'],
+  30: ['Écrire la liste', 'Prendre un sac et de quoi payer', 'Faire les achats', 'Ranger les courses'],
+  31: ['Trouver le numéro ou le site', 'Regarder tes disponibilités', 'Appeler ou réserver', 'Noter la date'],
+  34: ['Vider l’évier', 'Laver les verres et les couverts', 'Laver les assiettes et les plats', 'Essuyer l’évier'],
+  36: ['Poser le linge sur le lit', 'Faire des petites piles', 'Ranger une pile à la fois'],
+};
+
 export const REWARD_MAP: Record<string, number> = { repos:2, routine:2, mission:3, attaque:5 };
 
 // Priorité par défaut suggérée selon le type de quête — reste modifiable par l'utilisateur.

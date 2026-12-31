@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { MINI } from '../../data/quetes';
+import { ETAPES, MINI } from '../../data/quetes';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -19,7 +19,8 @@ export function SousQuete({ quete }: { quete: Quete }) {
   const { calm, text } = useBerryStyle();
   const { etapes, etapesCochees, cocherEtape, basculerMini } = useStore();
   const [decoupe, setDecoupe] = useState(false);
-  const noms = etapes[quete.id] ?? [];
+  // La version mini est déjà un seul petit geste.
+  const noms = quete.entiere ? [] : etapes[quete.id] ?? ETAPES[quete.id] ?? [];
   const cochees = etapesCochees[quete.id] ?? [];
   const cases = (calm ? CALME : NORMAL).cases;
   const lien = calm ? { vague: LAVANDE.vague, couleur: lavande.lien } : {};
@@ -42,7 +43,7 @@ export function SousQuete({ quete }: { quete: Quete }) {
         {(!!quete.entiere || !!MINI[quete.id]) && (
           <LienDiscret taille={15} label={quete.entiere ? 'Version entière' : 'Version mini'} onPress={() => basculerMini(quete.id)} {...lien} />
         )}
-        <LienDiscret taille={15} label={noms.length ? 'Changer les étapes' : 'Découper en étapes'} onPress={() => setDecoupe(true)} {...lien} />
+        {!quete.entiere && <LienDiscret taille={15} label={noms.length ? 'Changer les étapes' : 'Découper en étapes'} onPress={() => setDecoupe(true)} {...lien} />}
       </View>
       {decoupe && <FenetreEtapes quete={quete} onFermer={() => setDecoupe(false)} />}
     </View>
@@ -54,7 +55,7 @@ function FenetreEtapes({ quete, onFermer }: { quete: Quete; onFermer: () => void
   const Bouton = calm ? BoutonLavande : BoutonPrincipal;
   const lien = calm ? { vague: LAVANDE.vague, couleur: lavande.lien } : {};
   const { etapes, setEtapes } = useStore();
-  const [noms, setNoms] = useState<string[]>(etapes[quete.id] ?? []);
+  const [noms, setNoms] = useState<string[]>(etapes[quete.id] ?? ETAPES[quete.id] ?? []);
   const [saisie, setSaisie] = useState('');
   const avecSaisie = () => (saisie.trim() ? [...noms, saisie.trim()] : noms);
   const ajouter = () => { setNoms(avecSaisie()); setSaisie(''); };
