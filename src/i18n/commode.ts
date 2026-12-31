@@ -30,14 +30,20 @@ interface Textes {
   maNuit: string;
   jeCommence: string;
   doucement: string;
-  voirCalcul: string;
-  cacherCalcul: string;
-  bocalHabituel: string;
-  totalEffets: string;
-  tailleBocal: string;
+  /** Le calcul du matin, en deux étapes : la place, puis ce qu'il y a dedans. */
+  laPlace: string;
+  dHabitude: string;
+  mesRessentis: string;
+  aujourdhui: string;
+  places: (n: number) => string;
+  dedans: string;
   restait: string;
-  nuitAjoute: string;
-  depasse: string;
+  tropPlein: (total: number, places: number) => string;
+  voirRessentis: string;
+  cacherRessentis: string;
+  jamaisMoins: (n: number) => string;
+  jamaisPlus: (n: number) => string;
+  virgule: string;
   petitBocal: string;
   grandBocal: string;
   bonbons: Record<BonbonVocabulary, [string, string]>;
@@ -68,8 +74,10 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     pourquoi: (r, d) => `Il t’en reste ${r}. La nuit devrait en rendre ${d - r}.`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
     pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
-    voirCalcul: 'Voir tout le calcul', cacherCalcul: 'Cacher le calcul', bocalHabituel: 'Mon bocal habituel', totalEffets: 'Total des effets',
-    tailleBocal: 'Taille du bocal', restait: 'Reste de la dernière journée', nuitAjoute: 'La nuit ajoute', depasse: 'Ne tient pas dans le bocal', petitBocal: 'petit bocal', grandBocal: 'grand bocal',
+    laPlace: 'La place dans mon bocal', dHabitude: 'D’habitude', mesRessentis: 'Mes ressentis', aujourdhui: 'Aujourd’hui', places: n => (n > 1 ? `${n} places` : `${n} place`),
+    dedans: 'Ce que je mets dedans', restait: 'Reste de la dernière journée', tropPlein: (q, n) => `Ça fait ${q}, mais le bocal a ${n} ${n > 1 ? 'places' : 'place'} aujourd’hui.`,
+    voirRessentis: 'Voir mes ressentis', cacherRessentis: 'Cacher mes ressentis', jamaisMoins: n => `Le bocal garde toujours au moins ${n} ${n > 1 ? 'places' : 'place'}.`, jamaisPlus: n => `Le bocal ne dépasse jamais ${n} places.`, virgule: ',',
+    petitBocal: 'petit bocal', grandBocal: 'grand bocal',
     bonbons: { bonbons: ['bonbon', 'bonbons'], etoiles: ['étoile', 'étoiles'] },
   },
   en: {
@@ -95,8 +103,10 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     pourquoi: (r, d) => `${r} left. The night should give back ${d - r}.`,
     ilRestera: q => `After your quests: ${q}`,
     pasEncore: 'No answer yet this morning', faireLePoint: 'Check in', maNuit: 'My night', jeCommence: 'I start with', doucement: 'gently',
-    voirCalcul: 'See the full count', cacherCalcul: 'Hide the count', bocalHabituel: 'My usual jar', totalEffets: 'Total effects',
-    tailleBocal: 'Jar size', restait: 'Left from the last day', nuitAjoute: 'The night adds', depasse: 'Does not fit in the jar', petitBocal: 'small jar', grandBocal: 'big jar',
+    laPlace: 'Room in my jar', dHabitude: 'Usually', mesRessentis: 'My feelings', aujourdhui: 'Today', places: n => (n > 1 ? `${n} spots` : `${n} spot`),
+    dedans: 'What I put in it', restait: 'Left from the last day', tropPlein: (q, n) => `That makes ${q}, but the jar has ${n} ${n > 1 ? 'spots' : 'spot'} today.`,
+    voirRessentis: 'See my feelings', cacherRessentis: 'Hide my feelings', jamaisMoins: n => `The jar always keeps at least ${n} ${n > 1 ? 'spots' : 'spot'}.`, jamaisPlus: n => `The jar never goes over ${n} spots.`, virgule: '.',
+    petitBocal: 'small jar', grandBocal: 'big jar',
     bonbons: { bonbons: ['candy', 'candies'], etoiles: ['star', 'stars'] },
   },
   es: {
@@ -122,8 +132,10 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     pourquoi: (r, d) => `Te quedan ${r}. La noche debería devolver ${d - r}.`,
     ilRestera: q => `Después de tus misiones: ${q}`,
     pasEncore: 'Aún sin respuesta esta mañana', faireLePoint: 'Hacer balance', maNuit: 'Mi noche', jeCommence: 'Empiezo con', doucement: 'con calma',
-    voirCalcul: 'Ver todo el cálculo', cacherCalcul: 'Ocultar el cálculo', bocalHabituel: 'Mi tarro habitual', totalEffets: 'Total de efectos',
-    tailleBocal: 'Tamaño del tarro', restait: 'Lo que quedaba del último día', nuitAjoute: 'La noche añade', depasse: 'No cabe en el tarro', petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
+    laPlace: 'El sitio en mi tarro', dHabitude: 'Normalmente', mesRessentis: 'Lo que siento', aujourdhui: 'Hoy', places: n => (n > 1 ? `${n} huecos` : `${n} hueco`),
+    dedans: 'Lo que pongo dentro', restait: 'Lo que quedaba del último día', tropPlein: (q, n) => `Son ${q}, pero hoy el tarro tiene ${n} ${n > 1 ? 'huecos' : 'hueco'}.`,
+    voirRessentis: 'Ver lo que siento', cacherRessentis: 'Ocultar lo que siento', jamaisMoins: n => `El tarro siempre guarda al menos ${n} ${n > 1 ? 'huecos' : 'hueco'}.`, jamaisPlus: n => `El tarro nunca pasa de ${n} huecos.`, virgule: ',',
+    petitBocal: 'tarro pequeño', grandBocal: 'tarro grande',
     bonbons: { bonbons: ['caramelo', 'caramelos'], etoiles: ['estrella', 'estrellas'] },
   },
 };

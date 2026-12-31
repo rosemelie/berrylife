@@ -16,7 +16,6 @@ import { useTexteCommode } from '../../i18n/commode';
 import { effectiveDateStr, Matin, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
-const MAX = 4;
 const signe = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
 /** Le nombre, avec un vrai signe moins. */
 const signeSeul = (n: number) => String(n).replace('-', '−');
@@ -45,65 +44,75 @@ export function Compte({ faireLePoint }: { faireLePoint: () => void }) {
   );
 }
 
+/** Deux étapes : la place dans le bocal, puis ce qu'il y a dedans. Les ressentis se déplient. */
 function Calcul({ matin }: { matin: Matin }) {
   const { text, calm } = useBerryStyle();
   const { t } = useTexteCommode();
   const hideIfLow = useStore(s => s.hideIfLow);
-  const langue = useStore(s => s.appLanguage);
   const [tout, setTout] = useState(false);
+  const { reference, tailleBocal, restait, recharge, bonbonsDebut } = matin;
 
   // « Exténué·e » et « rayonnant·e » décident seuls de la taille du bocal : eux seuls ont compté.
   const seul = matin.force === 'force_minimum' ? 'extenuee' : matin.force === 'force_maximum' ? 'rayonnante' : null;
   const comptes = seul ? [] : matin.effets.filter(e => e.effet && !sensible(e.id)).sort((a, b) => Math.abs(b.effet) - Math.abs(a.effet));
   const somme = (effets: Matin['effets']) => effets.reduce((s, e) => s + e.effet, 0);
-  const total = somme(matin.effets);
-  // Ceux qui ne sont pas nommés (trop nombreux, ou sensibles) comptent aussi : sans eux, l’addition ne tombe pas juste.
-  const autres = seul ? 0 : total - somme(comptes.slice(0, MAX));
+  // Les ressentis sensibles ne sont pas nommés, mais ils comptent aussi.
+  const autres = seul ? 0 : somme(matin.effets) - somme(comptes);
+  /** Un effet de 1 vaut un dixième du bocal habituel. */
+  const places = (effet: number) => signe(Math.round(effet * reference) / 10).replace('.', t.virgule);
+  const change = tailleBocal - reference;
+  const exact = Math.round((somme(matin.effets) * reference) / 10);
+  const arrete = !seul && Math.abs(exact - change) > 1;
+
   const nuit = NUITS.find(n => n.id === matin.nuit)?.mot;
-  const cache = hideIfLow && estBas(matin.bonbonsDebut, matin.tailleBocal);
-  // Ce que la nuit ajoute à ce qui restait, puis ce qui déborde du bocal.
-  const avecNuit = matin.recharge === undefined ? undefined : Math.round(matin.restait + matin.tailleBocal * matin.recharge);
+  const avecNuit = recharge === undefined ? undefined : Math.round(restait + tailleBocal * recharge);
+  const cache = hideIfLow && estBas(bonbonsDebut, tailleBocal);
   const fort = calm ? lavande.bouton : c.titre;
-  const trait = [styles.trait, { borderColor: calm ? lavande.bord : '#F0A8C8' }];
+  const aDetailler = !!seul || comptes.length > 0 || autres !== 0;
+
+  const details = aDetailler && (
+    <>
+      <LienDiscret label={tout ? t.cacherRessentis : t.voirRessentis} onPress={() => setTout(!tout)} style={styles.lien} {...(calm && { vague: LAVANDE.vague, couleur: lavande.lien })} />
+      {tout && seul && <Rang nom={motDe(seul)} valeur={seul === 'extenuee' ? t.petitBocal : t.grandBocal} />}
+      {tout && comptes.map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={cache ? undefined : places(e.effet)} />)}
+      {tout && autres !== 0 && <Rang nom={t.autresRessentis} valeur={cache ? undefined : places(autres)} />}
+      {tout && arrete && !cache && <Text style={[text(17, berryFonts.bouton), styles.nom]}>{change < 0 ? t.jamaisMoins(tailleBocal) : t.jamaisPlus(tailleBocal)}</Text>}
+    </>
+  );
 
   return (
     <>
+      {!cache && (
+        <Carte>
+          <Titre couleur={fort}>{t.laPlace}</Titre>
+          <Rang nom={t.dHabitude} valeur={String(reference)} />
+          <Rang nom={t.mesRessentis} valeur={signe(change)} />
+          <Rang nom={t.aujourdhui} valeur={t.places(tailleBocal)} couleur={fort} />
+          {details}
+        </Carte>
+      )}
       <Carte>
-        {seul && <Rang nom={motDe(seul)} valeur={seul === 'extenuee' ? t.petitBocal : t.grandBocal} />}
-        {comptes.slice(0, MAX).map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={`${signe(e.effet * 10)}\u00A0%`} />)}
-        {autres !== 0 && <Rang nom={t.autresRessentis} valeur={`${signe(autres * 10)}\u00A0%`} />}
-        {nuit && <Rang nom={t.maNuit} valeur={nuit.toLowerCase()} />}
-        {/* Calcul ouvert : le total se lit en bas de l’addition. */}
-        {(!tout || avecNuit === undefined) && (
-          <>
-            <View style={trait} />
-            <Rang nom={t.jeCommence} valeur={cache ? t.doucement : signeSeul(matin.bonbonsDebut)} couleur={fort} />
-          </>
+        {!cache && <Titre couleur={fort}>{t.dedans}</Titre>}
+        {!cache && <Rang nom={t.restait} valeur={signeSeul(restait)} />}
+        {!cache && avecNuit !== undefined && <Rang nom={nuit ? `${t.maNuit} (${nuit.toLowerCase()})` : t.maNuit} valeur={`+${avecNuit - restait}`} />}
+        {!cache && avecNuit !== undefined && avecNuit > bonbonsDebut && (
+          <Text style={[text(17, berryFonts.bouton), styles.nom]}>{t.tropPlein(avecNuit, tailleBocal)}</Text>
         )}
-        {tout && (
-          <>
-            <View style={trait} />
-            <Rang nom={t.bocalHabituel} valeur={String(matin.reference)} />
-            {!seul && <Rang nom={t.totalEffets} valeur={`${signe(total * 10)}\u00A0%`} />}
-            <Rang nom={t.tailleBocal} valeur={String(matin.tailleBocal)} />
-            <View style={trait} />
-            <Rang nom={t.restait} valeur={signeSeul(matin.restait)} />
-            {avecNuit !== undefined && <Rang nom={t.nuitAjoute} valeur={`+${avecNuit - matin.restait}`} />}
-            {avecNuit !== undefined && avecNuit > matin.bonbonsDebut && <Rang nom={t.depasse} valeur={signe(matin.bonbonsDebut - avecNuit)} />}
-            {!cache && <Rang nom={t.jeCommence} valeur={signeSeul(matin.bonbonsDebut)} couleur={fort} />}
-          </>
-        )}
+        <Rang nom={t.jeCommence} valeur={cache ? t.doucement : signeSeul(bonbonsDebut)} couleur={fort} />
+        {cache && details}
       </Carte>
       {!cache && (
         <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.etoiles}>
-          {Array.from({ length: Math.min(21, matin.bonbonsDebut) }, (_, i) => <Image key={i} source={imageNette(COULEURS[i % COULEURS.length])} accessible={false} style={styles.etoile} />)}
+          {Array.from({ length: Math.min(21, Math.max(0, bonbonsDebut)) }, (_, i) => <Image key={i} source={imageNette(COULEURS[i % COULEURS.length])} accessible={false} style={styles.etoile} />)}
         </View>
       )}
-      <View style={!calm && styles.pilule}>
-        <LienDiscret label={tout ? t.cacherCalcul : t.voirCalcul} onPress={() => setTout(!tout)} {...(calm && { vague: LAVANDE.vague, couleur: lavande.lien })} />
-      </View>
     </>
   );
+}
+
+function Titre({ children, couleur }: { children: string; couleur: string }) {
+  const { text } = useBerryStyle();
+  return <Text accessibilityRole="header" style={[text(19, berryFonts.titre), { color: couleur }]}>{children}</Text>;
 }
 
 function Rang({ nom, valeur, couleur = c.texte }: { nom: string; valeur?: string; couleur?: string }) {
@@ -134,10 +143,9 @@ const styles = StyleSheet.create({
   rang: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   nom: { flexShrink: 1, color: c.texte },
   valeur: { flexShrink: 1, textAlign: 'right' },
-  trait: { borderTopWidth: 2, borderStyle: 'dashed' },
   centre: { textAlign: 'center' },
   etoiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 4 },
   etoile: { width: 40, height: 40 },
-  pilule: { borderRadius: 24, paddingHorizontal: 16, backgroundColor: c.papier },
+  lien: { alignSelf: 'center' },
   bouton: { alignSelf: 'stretch' },
 });
