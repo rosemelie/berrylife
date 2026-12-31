@@ -48,7 +48,6 @@ export const ACCALMIE_RECOMMENDED_UP: AccalmieQuest[] = [
 ];
 
 export const ACCALMIE_RECOMMENDED_DOWN: AccalmieQuest[] = [
-  { id: 961, icon: 'water',       label: "Boire un verre d'eau",                    cost: 1 },
   { id: 962, icon: 'bed',         label: "S'enrouler dans une couverture",          cost: 0 },
   { id: 963, icon: 'musical-notes', label: 'Écouter une chanson apaisante',         cost: 0 },
   { id: 964, icon: 'send',        label: 'Envoyer un message pré-écrit à un proche', cost: 1 },

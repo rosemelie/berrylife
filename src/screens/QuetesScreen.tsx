@@ -19,7 +19,7 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
-import { ALL_QUESTS, REWARD_MAP, withPriority } from '../data/quetes';
+import { ALL_QUESTS, INDISPENSABLES, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
 // Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
@@ -46,11 +46,11 @@ function getTodayMonster(): MonstreDuJour {
 }
 
 const ENERGIE_LEVELS = [
-  { min:0,  max:3,  icon:'moon',     label:'Journée très douce',  color: colors.blueberry,      maxCost:5,  types:['repos'],                              maxQuests:3 },
-  { min:4,  max:5,  icon:'flower',   label:'Journée légère',      color: colors.raspberry,      maxCost:8,  types:['repos','routine'],                    maxQuests:4 },
-  { min:6,  max:7,  icon:'heart',    label:'Journée équilibrée',  color: colors.raspberry,      maxCost:14, types:['repos','routine','mission'],           maxQuests:5 },
-  { min:8,  max:9,  icon:'star',     label:'Bonne journée',       color: colors.cerise,         maxCost:20, types:['repos','routine','mission','attaque'], maxQuests:6 },
-  { min:10, max:15, icon:'rocket',   label:'Grande journée !',    color: colors.chocolateKisses,maxCost:28, types:['repos','routine','mission','attaque'], maxQuests:7 },
+  { min:0,  max:3,  icon:'moon',     label:'Journée très douce',  color: colors.blueberry,      maxCost:5,  types:['repos'],                              maxQuests:5 },
+  { min:4,  max:5,  icon:'flower',   label:'Journée légère',      color: colors.raspberry,      maxCost:8,  types:['repos','routine'],                    maxQuests:5 },
+  { min:6,  max:7,  icon:'heart',    label:'Journée équilibrée',  color: colors.raspberry,      maxCost:14, types:['repos','routine','mission'],           maxQuests:6 },
+  { min:8,  max:9,  icon:'star',     label:'Bonne journée',       color: colors.cerise,         maxCost:20, types:['repos','routine','mission','attaque'], maxQuests:7 },
+  { min:10, max:15, icon:'rocket',   label:'Grande journée !',    color: colors.chocolateKisses,maxCost:28, types:['repos','routine','mission','attaque'], maxQuests:8 },
 ];
 
 
@@ -75,45 +75,65 @@ function getLevel(score: number) {
 // annoncé à l'utilisateur (pas de bandeau, pas de mention). Les quêtes intenses/lourdes de la
 // phase en cours sont simplement absentes du pool proposé, et une quête douce recommandée est
 // glissée dans le panier au même titre que les autres (voir data/accalmie.ts).
-function generateBasket(score: number, gentleMode: boolean, excludeFoodRelated: boolean = false, accalmiePhase: AccalmiePhase = null) {
-  const withoutFood = <T extends { foodRelated?: boolean }>(list: T[]) =>
-    excludeFoodRelated ? list.filter(q => !q.foodRelated) : list;
+//
+// bonbons : ce qui reste ; les propositions n'en demandent jamais plus. prix : le coût du jour d'une quête.
+type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean };
+interface Contexte { score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
 
-  const bannedLabels = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
-  const bannedTypes = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
-  const recommended = accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : [];
-  const withoutAccalmieBanned = <T extends { label: string; type: string }>(list: T[]) =>
-    accalmiePhase ? list.filter(q => !bannedLabels.includes(q.label) && !bannedTypes.includes(q.type)) : list;
+const melanger = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 
-  if (gentleMode) {
-    const pool = withoutAccalmieBanned(withoutFood(REGLES_QUESTS));
-    let basket = [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
-    if (recommended.length > 0) {
-      const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
-      basket = [pick, ...basket.filter(b => b.label !== pick.label)].slice(0, 4);
-    }
-    return basket.map(withPriority);
-  }
+/** Ce que l'application a le droit de proposer aujourd'hui. */
+function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase }: Contexte): Modele[] {
+  const noms = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
+  const types = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
+  const liste: Modele[] = gentleMode ? REGLES_QUESTS : ALL_QUESTS.filter(q => getLevel(score).types.includes(q.type));
+  return liste.filter(q => !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
+}
+
+function generateBasket(contexte: Contexte) {
+  const { score, gentleMode, sansRepas, accalmiePhase, bonbons, prix } = contexte;
   const lvl = getLevel(score);
-  const pool = [...withoutAccalmieBanned(withoutFood(ALL_QUESTS)).filter(q => lvl.types.includes(q.type))].sort(() => Math.random() - 0.5);
-  const basket: (typeof ALL_QUESTS[number])[] = [];
+  const maxCost = Math.max(0, gentleMode ? bonbons : Math.min(lvl.maxCost, bonbons));
+  const maxQuests = gentleMode ? 6 : lvl.maxQuests;
+  const basket: Modele[] = [];
   let totalCost = 0;
-  // Quête recommandée Mode Accalmie — même mécanique que la quête "repos" garantie ci-dessous :
-  // ni signalée, ni distinguable des autres quêtes du panier.
-  if (recommended.length > 0) {
-    const pick = { ...recommended[Math.floor(Math.random() * recommended.length)], type: 'repos' };
-    if (pick.cost <= lvl.maxCost) { basket.push(pick as any); totalCost += pick.cost; }
-  }
-  const repos = pool.find(q => q.type === 'repos');
-  if (repos && !basket.find(b => b.label === repos.label)) { basket.push(repos); totalCost += repos.cost; }
-  for (const q of pool) {
-    if (basket.find(b => b.id === q.id)) continue;
-    if (basket.length >= lvl.maxQuests) break;
-    if (totalCost + q.cost > lvl.maxCost) continue;
+  const ajouter = (q?: Modele) => {
+    if (!q || basket.length >= maxQuests || basket.some(b => b.id === q.id || b.label === q.label)) return;
+    if (q.cost > 0 && totalCost + prix(q.cost) > maxCost) return;
     basket.push(q);
-    totalCost += q.cost;
+    totalCost += prix(q.cost);
+  };
+
+  // Les indispensables d'abord, puis un repas : le vrai si l'énergie le permet, sinon un petit quelque chose.
+  const modele = (id: number) => ALL_QUESTS.find(q => q.id === id)!;
+  INDISPENSABLES.map(modele).filter(q => !(sansRepas && q.foodRelated)).forEach(ajouter);
+  if (!sansRepas) {
+    const repas: Modele = gentleMode ? REGLES_QUESTS.find(q => q.id === 905)! : modele(VRAI_REPAS);
+    const possible = (gentleMode || lvl.types.includes('routine')) && prix(repas.cost) <= maxCost;
+    ajouter(possible ? repas : modele(PETIT_REPAS));
   }
+
+  const pool = melanger(quetesPermises(contexte)).filter(q => q.id !== VRAI_REPAS && q.id !== PETIT_REPAS && q.id !== 905);
+  // Quête recommandée Mode Accalmie — ni signalée, ni distinguable des autres quêtes du panier.
+  const recommended = accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : [];
+  if (recommended.length > 0) {
+    const pick = melanger(recommended)[0];
+    ajouter({ ...pick, type: pick.cost > 0 ? 'routine' : 'repos' });
+  }
+  ajouter(pool.find(q => q.type === 'repos'));
+  pool.forEach(ajouter);
   return basket.map(withPriority);
+}
+
+/** « Plus de suggestions » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
+function quetesEnPlus(contexte: Contexte, panier: { id: number; label: string }[]) {
+  let reste = contexte.bonbons;
+  return melanger(quetesPermises(contexte)).filter(q => {
+    if (panier.some(p => p.id === q.id || p.label === q.label)) return false;
+    if (q.cost > 0 && contexte.prix(q.cost) > reste) return false;
+    reste -= contexte.prix(q.cost);
+    return true;
+  }).slice(0, 3).map(withPriority);
 }
 
 type Phase = 'sleep' | 'bocal' | 'basket';
@@ -228,7 +248,6 @@ export function QuetesScreen() {
   }, [defiModeActive]);
 
   const addDefiSuggestions = () => {
-    if (!defiModeActive) toggle('defiModeActive');
     setDefiSuggestedIds(prev => [...prev, ...pickRandomDefis(3, prev)]);
   };
 
@@ -322,9 +341,21 @@ export function QuetesScreen() {
   // spécifié dans le carnet. Dénominateur = bonbonsReference (taille de base), pas la taille
   // du jour : diviser par un bocal déjà rétréci par des chips négatifs faisait remonter les
   // mauvais jours en haut de l'échelle. Avec la référence fixe, le score reflète la quantité dans l'absolu.
+  const contexteDe = (bonbons: number): Contexte => ({
+    score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
+    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, bonbons, prix: cost => getCost({ cost }),
+  });
   const proposer = (bonbons: number) => {
-    const score = bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7;
-    setTodayBasket(generateBasket(score, gentleMode, jeuneActiveToday, accalmiePhase), score);
+    const contexte = contexteDe(bonbons);
+    setTodayBasket(generateBasket(contexte), contexte.score);
+  };
+
+  // Avec le mode Défi, ce sont des défis. Sinon des quêtes ordinaires, ajoutées sans toucher à ce qui est déjà là.
+  const plusDeSuggestions = () => {
+    if (defiModeActive) return addDefiSuggestions();
+    const { todayBasket: panier, todayDoneIds, bonbonsCurrent: dispo } = useStore.getState();
+    const promis = panier.filter(q => q.type !== 'repos' && !todayDoneIds.includes(q.id)).reduce((somme, q) => somme + getCost(q), 0);
+    useStore.setState({ todayBasket: [...panier, ...quetesEnPlus({ ...contexteDe(dispo), bonbons: Math.max(0, dispo - promis) }, panier)] });
   };
 
   // Sommeil + chips passés : une nuit correcte et rien de particulier. Déjà fait aujourd'hui : rien ne bouge.
@@ -446,7 +477,7 @@ export function QuetesScreen() {
       refaireLeTest={refaireLeTest}
       supplements={{
         jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,
-        defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: addDefiSuggestions },
+        defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: plusDeSuggestions },
       }}
     />
     {pageDePause}
