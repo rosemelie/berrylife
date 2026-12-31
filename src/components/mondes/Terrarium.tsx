@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Image, Pressable, ScrollView, Text, View } from '../../nuit/rn';
+import { Image, ScrollView, Text, View } from '../../nuit/rn';
 import { useNavigation } from '@react-navigation/native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
-import { imageNette } from '../boutons/imageNette';
 import { VISUELS } from '../boutons/visuels';
 import { BoutonLavande } from '../quetes/BoutonsLavande';
 import { BocalTerrarium } from './BocalTerrarium';
@@ -18,7 +17,7 @@ import { BoutonReglages, Bulle } from './Tetes';
 
 const TITRE = 'Mon terrarium';
 
-interface Page { choisi?: IdPartie; toucher: (partie: IdPartie) => void; expliquer: () => void; parcours: () => void; collection: () => void; dico: () => void }
+interface Page { choisi?: IdPartie; toucher: (partie: IdPartie) => void; expliquer: () => void; parcours: () => void; collection: () => void }
 
 /** La page du terrarium : elle ouvre les petits mondes et la collection. */
 export function EcranTerrarium() {
@@ -32,7 +31,6 @@ export function EcranTerrarium() {
     expliquer: () => setChoisi(PARTIES[PARTIES.findIndex(p => p.id === choisi) + 1]?.id),
     parcours: () => nav.navigate('Mondes'),
     collection: () => nav.navigate('Collection'),
-    dico: () => nav.navigate('DicoDoux'),
   };
   return (
     <Cadre options={fermer => <BoutonSecondaire compact label="L’ancien jardin" onPress={() => { fermer(); nav.navigate('AncienJardin'); }} />}>
@@ -46,7 +44,7 @@ const explication = (choisi?: IdPartie) => PARTIES.find(p => p.id === choisi) ??
 /** La scène du croquis, sur un écran de 390 : du haut de Chérie au bas du bocal. */
 const SCENE = { l: 390, h: 574, nappe: 500 };
 
-function Normale({ choisi, toucher, parcours, collection, dico }: Page) {
+function Normale({ choisi, toucher, parcours, collection }: Page) {
   const { text } = useBerryStyle();
   const { width, height, haut } = useMesures();
   const grand = useGrandTexte();
@@ -67,7 +65,6 @@ function Normale({ choisi, toucher, parcours, collection, dico }: Page) {
             <Image source={TERRARIUM.cherie} accessible={false} style={{ position: 'absolute', left: 18 * e, top: 0, width: 354 * e, height: 504.5 * e }} />
             <Image source={TERRARIUM.vichy} accessible={false} style={{ position: 'absolute', left: (SCENE.l * e - lVichy) / 2, top: SCENE.nappe * e, width: lVichy, height: lVichy * 0.7068 }} />
             <View style={{ position: 'absolute', left: 60 * e, top: 272 * e }}><BocalTerrarium mains largeur={270 * e} choisi={choisi} onToucher={toucher} /></View>
-            <LivreDico e={e} marge={(width - SCENE.l * e) / 2} onPress={dico} />
           </View>
           <View onLayout={({ nativeEvent: { layout } }) => setBas(layout.height)} style={styles.bas}>
             <Bulle papier nom="Chérie" style={styles.bulle}>
@@ -91,29 +88,6 @@ function Normale({ choisi, toucher, parcours, collection, dico }: Page) {
   );
 }
 
-/** Le bas et la gauche du livre dans la scène, à droite du bocal. */
-const LIVRE = { x: 349, y: 558, bocal: 313, cote: 60 };
-
-/** Le Dico doux, posé sur la nappe. Le livre rétrécit avec la scène, son étiquette reste lisible. */
-function LivreDico({ e, marge, onPress }: { e: number; marge: number; onPress: () => void }) {
-  const { text } = useBerryStyle();
-  const grand = useGrandTexte();
-  const [l, setL] = useState(76);
-  // Jamais devant le bocal, jamais hors de l'écran.
-  const left = Math.min(Math.max(LIVRE.x * e - l / 2, LIVRE.bocal * e), SCENE.l * e + marge - l - 1);
-  const cote = LIVRE.cote * e;
-  return (
-    <Pressable
-      accessibilityRole="button" accessibilityLabel="Dico doux" onPress={onPress} onLayout={({ nativeEvent: { layout } }) => setL(layout.width)}
-      style={({ pressed }) => [styles.livre, { left, bottom: (SCENE.h - LIVRE.y) * e - 12 }, pressed && styles.appuye]}
-    >
-      <View style={[styles.ombre, { width: cote * 0.8, height: 9 * e, top: cote * 0.8 }]} />
-      <Image source={imageNette(TERRARIUM.dico)} accessible={false} style={{ width: cote, height: cote, transform: [{ rotate: '-5deg' }] }} />
-      <View style={styles.etiquette}><Text style={[text(grand ? 11.5 : 12.5, berryFonts.bouton), styles.texte]}>{grand ? 'Dico\ndoux' : 'Dico doux'}</Text></View>
-    </Pressable>
-  );
-}
-
 /** Le texte de la bulle. Elle garde la place du plus long : rien ne saute quand on touche. */
 function Explication({ choisi }: { choisi?: IdPartie }) {
   const { text } = useBerryStyle();
@@ -131,13 +105,13 @@ function Explication({ choisi }: { choisi?: IdPartie }) {
   );
 }
 
-function Calme({ choisi, toucher, expliquer, parcours, collection, dico }: Page) {
+function Calme({ choisi, toucher, expliquer, parcours, collection }: Page) {
   const energie = useMonde(MONDES[0]);
   const { titre, phrase } = choisi ? explication(choisi) : { ...ACCUEIL_TERRARIUM, phrase: avancee(energie) };
   return (
     <GabaritCalme
       entete={TITRE} dessin={<BocalTerrarium largeur={242} choisi={choisi} onToucher={toucher} />} bas={41} titre={titre} phrase={phrase}
-      liens={[{ label: 'Explique-moi', onPress: expliquer }, { label: 'Ma collection', onPress: collection }, { label: 'Dico doux', onPress: dico }]}
+      liens={[{ label: 'Explique-moi', onPress: expliquer }, { label: 'Ma collection', onPress: collection }]}
     >
       <BoutonLavande label="Mon parcours" onPress={parcours} style={boutonCalme} />
     </GabaritCalme>
@@ -159,10 +133,6 @@ const styles = StyleSheet.create({
   texte: { textAlign: 'center', color: c.texte },
   mesure: { position: 'absolute', left: 0, right: 0, top: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' },
   fantome: { position: 'absolute', left: 0, right: 0 },
-  livre: { position: 'absolute', minWidth: 44, minHeight: 44, alignItems: 'center' },
-  appuye: { opacity: 0.75 },
-  ombre: { position: 'absolute', borderRadius: 20, backgroundColor: '#6B1730', opacity: 0.16 },
-  etiquette: { minWidth: 76, minHeight: 24, borderRadius: 12, paddingHorizontal: 7, paddingVertical: 2, alignItems: 'center', justifyContent: 'center', backgroundColor: '#FFFDF8', boxShadow: '0px 2px 0px #EFB3CB' },
   boutons: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   bouton: { minHeight: 50, paddingTop: 6, paddingBottom: 11 },
   // Un nom sur deux lignes garde de l'air autour de lui.

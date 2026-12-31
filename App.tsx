@@ -15,7 +15,6 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { JardinScreen } from './src/screens/JardinScreen';
 import { EcranJauges } from './src/components/jauges/EcranJauges';
 import { SafePlaceScreen } from './src/screens/SafePlaceScreen';
-import { DicoDouxScreen } from './src/screens/DicoDouxScreen';
 import { SettingsScreen } from './src/screens/SettingsScreen';
 import { PremiumScreen } from './src/screens/PremiumScreen';
 import { QuetesScreen } from './src/screens/QuetesScreen';
@@ -64,7 +63,6 @@ function MainTabs() {
       <Tab.Screen name="Mondes" component={EcranMondes} />
       <Tab.Screen name="Monde" component={EcranMonde} />
       <Tab.Screen name="Collection" component={EcranCollection} />
-      <Tab.Screen name="DicoDoux" component={DicoDouxScreen} />
       <Tab.Screen name="Exercice" component={EcranExercice} options={{ tabBarStyle: { display: 'none' } }} />
       <Tab.Screen name="Journal" component={JournalScreen} />
       <Tab.Screen name="CycleTracking" component={CycleTrackingScreen} />
@@ -80,7 +78,7 @@ const DOUX = {
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'DicoDoux', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
