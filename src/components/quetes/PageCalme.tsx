@@ -36,7 +36,7 @@ function UneQuete(p: ProprietesPage & { voirListe: () => void }) {
 
   const quete = p.duMoment;
   const cache = hideIfLow && reste <= 2;
-  const ilReste = cache ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(reste)}`;
+  const ilReste = cache ? 'Vas-y doucement aujourd’hui' : reste < 0 ? `Tu es à ${mot(reste)}` : `Il te reste ${mot(reste)}`;
   const effet = quete ? p.variation(quete) : 0;
   const phrase = !quete ? ilReste
     : effet > 0 ? `Ça te rend ${mot(effet)}`
@@ -117,7 +117,7 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
         >
           <AjouterLavande label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>
-            {hideIfLow && bonbonsCurrent <= 2 ? 'Vas-y doucement aujourd’hui' : `Il te reste ${mot(bonbonsCurrent)}`}
+            {hideIfLow && bonbonsCurrent <= 2 ? 'Vas-y doucement aujourd’hui' : bonbonsCurrent < 0 ? `Tu es à ${mot(bonbonsCurrent)}` : `Il te reste ${mot(bonbonsCurrent)}`}
           </Text>
         </Carnet>
         <Supplements {...p.supplements} titre={lavande.titre} doux={lavande.doux} />

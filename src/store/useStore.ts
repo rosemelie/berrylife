@@ -10,7 +10,7 @@ export interface JournalEntry {
 import { persist, createJSONStorage } from 'zustand/middleware';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
-import { computeDailyBocal, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART } from '../data/chips';
+import { computeDailyBocal, detteMax, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
@@ -42,7 +42,7 @@ export interface Matin {
   effets: { id: string; effet: number }[]; // les ressentis choisis et leur effet sur la taille du bocal
   force?: 'force_minimum' | 'force_maximum'; // « exténué·e » ou « rayonnant·e » décide seul de la taille
   nuit: SleepAnswer | null;
-  multiplicateur: number;
+  recharge?: number; // part du bocal rendue par la nuit (absent des anciens points)
   reference: number;
   restait: number; // les bonbons juste avant le point
   tailleBocal: number;
@@ -171,7 +171,8 @@ export interface BerryState {
   // Le tiroir « Demain » de la commode. `pour` : le jour préparé, 'YYYY-MM-DD'.
   preparations: { pour: string; quetes: QuetePreparee[] }[];
   nuitPreparee: boolean; // la 4e cuillère, gardée d'un soir à l'autre
-  derniereNuit: { date: string; multiplicateur: number } | null; // vide si la question du sommeil a été passée
+  jourBocal: { date: string; restait: number; debut: number } | null; // ce qui restait hier soir, et le départ du jour
+  derniereNuit: { date: string; recharge?: number } | null; // vide si la question du sommeil a été passée
   matin: Matin | null; // vide si le point du matin a été passé
   // Historique des scores du questionnaire énergétique — sert de repli (moyenne des 7
   // derniers jours renseignés) quand le questionnaire est passé sans être rempli.
@@ -219,7 +220,8 @@ export interface BerryState {
   // plafonnée 30-180% ; bonbons_debut_journee = min(bonbons_hier_soir × mult_sommeil, taille_bocal_aujourdhui).
   // effectsBocal = Σ(effets.bocal) des chips normaux + spéciaux cochés (calculé par l'appelant, cf. data/chips.ts).
   // override force_minimum/force_maximum vient des chips spéciaux "exténué·e"/"rayonnant·e".
-  applyDailyBocal: (effectsBocal: number, sleepMultiplier: number, override?: 'force_minimum' | 'force_maximum') => void;
+  /** Le point du jour. Refait le même jour, il repart du reste d'hier soir et garde ce qui a déjà été dépensé. */
+  commencerJour: (effectsBocal: number, recharge: number, override?: 'force_minimum' | 'force_maximum') => { tailleBocal: number; bonbonsDebut: number; restait: number; bonbons: number };
   toggleDarkMode: () => void;
   toggleOverstimulated: () => void;
   toggleDyslexia: () => void;
@@ -256,7 +258,7 @@ export interface BerryState {
 
   preparer: (pour: string, quetes: QuetePreparee[]) => void;
   setNuitPreparee: (v: boolean) => void;
-  setDerniereNuit: (multiplicateur: number | null) => void;
+  setDerniereNuit: (recharge: number | null) => void;
   setMatin: (matin: Omit<Matin, 'date'> | null) => void;
   setTodayBasket: (basket: BerryState['todayBasket'], score: number) => void;
   recordDailyScore: (date: string, score: number) => void;
@@ -383,6 +385,7 @@ const INITIAL_STATE = {
   todayBasket: [] as any[],
   preparations: [] as BerryState['preparations'],
   nuitPreparee: false,
+  jourBocal: null as BerryState['jourBocal'],
   derniereNuit: null as BerryState['derniereNuit'],
   matin: null as BerryState['matin'],
   scoreHistory: [] as any[],
@@ -433,12 +436,15 @@ export const useStore = create<BerryState>()(
           const bonbonsReference = Math.max(1, Math.round(value));
           // Tant que le panier du jour n'a pas encore recalculé taille_bocal_aujourdhui (nouvelle
           // référence choisie en cours de journée), on garde bonbonsMax aligné sur la référence.
-          return { bonbonsReference, bonbonsMax: bonbonsReference, bonbonsCurrent: Math.min(s.bonbonsCurrent, bonbonsReference) };
+          const bonbonsCurrent = Math.max(-detteMax(bonbonsReference), Math.min(s.bonbonsCurrent, bonbonsReference));
+          // Ce que le changement de bocal retire ou rend n'est pas une dépense.
+          const jourBocal = s.jourBocal && { ...s.jourBocal, debut: s.jourBocal.debut + bonbonsCurrent - s.bonbonsCurrent };
+          return { bonbonsReference, bonbonsMax: bonbonsReference, bonbonsCurrent, jourBocal };
         }),
       setBonbonResetHour: (hour) => set({ bonbonResetHour: Math.max(0, Math.min(8, Math.round(hour))) }),
-      // Ne descend jamais sous 0 — un dépassement bascule plutôt en Mode Zéro Énergie (QuetesScreen).
+      // Un dépassement passe en négatif (étoiles tristes), jusqu'à la dette maximale.
       consumeBonbons: (amount) =>
-        set((s) => ({ bonbonsCurrent: Math.max(0, s.bonbonsCurrent - amount) })),
+        set((s) => ({ bonbonsCurrent: Math.max(-detteMax(s.bonbonsReference), s.bonbonsCurrent - amount) })),
       restoreBonbons: (amount) =>
         set((s) => ({ bonbonsCurrent: Math.min(s.bonbonsMax, s.bonbonsCurrent + amount) })),
       toggleDarkMode: () => set((s) => ({ darkMode: !s.darkMode })),
@@ -595,7 +601,7 @@ export const useStore = create<BerryState>()(
       }),
 
       // Marque le passage à un nouveau jour et remet le panier à zéro — mais NE touche PAS
-      // bonbonsCurrent : cette valeur reste "bonbons_hier_soir" jusqu'à ce que applyDailyBocal()
+      // bonbonsCurrent : cette valeur reste "bonbons_hier_soir" jusqu’à ce que commencerJour()
       // calcule la vraie récupération nocturne (déclenché depuis le Panier du jour, une fois la
       // question de sommeil et les chips renseignés). Voir formule complète, carnet p.34.
       newDayRefill: () => {
@@ -617,11 +623,18 @@ export const useStore = create<BerryState>()(
         set({ todayBasket: [], todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
 
-      applyDailyBocal: (effectsBocal, sleepMultiplier, override) => {
+      commencerJour: (effectsBocal, recharge, override) => {
         const s = get();
-        // bonbonsCurrent = bonbons_hier_soir tel quel (newDayRefill ne le touche jamais).
-        const { tailleBocal, bonbonsDebut } = computeDailyBocal(s.bonbonsReference, s.bonbonsCurrent, effectsBocal, sleepMultiplier, override);
-        set({ bonbonsMax: tailleBocal, bonbonsCurrent: bonbonsDebut });
+        const jour = effectiveDateStr(s.bonbonResetHour);
+        const deja = s.jourBocal?.date === jour ? s.jourBocal
+          : s.matin?.date === jour ? { restait: s.matin.restait, debut: s.matin.bonbonsDebut } : null;
+        // Sans point aujourd'hui, bonbonsCurrent est encore « bonbons_hier_soir » (newDayRefill n'y touche pas).
+        const restait = deja ? deja.restait : s.bonbonsCurrent;
+        const depense = deja ? deja.debut - s.bonbonsCurrent : 0;
+        const { tailleBocal, bonbonsDebut } = computeDailyBocal(s.bonbonsReference, restait, effectsBocal, recharge, override);
+        const bonbons = Math.max(-detteMax(s.bonbonsReference), Math.min(tailleBocal, bonbonsDebut - depense));
+        set({ bonbonsMax: tailleBocal, bonbonsCurrent: bonbons, jourBocal: { date: jour, restait, debut: bonbonsDebut } });
+        return { tailleBocal, bonbonsDebut, restait, bonbons };
       },
 
       // Une préparation pour un jour passé ne sert plus : elle s'efface ici.
@@ -631,8 +644,8 @@ export const useStore = create<BerryState>()(
         return { preparations: quetes.length ? [...autres, { pour, quetes }] : autres };
       }),
       setNuitPreparee: (nuitPreparee) => set({ nuitPreparee }),
-      setDerniereNuit: (multiplicateur) => set((s) => ({
-        derniereNuit: multiplicateur === null ? null : { date: effectiveDateStr(s.bonbonResetHour), multiplicateur },
+      setDerniereNuit: (recharge) => set((s) => ({
+        derniereNuit: recharge === null ? null : { date: effectiveDateStr(s.bonbonResetHour), recharge },
       })),
 
       setMatin: (matin) => set((s) => ({ matin: matin && { ...matin, date: effectiveDateStr(s.bonbonResetHour) } })),

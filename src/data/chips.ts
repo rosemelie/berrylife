@@ -214,47 +214,40 @@ export function sumRegularEffects(selectedIds: string[]): Required<ChipAxes> {
   return sum;
 }
 
-// Multiplicateur de récupération nocturne selon la qualité de sommeil déclarée.
+// Part du bocal que la nuit rend, selon la qualité de sommeil déclarée.
 export type SleepAnswer = 'pas_du_tout' | 'mauvaise' | 'correct' | 'plutot' | 'tres';
 
-export const SLEEP_OPTIONS: { key: SleepAnswer; label: string; multiplier: number }[] = [
-  { key: 'pas_du_tout', label: 'Pas du tout reposant', multiplier: 1.2 },
-  { key: 'mauvaise',    label: 'Mauvaise nuit',        multiplier: 1.5 },
-  { key: 'correct',     label: 'Correct',              multiplier: 1.8 },
-  { key: 'plutot',      label: 'Plutôt réparateur',    multiplier: 2.2 },
-  { key: 'tres',        label: 'Très réparateur',      multiplier: 2.6 },
+export const SLEEP_OPTIONS: { key: SleepAnswer; label: string; recharge: number }[] = [
+  { key: 'pas_du_tout', label: 'Pas du tout reposant', recharge: 0.1 },
+  { key: 'mauvaise',    label: 'Mauvaise nuit',        recharge: 0.2 },
+  { key: 'correct',     label: 'Correct',              recharge: 0.3 },
+  { key: 'plutot',      label: 'Plutôt réparateur',    recharge: 0.45 },
+  { key: 'tres',        label: 'Très réparateur',      recharge: 0.6 },
 ];
 
 // Valeur par défaut si la question de sommeil est passée ("correct").
-export const SLEEP_DEFAULT_MULTIPLIER = 1.8;
+export const SLEEP_DEFAULT_RECHARGE = 0.3;
 
-// Point ouvert du carnet, tranché avec Rose (session du 18/07/2026) : sans plancher, un
-// bonbons_hier_soir à 0 redonne 0 le lendemain matin quel que soit le sommeil (0 × mult = 0),
-// ce qui peut enfermer quelqu'un dans une spirale. Plancher fixé à 20% de taille_bocal_aujourdhui —
-// aligné sur le seuil de sortie du Mode Zéro Énergie (déjà 20% ailleurs dans le carnet), pour
-// rester cohérent plutôt que d'inventer un second seuil.
-export const RECOVERY_FLOOR_RATIO = 0.2;
+/** La dette (étoiles tristes) s'arrête à la moitié du bocal habituel, pour ne pas s'enfoncer sans fin. */
+export const detteMax = (reference: number) => Math.round(reference / 2);
 
-// Formule complète (carnet p.34) :
-// taille_bocal_aujourdhui = référence + Σ(effets.bocal) [plafonné 30-180% de la référence]
-// bonbons_debut_journee = min(bonbons_hier_soir × multiplicateur_sommeil, taille_bocal_aujourdhui)
+// Règle validée par Rose (31/12/2026), « réaliste, pas généreux » :
+// taille_bocal_aujourdhui = référence × (1 + 10 % × Σ(effets.bocal)) [plafonné 30-180% de la référence]
+// bonbons_debut_journee = min(bonbons_hier_soir + taille × recharge_de_la_nuit, taille)
+// bonbons_hier_soir peut être négatif : la nuit rembourse d'abord la dette.
 // override force_minimum ("exténué·e") / force_maximum ("rayonnant·e") écrase la somme des effets.
 export function computeDailyBocal(
   reference: number,
   bonbonsHierSoir: number,
   effectsBocal: number,
-  sleepMultiplier: number,
+  recharge: number,
   override?: 'force_minimum' | 'force_maximum'
 ): { tailleBocal: number; bonbonsDebut: number } {
-  let tailleBocal: number;
-  if (override === 'force_minimum') tailleBocal = reference * 0.3;
-  else if (override === 'force_maximum') tailleBocal = reference * 1.8;
-  else tailleBocal = Math.min(Math.max(reference + effectsBocal, reference * 0.3), reference * 1.8);
-  tailleBocal = Math.round(tailleBocal);
-  let bonbonsDebut = Math.min(Math.round(bonbonsHierSoir * sleepMultiplier), tailleBocal);
-  if (bonbonsHierSoir <= 0) {
-    bonbonsDebut = Math.max(bonbonsDebut, Math.round(tailleBocal * RECOVERY_FLOOR_RATIO));
-  }
+  const facteur = override === 'force_minimum' ? 0.3
+    : override === 'force_maximum' ? 1.8
+    : Math.min(Math.max((10 + effectsBocal) / 10, 0.3), 1.8);
+  const tailleBocal = Math.round(reference * facteur);
+  const bonbonsDebut = Math.min(Math.round(bonbonsHierSoir + tailleBocal * recharge), tailleBocal);
   return { tailleBocal, bonbonsDebut };
 }
 

@@ -1,5 +1,5 @@
 import { AccalmiePhase, ACCALMIE_BANNED_LABELS_DOWN, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_BANNED_TYPES_UP } from '../../data/accalmie';
-import { computeDailyBocal, SLEEP_DEFAULT_MULTIPLIER } from '../../data/chips';
+import { computeDailyBocal, SLEEP_DEFAULT_RECHARGE } from '../../data/chips';
 import { ALL_QUESTS, REWARD_MAP, withPriority } from '../../data/quetes';
 import { Moment, QuetePreparee } from '../../store/useStore';
 import { Quete } from '../quetes/types';
@@ -8,7 +8,7 @@ export const MOMENTS: Moment[] = ['matin', 'apresMidi', 'soir', 'nuit'];
 
 /** Le bocal de demain, à peu près. Ne change rien au bocal d'aujourd'hui. */
 export const estimer = (reference: number, reste: number, nuit?: number) =>
-  computeDailyBocal(reference, reste, 0, nuit ?? SLEEP_DEFAULT_MULTIPLIER).bonbonsDebut;
+  computeDailyBocal(reference, reste, 0, nuit ?? SLEEP_DEFAULT_RECHARGE).bonbonsDebut;
 
 /** Ce que la quête change dans les bonbons, comme sur la page Quêtes. */
 export const variationDe = (q: Quete, regles: boolean, malade: boolean) =>

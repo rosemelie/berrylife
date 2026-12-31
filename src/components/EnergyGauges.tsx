@@ -23,7 +23,7 @@ export function EnergyGauges() {
   const { bonbonsCurrent, bonbonsMax, energyPhysical, energyPain, setEnergyGauge, darkMode } = useStore();
   const th = useTheme();
 
-  const mentalRatio = bonbonsMax > 0 ? Math.min(bonbonsCurrent / bonbonsMax, 1) : 0;
+  const mentalRatio = bonbonsMax > 0 ? Math.max(0, Math.min(bonbonsCurrent / bonbonsMax, 1)) : 0;
   const mentalStade = getBonbonStade(bonbonsCurrent, bonbonsMax);
   // Sur les cartes sombres, le rouge et le violet des modèles ne se lisent pas.
   const surSombre = darkMode ? { couleurNombre: th.textMain, couleurMots: th.textMain } : undefined;

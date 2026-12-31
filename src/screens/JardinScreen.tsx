@@ -76,7 +76,7 @@ export function JardinScreen() {
     setDoneWellbeing(prev => prev.includes(label) ? prev.filter(x => x !== label) : [...prev, label]);
   };
 
-  const pct = Math.round((bonbonsCurrent / bonbonsMax) * 100);
+  const pct = Math.max(0, Math.round((bonbonsCurrent / bonbonsMax) * 100));
   // "Masquer si trop bas" (Paramètres) — évite la culpabilité les jours difficiles,
   // même seuil que l'alerte de la bonbonnière (≤ 25%).
   const isLowEnergy = bonbonsMax > 0 && bonbonsCurrent / bonbonsMax <= 0.25;

@@ -1,10 +1,13 @@
 import { BONBON_WORDS } from '../../data/bonbonStades';
 import { useStore } from '../../store/useStore';
 
+/** « −3 » avec un vrai signe moins. */
+export const chiffre = (n: number) => String(n).replace('-', '−');
+
 /** « 6 bonbons », ou « 6 étoiles » selon le mot choisi. */
 export function useMotBonbon() {
   const mots = BONBON_WORDS[useStore(s => s.bonbonVocabulary)];
-  return (n: number) => `${n} ${n > 1 ? mots.plural : mots.singular}`;
+  return (n: number) => `${chiffre(n)} ${Math.abs(n) > 1 ? mots.plural : mots.singular}`;
 }
 
 /** Couleurs de la page en Overstimulated. */

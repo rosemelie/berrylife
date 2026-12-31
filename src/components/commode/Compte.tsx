@@ -62,7 +62,7 @@ function Calcul({ matin }: { matin: Matin }) {
     <>
       <Carte>
         {seul && <Rang nom={motDe(seul)} valeur={seul === 'extenuee' ? t.petitBocal : t.grandBocal} />}
-        {comptes.slice(0, MAX).map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={signe(e.effet)} />)}
+        {comptes.slice(0, MAX).map(e => <Rang key={e.id} nom={motDe(e.id)} valeur={`${signe(e.effet * 10)}\u00A0%`} />)}
         {autres > 0 && <Rang nom={t.autres(autres)} />}
         {nuit && <Rang nom={t.maNuit} valeur={nuit.toLowerCase()} />}
         <View style={trait} />
@@ -71,10 +71,10 @@ function Calcul({ matin }: { matin: Matin }) {
           <>
             <View style={trait} />
             <Rang nom={t.bocalHabituel} valeur={String(matin.reference)} />
-            {!seul && <Rang nom={t.totalEffets} valeur={signe(total)} />}
+            {!seul && <Rang nom={t.totalEffets} valeur={`${signe(total * 10)}\u00A0%`} />}
             <Rang nom={t.tailleBocal} valeur={String(matin.tailleBocal)} />
             <Rang nom={t.restait} valeur={String(matin.restait)} />
-            <Rang nom={t.maNuit} valeur={`× ${matin.multiplicateur.toLocaleString(langue)}`} />
+            {matin.recharge !== undefined && <Rang nom={t.maNuit} valeur={`+\u00A0${Math.round(matin.recharge * 100)}\u00A0%`} />}
           </>
         )}
       </Carte>

@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { detteMax } from '../../data/chips';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { BoutonPrincipal, LienDiscret } from '../boutons';
 import { BoutonImage } from '../boutons/BoutonImage';
@@ -35,7 +36,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
   const vues = useRef<number[]>([]);
 
   const variation = (q: Quete) => variationDe(q, s.reglesModeActive, s.sickModeActive);
-  const nuit = s.derniereNuit?.date === effectiveDateStr(s.bonbonResetHour) ? s.derniereNuit.multiplicateur : undefined;
+  const nuit = s.derniereNuit?.date === effectiveDateStr(s.bonbonResetHour) ? s.derniereNuit.recharge : undefined;
   const bocal = estimer(s.bonbonsReference, s.bonbonsCurrent, nuit);
   const connues = quetesConnues(
     [...s.todayBasket, ...creees],
@@ -86,7 +87,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
       {!calm && <Nappe l={large} h={hauteur} />}
       <BocalDemain
         nombre={bocal} reste={s.hideIfLow && s.bonbonsCurrent <= 2 ? undefined : s.bonbonsCurrent}
-        apres={posees.length ? Math.max(0, Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
+        apres={posees.length ? Math.max(-detteMax(s.bonbonsReference), Math.min(bocal, bocal + posees.reduce((somme, q) => somme + variation(q), 0))) : undefined}
       />
       <View style={[styles.aide, !calm && styles.papier]}>
         <Text style={[text(19, berryFonts.titre), styles.centre, { color: calm ? lavande.bouton : c.titre }]}>{t.question}</Text>

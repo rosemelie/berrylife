@@ -12,7 +12,8 @@ import { Demain } from '../commode/Demain';
 import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
-import { lavande, useMotBonbon } from '../quetes/bonbons';
+import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
+import { EtoilesTristes } from '../EtoilesTristes';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
@@ -57,11 +58,12 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
         <View style={[styles.pose, etroit && styles.empile, { paddingHorizontal: 24 * k }]}>
           <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
             <BocalBonbons nombre={Math.max(0, Math.min(12, reste))} echelle={k} onTenir={onTenir} label={cache ? 'Le bocal est presque vide' : `Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+              {!cache && reste < 0 && <View style={[styles.dette, { left: 18 * k, right: 18 * k, bottom: 16 * k }]}><EtoilesTristes nombre={-reste} taille={30 * k} /></View>}
           </View>
           <View style={[styles.droite, etroit && styles.large]}>
             <View style={styles.carte}>
               <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
-              <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${reste} sur ${bonbonsMax}`}</Text>
+              <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
               <LienDiscret taille={15.5} label={todayBasket.length ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
             </View>
             {!calm && !etroit && (
@@ -132,6 +134,7 @@ function Tiroir({ montrer, children, ...devant }: Omit<PropsFacade, 'ouvert' | '
 }
 
 const styles = StyleSheet.create({
+  dette: { position: 'absolute', pointerEvents: 'none' },
   bas: { alignItems: 'center', overflow: 'hidden' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   rayures: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, pointerEvents: 'none' },

@@ -14,7 +14,7 @@ export function BonbonJauge({ current, max }: Props) {
   const hideIfLow = useStore((s) => s.hideIfLow);
   const vocabulary = useStore((s) => s.bonbonVocabulary);
   const words = BONBON_WORDS[vocabulary];
-  const ratio = Math.min(current / max, 1);
+  const ratio = Math.max(0, Math.min(current / max, 1));
   const stade = getBonbonStade(current, max);
   const showAlert = ratio <= 0.25;
   // "Masquer si trop bas" (Paramètres) — cache le chiffre exact les jours difficiles

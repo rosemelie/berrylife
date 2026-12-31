@@ -5,8 +5,9 @@ import { useTexteCommode } from '../../i18n/commode';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { imageNette } from '../boutons/imageNette';
-import { lavande } from '../quetes/bonbons';
+import { chiffre, lavande } from '../quetes/bonbons';
 import { BONBONS } from '../quetes/dessins';
+import { EtoilesTristes } from '../EtoilesTristes';
 import { BOCAL, CALME, NORMAL } from './dessins';
 
 const COULEURS = [BONBONS.rose, BONBONS.bleu, BONBONS.jaune, BONBONS.lilas, BONBONS.vert, BONBONS.peche];
@@ -29,14 +30,15 @@ export function BocalDemain({ nombre, reste, apres }: {
       <FondImage visuels={(calm ? CALME : NORMAL).carteBocal} taille={taille} />
       <View aria-hidden style={styles.bocal}>
         <Image source={BOCAL} accessible={false} resizeMode="contain" style={styles.plein} />
-        {PLACES.slice(0, Math.min(10, nombre)).map(([x, y], i) => (
+        {PLACES.slice(0, Math.max(0, Math.min(10, nombre))).map(([x, y], i) => (
           <Image key={i} source={imageNette(COULEURS[i % 6])} accessible={false} style={[styles.etoile, { left: x - 10, top: y - 10 }]} />
         ))}
+        {nombre < 0 && <View style={styles.dette}><EtoilesTristes nombre={-nombre} taille={18} /></View>}
       </View>
       <View style={styles.mots}>
         <Text style={[text(22, berryFonts.titre), { color: calm ? lavande.bouton : c.titre }]}>{t.aPeuPres(compter(nombre))}</Text>
         {apres === undefined && reste !== undefined && nombre > reste && <Text style={[text(16, berryFonts.bouton), { color: lavande.doux }]}>{t.pourquoi(reste, nombre)}</Text>}
-        {apres !== undefined && <Text style={[text(16.5, berryFonts.bouton), { color: lavande.texte }]}>{t.ilRestera(String(apres))}</Text>}
+        {apres !== undefined && <Text style={[text(16.5, berryFonts.bouton), { color: lavande.texte }]}>{t.ilRestera(chiffre(apres))}</Text>}
       </View>
     </View>
   );
@@ -48,4 +50,5 @@ const styles = StyleSheet.create({
   plein: { position: 'absolute', width: '100%', height: '100%' },
   etoile: { position: 'absolute', width: 20, height: 20 },
   mots: { flex: 1, gap: 2 },
+  dette: { position: 'absolute', left: 8, right: 8, bottom: 8 },
 });
