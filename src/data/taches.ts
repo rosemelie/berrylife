@@ -1,11 +1,10 @@
 // Les tâches que la personne note le matin : leur taille, leur ordre et leur découpage.
 import { ETAPES } from './quetes';
 
-export interface Tache { nom: string; taille: 'petite' | 'moyenne' | 'grosse'; presse: boolean; /** Depuis combien de jours elle attend. */ reports?: number }
+export interface Tache { nom: string; /** En bonbons, de 0 à 10. */ cout: number; presse: boolean; /** Depuis combien de jours elle attend. */ reports?: number }
 /** Ce que l'appli retient d'une tâche déjà notée : sa taille, ses étapes, et combien de fois. */
-export interface Habitude { nom: string; taille: Tache['taille']; etapes?: string[]; fois: number }
+export interface Habitude { nom: string; cout: number; etapes?: string[]; fois: number }
 export const cle = (nom: string) => nom.trim().toLowerCase();
-export const tailleDe = (cout: number): Tache['taille'] => (cout <= 1 ? 'petite' : cout <= 3 ? 'moyenne' : 'grosse');
 
 const PRESSE = /urgent|vite|aujourd|ce soir|demain|avant (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d)|dernier d[ée]lai|deadline/;
 const PETITE = /appel|message|sms|mail|r[ée]pondre|poubelle|payer|noter|envoyer/;
@@ -13,15 +12,8 @@ const GROSSE = /m[ée]nage|commission|dossier|d[ée]m[ée]nag|r[ée]vis|admin|im
 /** D'après les mots écrits, et ce qui a déjà été noté. La personne peut toujours changer. */
 export function deviner(nom: string, habitudes: Record<string, Habitude>) {
   const n = cle(nom);
-  return { taille: habitudes[n]?.taille ?? (PETITE.test(n) ? 'petite' : GROSSE.test(n) ? 'grosse' : 'moyenne') as Tache['taille'], presse: PRESSE.test(n) };
+  return { cout: habitudes[n]?.cout ?? (PETITE.test(n) ? 1 : GROSSE.test(n) ? 5 : 3), presse: PRESSE.test(n) };
 }
-
-export const TAILLES: { id: Tache['taille']; label: string; cout: number }[] = [
-  { id: 'petite', label: 'Facile', cout: 1 },
-  { id: 'moyenne', label: 'Moyen', cout: 3 },
-  { id: 'grosse', label: 'Dur', cout: 5 },
-];
-export const coutDe = (t: Tache) => TAILLES.find(x => x.id === t.taille)!.cout;
 
 // Un mot reconnu dans le nom donne des étapes adaptées. Le premier trouvé gagne.
 const CONNUES: [RegExp, string[]][] = [
@@ -43,12 +35,12 @@ export const etapesDe = (nom: string) => CONNUES.find(([mot]) => mot.test(nom.to
 
 /** Le pressé d'abord, puis le plus petit : démarrer est souvent le plus dur. Chaque tâche dit pourquoi elle est là. */
 export function ordonner(taches: Tache[], bonbons: number, heure = new Date().getHours()) {
-  const triees = [...taches].sort((a, b) => Number(b.presse) - Number(a.presse) || coutDe(a) - coutDe(b));
+  const triees = [...taches].sort((a, b) => Number(b.presse) - Number(a.presse) || a.cout - b.cout);
   return triees.map((t, i) => ({
     ...t,
     pourquoi: (t.reports ?? 0) >= 2 ? `Elle attend depuis ${t.reports} jours. Fais seulement la première étape.`
       : /appel|rendez|rdv/.test(cle(t.nom)) && (heure >= 18 || heure < 8) ? 'À cette heure, c’est souvent fermé. Note juste quoi dire.'
-      : coutDe(t) > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
+      : t.cout > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
       : t.presse ? (i === 0 ? 'À faire aujourd’hui : commence par elle.' : 'À faire aujourd’hui : elle vient juste après.')
       : i === 0 ? 'La plus petite : pour démarrer.' : undefined,
   }));

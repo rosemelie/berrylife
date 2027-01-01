@@ -1,4 +1,4 @@
-import { cle, Habitude, Tache, tailleDe } from '../data/taches';
+import { cle, Habitude, Tache } from '../data/taches';
 import { create } from 'zustand';
 
 export interface JournalEntry {
@@ -682,7 +682,7 @@ export const useStore = create<BerryState>()(
         const habitudes = { ...s.habitudes };
         siennes.forEach(q => { const h = habitudes[cle(q.label)]; if (h && s.etapes[q.id]) habitudes[cle(q.label)] = { ...h, etapes: s.etapes[q.id] }; });
         const restantes: Tache[] = siennes.filter(q => !s.todayDoneIds.includes(q.id))
-          .map(q => ({ nom: q.label, taille: tailleDe(q.entiere?.cost ?? q.cost), presse: q.priority === 'urgente', reports: (q.reports ?? 0) + 1 }));
+          .map(q => ({ nom: q.label, cout: q.entiere?.cost ?? q.cost, presse: q.priority === 'urgente', reports: (q.reports ?? 0) + 1 }));
         const aReprendre = [...restantes, ...s.aReprendre.filter(t => !siennes.some(q => cle(q.label) === cle(t.nom)))].slice(0, 8);
         set({ aReprendre, habitudes, todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
@@ -782,7 +782,7 @@ export const useStore = create<BerryState>()(
         taches.forEach(t => {
           const h = habitudes[cle(t.nom)];
           // Une tâche reportée n'est pas une tâche « souvent notée ».
-          habitudes[cle(t.nom)] = { ...h, nom: t.nom, taille: t.taille, fois: (h?.fois ?? 0) + (t.reports ? 0 : 1) };
+          habitudes[cle(t.nom)] = { ...h, nom: t.nom, cout: t.cout, fois: (h?.fois ?? 0) + (t.reports ? 0 : 1) };
         });
         return { habitudes, aReprendre: [] };
       }),

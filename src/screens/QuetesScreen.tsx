@@ -20,7 +20,7 @@ import {
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
 import { Taches } from '../components/matin/Taches';
-import { cle, coutDe, etapesDe, ordonner, Tache } from '../data/taches';
+import { cle, etapesDe, ordonner, Tache } from '../data/taches';
 import { choixDuJour } from '../data/ressentisDuJour';
 import { ALL_QUESTS, INDISPENSABLES, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
@@ -407,7 +407,7 @@ export function QuetesScreen() {
     ordonner(nouvelles, dispo).forEach((t, i) => {
       // L'identifiant garde l'ordre, et reste assez grand pour compter comme une quête de la personne.
       const id = base + i;
-      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: coutDe(t), type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi, reports: t.reports });
+      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: t.cout, type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi, reports: t.reports });
       setEtapes(id, habitudes[cle(t.nom)]?.etapes ?? etapesDe(t.nom));
     });
     retenirTaches(nouvelles);
