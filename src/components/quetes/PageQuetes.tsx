@@ -33,6 +33,8 @@ interface Props {
   gainDuJour: (gain: number) => number;
   message?: string;
   refaireLeTest: () => void;
+  /** Rouvre la page des tâches du jour. */
+  noter: () => void;
   aller: (page: Ecran) => void;
   supplements: Omit<ProprietesSupplements, 'titre' | 'doux'>;
 }
@@ -55,7 +57,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   setSeule: (seule: boolean) => void;
 }
 
-export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, ...reste }: Props) {
+export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, ...reste }: Props) {
   const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
@@ -106,6 +108,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
         {/* En Overstimulated, la page montre déjà une seule quête. */}
         {!overstimulatedMode && <Ligne label="Mode focus" aide="Une seule quête à la fois" actif={seule} onChange={() => setSeule(!seule)} />}
         <View style={styles.options}>
+          <BoutonSecondaire compact label="Noter mes tâches" onPress={fermerPuis(noter)} style={styles.option} />
           <BoutonSecondaire compact label="Plus de suggestions" onPress={fermerPuis(() => { setSeule(false); reste.supplements.defis.proposer(); })} style={styles.option} />
           <BoutonSecondaire compact label="Mes routines" onPress={fermerPuis(() => setRoutines(true))} style={styles.option} />
           <BoutonSecondaire compact label="Refaire le questionnaire" onPress={fermerPuis(refaireLeTest)} style={styles.option} />

@@ -294,7 +294,7 @@ export interface BerryState {
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
   unmarkTodayQuestSkipped: (id: number) => void;
-  addCustomQuest: (quest: { label: string; icon: string; cost: number; priority?: Priority; type?: string; reward?: number }) => void;
+  addCustomQuest: (quest: { id?: number; label: string; icon: string; cost: number; priority?: Priority; type?: string; reward?: number; pourquoi?: string }) => void;
   removeQuestFromBasket: (id: number) => void;
   updateQuestCost: (id: number, cost: number) => void;
   updateQuestReward: (id: number, reward: number) => void;

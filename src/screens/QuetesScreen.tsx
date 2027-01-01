@@ -19,6 +19,8 @@ import {
   AccalmiePhase, getAccalmiePhase, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_LABELS_DOWN,
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
+import { Taches } from '../components/matin/Taches';
+import { coutDe, etapesDe, ordonner, Tache } from '../data/taches';
 import { choixDuJour } from '../data/ressentisDuJour';
 import { ALL_QUESTS, INDISPENSABLES, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
@@ -100,13 +102,16 @@ function quetesDuJour(contexte: Contexte): Modele[] {
   ));
 }
 
+/** L'appli ne tire plus de missions au hasard : seulement du repos et de tout petits gestes. Les tâches viennent de la personne. */
+const proposable = (q: { type: string; cost: number }) => q.type === 'repos' || (q.type === 'routine' && q.cost <= 1);
+
 /** Les quêtes que les ressentis mettent devant, avec la raison. Celles qui ne coûtent rien passent à tous les niveaux d'énergie. */
 function quetesDevant(contexte: Contexte, pool: Modele[]): Modele[] {
   const { sansRepas, mesRoutines } = contexte;
   const gratuites: Modele[] = ALL_QUESTS.filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !mesRoutines || mesRoutines.includes(q.id)));
   return choixDuJour(contexte.ressentis).devant.flatMap(({ id, pourquoi }) => {
     const q = pool.find(x => x.id === id) ?? gratuites.find(x => x.id === id);
-    return q ? [{ ...q, pourquoi }] : [];
+    return q && proposable(q) ? [{ ...q, pourquoi }] : [];
   });
 }
 
@@ -149,14 +154,13 @@ function generateBasket(contexte: Contexte) {
   const devant = quetesDevant(contexte, pool).filter(q => !basket.some(b => b.id === q.id));
   devant.filter((q, i) => q.type !== 'mission' || !devant.slice(0, i).some(d => d.type === 'mission')).slice(0, 2).forEach((q, i) => ajouter(q, i === 0));
   if (!basket.some(q => q.type === 'repos')) ajouter(pool.find(q => q.type === 'repos'), true);
-  pool.forEach(q => ajouter(q));
   return basket.map(withPriority);
 }
 
 /** « Plus de suggestions » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
 function quetesEnPlus(contexte: Contexte, panier: { id: number; label: string }[]) {
   let reste = contexte.bonbons;
-  const pool = melanger(quetesDuJour(contexte));
+  const pool = melanger(quetesDuJour(contexte)).filter(proposable);
   const devant = quetesDevant(contexte, pool);
   return [...devant, ...pool.filter(q => !devant.some(d => d.id === q.id))].filter(q => {
     if (panier.some(p => p.id === q.id || p.label === q.label)) return false;
@@ -166,7 +170,7 @@ function quetesEnPlus(contexte: Contexte, panier: { id: number; label: string }[
   }).slice(0, 3).map(withPriority);
 }
 
-type Phase = 'sleep' | 'bocal' | 'basket';
+type Phase = 'sleep' | 'bocal' | 'taches' | 'basket';
 
 export function QuetesScreen() {
   const nav = useNavigation() as any;
@@ -177,7 +181,7 @@ export function QuetesScreen() {
     accalmieModeActive,
     todayBasket,
     setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
+    addCustomQuest, setEtapes, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
   } = useStore();
 
   const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
@@ -391,6 +395,23 @@ export function QuetesScreen() {
     setTodayBasket(generateBasket({ ...contexte, bonbons: pourPropositions(bonbons) }), contexte.score);
   };
 
+  // Les tâches notées le matin : dans l'ordre, chacune avec ses étapes. Les propositions se recalculent autour.
+  const noterTaches = (taches: Tache[]) => {
+    const { bonbonsCurrent: dispo, todayBasket: panier } = useStore.getState();
+    // Déjà notée aujourd'hui : on ne la met pas deux fois.
+    const nouvelles = taches.filter(t => !panier.some(q => q.label.toLowerCase() === t.nom.toLowerCase()));
+    if (!nouvelles.length) return setPhase('basket');
+    const base = Date.now();
+    ordonner(nouvelles, dispo).forEach((t, i) => {
+      // L'identifiant garde l'ordre, et reste assez grand pour compter comme une quête de la personne.
+      const id = base + i;
+      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: coutDe(t), type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi });
+      setEtapes(id, etapesDe(t.nom));
+    });
+    proposer(dispo);
+    setPhase('basket');
+  };
+
   // Avec le mode Défi, ce sont des défis. Sinon des quêtes ordinaires, ajoutées sans toucher à ce qui est déjà là.
   const plusDeSuggestions = () => {
     if (defiModeActive) return addDefiSuggestions();
@@ -410,7 +431,7 @@ export function QuetesScreen() {
       setMatin(null);
       proposer(commencerJour(0, SLEEP_DEFAULT_RECHARGE).bonbons);
     }
-    setPhase('basket');
+    setPhase('taches');
   };
 
   // Récompense en bonbons — chaque quête de repos a son propre montant (feuille de route),
@@ -462,6 +483,10 @@ export function QuetesScreen() {
   };
 
   // ── LE POINT DU MATIN : la nuit, les ressentis, puis le bocal ───────────────
+  if (phase === 'taches') return (<>
+    <Taches finir={noterTaches} />
+    {pageDePause}
+  </>);
   if (phase !== 'basket') {
     // Rien n'a été répondu : on passe, comme avant. Certains ressentis proposent d'abord un moment calme.
     const valider = () => {
@@ -478,7 +503,7 @@ export function QuetesScreen() {
         valider={valider}
         quitter={quitterLePoint}
         bocal={phase === 'bocal'}
-        voirQuetes={() => setPhase('basket')}
+        voirQuetes={() => setPhase('taches')}
         proposer={suggestionModalOpen}
         fermerProposition={suite => {
           setSuggestionModalOpen(false);
@@ -515,6 +540,7 @@ export function QuetesScreen() {
         ? sickModeActive ? 'Quêtes douces, récompenses ×2' : 'Quêtes plus douces et reposantes'
         : undefined}
       aller={page => nav.navigate(page)}
+      noter={() => setPhase('taches')}
       refaireLeTest={refaireLeTest}
       supplements={{
         jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,

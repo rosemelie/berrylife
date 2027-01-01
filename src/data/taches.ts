@@ -1,0 +1,40 @@
+// Les tâches que la personne note le matin : leur taille, leur ordre et leur découpage.
+import { ETAPES } from './quetes';
+
+export interface Tache { nom: string; taille: 'petite' | 'moyenne' | 'grosse'; presse: boolean }
+
+export const TAILLES: { id: Tache['taille']; label: string; cout: number }[] = [
+  { id: 'petite', label: 'Petite', cout: 1 },
+  { id: 'moyenne', label: 'Moyenne', cout: 3 },
+  { id: 'grosse', label: 'Grosse', cout: 5 },
+];
+export const coutDe = (t: Tache) => TAILLES.find(x => x.id === t.taille)!.cout;
+
+// Un mot reconnu dans le nom donne des étapes adaptées. Le premier trouvé gagne.
+const CONNUES: [RegExp, string[]][] = [
+  [/vaisselle/, ETAPES[34]],
+  [/lessive|machine|laver.*linge/, ETAPES[29]],
+  [/linge|plier/, ETAPES[36]],
+  [/course/, ETAPES[30]],
+  [/rendez|rdv/, ETAPES[31]],
+  [/appel|t[ée]l[ée]phon(er|e)\b/, ETAPES[20]],
+  [/mail|message|sms|r[ée]pondre/, ETAPES[16]],
+  [/dessin|commission|illustr|croquis/, ['Ouvrir ton dessin', 'Regarder ce qu’il reste à faire', 'Avancer sur une seule partie', 'Enregistrer et t’arrêter']],
+  [/papier|admin|imp[ôo]t|formulaire|dossier|facture/, ['Sortir le papier ou ouvrir le site', 'Lire ce qu’on te demande', 'Remplir ce que tu sais', 'Noter ce qui manque']],
+  [/m[ée]nage|ranger|nettoy|aspirateur|poubelle/, ['Choisir un seul coin', 'Jeter ce qui se jette', 'Remettre trois choses à leur place', 'Décider si tu continues']],
+  [/travail|devoir|r[ée]vis|[ée]tude|cours\b|rapport/, ETAPES[18]],
+];
+const PAR_DEFAUT = ['Sortir ou ouvrir ce qu’il te faut', 'Faire le tout premier geste', 'Continuer cinq minutes', 'Décider : encore un peu, ou stop'];
+
+export const etapesDe = (nom: string) => CONNUES.find(([mot]) => mot.test(nom.toLowerCase()))?.[1] ?? PAR_DEFAUT;
+
+/** Le pressé d'abord, puis le plus petit : démarrer est souvent le plus dur. Chaque tâche dit pourquoi elle est là. */
+export function ordonner(taches: Tache[], bonbons: number) {
+  const triees = [...taches].sort((a, b) => Number(b.presse) - Number(a.presse) || coutDe(a) - coutDe(b));
+  return triees.map((t, i) => ({
+    ...t,
+    pourquoi: coutDe(t) > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
+      : t.presse ? (i === 0 ? 'C’est pressé : commence par elle.' : 'C’est pressé : elle vient juste après.')
+      : i === 0 ? 'La plus petite : pour démarrer.' : undefined,
+  }));
+}
