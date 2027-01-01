@@ -31,12 +31,18 @@ const PHOTOS = [
 ];
 
 /** La planète en 3D : une page autonome, public/planete-3d.html. Un glissé la tourne, un toucher choisit un milieu. */
-export function Planete({ taille, onToucher }: { taille: number; onToucher: (milieu: IdMilieu) => void }) {
+export function Planete({ taille, choisi, onToucher }: { taille: number; /** Elle tourne pour le montrer. */ choisi?: IdMilieu; onToucher: (milieu: IdMilieu) => void }) {
   const { calm } = useBerryStyle();
   const immobile = useMouvementReduit() || calm;
   const { dort, marais, prairie, foret } = usePlanete();
   const toucher = useRef(onToucher);
   toucher.current = onToucher;
+  const page = useRef<HTMLIFrameElement>(null);
+  const deja = useRef(false);
+  useEffect(() => {
+    if (choisi || deja.current) page.current?.contentWindow?.postMessage({ montrer: choisi ? choisi[0] : 'tout' }, window.location.origin);
+    deja.current = true;
+  }, [choisi]);
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const ecouter = (e: MessageEvent) => {
@@ -51,5 +57,5 @@ export function Planete({ taille, onToucher }: { taille: number; onToucher: (mil
   }
   const adresse = `/planete-3d.html#m=${marais}&p=${prairie}&f=${foret}${dort ? '&dort=1' : ''}${immobile ? '&calme=1' : ''}`;
   // `key` : une nouvelle page plutôt qu'une nouvelle adresse, sinon le bouton retour du téléphone repasse par elle.
-  return React.createElement('iframe', { key: adresse, src: adresse, title: 'Ma planète en 3D', tabIndex: -1, style: { width: taille, height: taille, border: 0, display: 'block' } });
+  return React.createElement('iframe', { key: adresse, ref: page, src: adresse, title: 'Ma planète en 3D', tabIndex: -1, style: { width: taille, height: taille, border: 0, display: 'block' } });
 }

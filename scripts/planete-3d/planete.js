@@ -347,6 +347,7 @@ function lire() {
   dessiner(0);
 }
 
+let but = null;
 let ry = 0, rx = 0, appui = null, parti = 0, dernier = 0, visible = true;
 function dessiner(t) {
   const s = t / 1000;
@@ -371,8 +372,15 @@ const Q = new T.Quaternion(), HAUT = V(0, 1, 0);
 function boucle(t) {
   requestAnimationFrame(boucle);
   // 30 images par seconde suffisent, et rien quand la page est cachée ou immobile.
-  if (document.hidden || !visible || t - dernier < 32 || (calme && !appui && Math.abs(parti) < 0.0005)) return;
+  if (document.hidden || !visible || t - dernier < 32 || (calme && !appui && !but && Math.abs(parti) < 0.0005)) return;
   dernier = t;
+  if (but) {
+    // Le tour le plus court, tout de suite en calme.
+    const e = Math.atan2(Math.sin(but.y - ry), Math.cos(but.y - ry)), v = calme ? 1 : 0.11;
+    ry += e * v;
+    rx += (but.x - rx) * v;
+    if (Math.abs(e) + Math.abs(but.x - rx) < 0.004) but = null;
+  }
   if (!appui) { ry += parti; parti *= 0.94; }
   dessiner(t);
 }
@@ -392,7 +400,7 @@ function toucher(e) {
   const zone = Object.keys(MILIEUX).map(k => [Math.min(...MILIEUX[k].lieux.map(l => p.angleTo(D(...l)))), k]).sort((a, b) => a[0] - b[0])[0][1];
   parent.postMessage({ planete: zone }, location.origin === 'null' ? '*' : location.origin);
 }
-toile.addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, total: 0 }; parti = 0; toile.setPointerCapture(e.pointerId); });
+toile.addEventListener('pointerdown', e => { appui = { x: e.clientX, y: e.clientY, total: 0 }; parti = 0; but = null; toile.setPointerCapture(e.pointerId); });
 toile.addEventListener('pointermove', e => {
   if (!appui) return;
   const dx = e.clientX - appui.x, dy = e.clientY - appui.y;
@@ -406,10 +414,32 @@ toile.addEventListener('pointerup', lacher);
 toile.addEventListener('pointercancel', lacher);
 // Dans l'appli, l'onglet reste ouvert derrière les autres : on s'arrête quand on ne le voit pas.
 new IntersectionObserver(e => { visible = e[e.length - 1].isIntersecting; }).observe(toile);
+const VUES = { m: { y: -0.6, x: 0.05 }, p: { y: 0.6, x: 0.05 }, f: { y: 0, x: 0.62 }, tout: { y: 0, x: 0 } };
+addEventListener('message', e => { if (e.source === parent && VUES[e.data?.montrer]) { parti = 0; but = VUES[e.data.montrer]; } });
 addEventListener('hashchange', lire);
 addEventListener('resize', taille);
 // Pour les photos : tourner la planète sans la toucher.
 window.tourner = (y, x = 0) => { ry = y; rx = x; dessiner(0); };
+// Les petits portraits des boutons : quelques objets seuls, sans la planète.
+const PORTRAITS = {
+  marais: () => { nenuphar(-6, 3, 1.9, ROSE); roseau(5, 6, 1.5); canard(0, 0, 1.6, -0.5); },
+  prairie: () => { fleur(-7, 2, 1.7, LILAS); tulipe(7.5, 4, 1.7, PECHE); lapin(0, 0, 1.35, 0.25); },
+  foret: () => { sapin(-3.6, 5, 1.08); arbre(4, 4, 0.98); champignon(0.3, -2, 0.95, '#ff9a9f'); },
+};
+window.portrait = nom => {
+  calme = true;
+  monde.clear();
+  toile.style.filter = '';
+  const avant = monde.children.length;
+  PORTRAITS[nom]();
+  // Debout devant nous, au lieu d'être posés sur la boule.
+  for (const g of monde.children.slice(avant)) { const d = g.position.clone().normalize(); g.position.set(Math.atan2(d.x, d.z) * 1.7, 0, -d.y * 2.4); const spin = nom === 'marais' && g.children.length > 9 ? -0.45 : 0; g.quaternion.setFromAxisAngle(HAUT, spin); }
+  monde.rotation.set(0.12, 0, 0);
+  camera.fov = 5;
+  camera.lookAt(0, 0.2, 0);
+  camera.updateProjectionMatrix();
+  rendu.render(scene, camera);
+};
 lire();
 taille();
 requestAnimationFrame(boucle);

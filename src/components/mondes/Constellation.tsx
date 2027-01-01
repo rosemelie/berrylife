@@ -11,7 +11,7 @@ import { CONSTELLATIONS } from './constellations';
 import { avancee, LECONS, Monde } from './exemples';
 import { useStore } from '../../store/useStore';
 
-const CADRE = { l: 260, h: 150, bord: 22 };
+const CADRE = { l: 260, h: 150, bord: 18 };
 
 /** La constellation d'un thème : une étoile s'allume par leçon finie. La toucher ouvre les leçons. */
 export function Constellation({ monde, largeur, ouvrir, changer }: { monde: Monde; largeur: number; ouvrir: () => void; changer: (sens: 1 | -1) => void }) {
@@ -22,16 +22,23 @@ export function Constellation({ monde, largeur, ouvrir, changer }: { monde: Mond
   const allumee = (i: number) => !!lecons?.[i] && faites.includes(lecons[i].id);
   const suivante = lecons?.findIndex((_, i) => !allumee(i)) ?? -1;
   const entiere = monde.finies >= monde.total;
-  const e = Math.min(1.25, (largeur - 92 - CADRE.bord * 2) / CADRE.l);
+  const e = Math.min(1, (largeur - 40 - CADRE.bord * 2) / CADRE.l);
   const l = (CADRE.l + CADRE.bord * 2) * e;
   const h = (CADRE.h + CADRE.bord * 2) * e;
   const xy = (i: number) => etoiles[i].map(v => (v + CADRE.bord) * e);
+  // Le nom de la leçon suivante se pose du côté où il couvre le moins de traits.
+  const dessous = suivante >= 0 && (etoiles[suivante][1] < CADRE.h * 0.2 || etoiles[suivante][1] > CADRE.h * 0.75);
   return (
-    <View style={styles.rangee}>
-      <Fleche sens="gauche" label="Thème d’avant" onPress={() => changer(-1)} style={styles.fleche} />
+    <View style={styles.bloc}>
+      <View style={styles.rangee}>
+        <Fleche sens="gauche" label="Thème d’avant" onPress={() => changer(-1)} style={styles.fleche} />
+        <View accessibilityLiveRegion="polite" style={styles.noms}>
+          <Text style={[text(20, berryFonts.titre), styles.theme]}>{monde.nom}</Text>
+          <Text style={[text(13.5, berryFonts.bouton), styles.nom]}>{`${nom[0].toUpperCase()}${nom.slice(1)}, ${lecons ? `${monde.finies} étoile${monde.finies > 1 ? 's' : ''} sur ${monde.total}` : 'bientôt'}`}</Text>
+        </View>
+        <Fleche sens="droite" label="Thème d’après" onPress={() => changer(1)} style={styles.fleche} />
+      </View>
       <Pressable accessibilityRole="button" accessibilityLabel={`${monde.nom}, constellation : ${nom}. ${avancee(monde)}. Ouvrir les leçons`} onPress={ouvrir} style={styles.toucher}>
-        <Text style={[text(19, berryFonts.titre), styles.theme]}>{monde.nom}</Text>
-        <Text style={[text(13.5, berryFonts.bouton), styles.nom]}>{nom[0].toUpperCase() + nom.slice(1)}</Text>
         <View style={{ width: l, height: h }}>
           <Svg width={l} height={h} style={StyleSheet.absoluteFill}>
             {traits.flatMap((t, j) => t.slice(1).map((b, i) => {
@@ -47,16 +54,23 @@ export function Constellation({ monde, largeur, ouvrir, changer }: { monde: Mond
             const [x, y] = xy(i);
             return <Image key={i} source={imageNette(allumee(i) ? ETOILES.joie : BILLES.peur)} accessible={false} resizeMode="contain" style={{ position: 'absolute', left: x - t / 2, top: y - t * 0.55, width: t, height: t * 1.1 }} />;
           })}
+          {lecons && suivante >= 0 && (
+            <View style={[styles.suite, dessous ? { top: xy(suivante)[1] + 22 * e } : { bottom: h - xy(suivante)[1] + 22 * e }, xy(suivante)[0] > l * 0.7 ? { right: 0 } : xy(suivante)[0] < l * 0.3 ? { left: 0 } : { left: xy(suivante)[0], transform: [{ translateX: '-50%' }] }]}>
+              <Text numberOfLines={1} style={[text(13, berryFonts.bouton), styles.theme]}>{lecons[suivante].nom}</Text>
+            </View>
+          )}
         </View>
       </Pressable>
-      <Fleche sens="droite" label="Thème d’après" onPress={() => changer(1)} style={styles.fleche} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  bloc: { alignItems: 'center' },
   rangee: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  fleche: { width: 46, height: 49.5 },
+  fleche: { width: 44, height: 47.3 },
+  noms: { minWidth: 214, paddingHorizontal: 6 },
+  suite: { position: 'absolute', maxWidth: '75%', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 14, backgroundColor: 'rgba(47,43,102,0.78)' },
   toucher: { alignItems: 'center' },
   theme: { color: NUIT.titre, textAlign: 'center' },
   nom: { color: NUIT.accent, textAlign: 'center' },
