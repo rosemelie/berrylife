@@ -1,148 +1,136 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Image, ScrollView, Text, View } from '../../nuit/rn';
+import { Text, View } from '../../nuit/rn';
 import { useNavigation } from '@react-navigation/native';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, BoutonSecondaire } from '../boutons';
-import { FondImage, Taille } from '../boutons/FondImage';
-import { VISUELS } from '../boutons/visuels';
-import { BoutonLavande } from '../quetes/BoutonsLavande';
-import { BocalTerrarium } from './BocalTerrarium';
-import { Cadre, useGrandTexte, useMesures } from './Cadre';
-import { boutonCalme, GabaritCalme } from './Calme';
-import { TERRARIUM } from './dessins';
-import { ACCUEIL_TERRARIUM, IdPartie, PARTIES, useParties } from './exemples';
 import { useStore } from '../../store/useStore';
-import { BoutonReglages, Bulle } from './Tetes';
+import { BoutonPrincipal, BoutonSecondaire, ReponseSecondaire } from '../boutons';
+import { BoutonLavande } from '../quetes/BoutonsLavande';
+import { Ciel, PageViolette } from '../safe-place/PageViolette';
+import { Cadre, useMesures } from './Cadre';
+import { boutonCalme, GabaritCalme } from './Calme';
+import { Constellation } from './Constellation';
+import { LECONS, MONDES, useMonde } from './exemples';
+import { IdMilieu, Planete, usePlanete } from './Planete';
+import { Bulle } from './Tetes';
 
 const TITRE = 'Mon terrarium';
 
-interface Page { choisi?: IdPartie; toucher: (partie: IdPartie) => void; expliquer: () => void; parcours: () => void; collection: () => void }
+interface Milieu { id: IdMilieu; court: string; nom: string; regle: string; etats: string[]; action: string; page: string }
+/** `etats` : du désert aux animaux. */
+const MILIEUX: Milieu[] = [
+  {
+    id: 'marais', court: 'Marais', nom: 'Le marais', regle: 'Il pousse les jours où tu notes une émotion.',
+    etats: ['Rien n’y pousse encore.', 'L’eau arrive.', 'Les premières pousses sont là.', 'Les roseaux et les nénuphars ont poussé.', 'Les canards se sont installés.'],
+    action: 'Noter une émotion', page: 'JournalEntry',
+  },
+  {
+    id: 'prairie', court: 'Prairie', nom: 'La prairie', regle: 'Elle pousse les jours où tu fais une pause.',
+    etats: ['Rien n’y pousse encore.', 'La terre devient douce.', 'Les premières pousses sont là.', 'Les fleurs se sont ouvertes.', 'Les lapins se sont installés.'],
+    action: 'Faire une pause', page: 'Quête',
+  },
+  {
+    id: 'foret', court: 'Forêt', nom: 'La forêt', regle: 'Elle pousse quand ton bocal finit la journée ni vide, ni plein.',
+    etats: ['Rien n’y pousse encore.', 'La terre devient douce.', 'Les premières pousses sont là.', 'Les grands arbres ont poussé.', 'Le faon s’est installé.'],
+    action: 'Voir mon bocal', page: 'Accueil',
+  },
+];
 
-/** La page du terrarium : elle ouvre les petits mondes et la collection. */
+interface Page { nom: string; phrase: string; choisi?: IdMilieu; toucher: (milieu: IdMilieu) => void; action: string; agir: () => void; lecons: () => void; collection: () => void }
+
+/** La page du terrarium : les leçons en constellation, et dessous la planète qui pousse avec les journées. */
 export function EcranTerrarium() {
   const nav = useNavigation() as any;
   const { calm } = useBerryStyle();
-  const [choisi, setChoisi] = useState<IdPartie>();
-  const { parties } = useParties();
+  const [choisi, setChoisi] = useState<IdMilieu>();
+  const planete = usePlanete();
+  const milieu = MILIEUX.find(m => m.id === choisi);
+  const lecons = () => nav.navigate('Mondes');
   const page: Page = {
-    choisi,
+    choisi, lecons,
+    nom: milieu?.nom ?? 'Ma planète',
+    phrase: milieu ? `${milieu.etats[Math.floor(planete[milieu.id])]} ${milieu.regle}`
+      : planete.dort ? 'Chut, elle se repose. Elle se réveillera un soir où il te restera des bonbons.'
+      : 'Elle pousse doucement, avec tes journées. Touche un endroit pour voir ce qui l’aide.',
     toucher: id => setChoisi(id === choisi ? undefined : id),
-    // Une partie après l'autre, puis on revient au début.
-    expliquer: () => setChoisi(parties[parties.findIndex(p => p.id === choisi) + 1]?.id),
-    parcours: () => nav.navigate('Mondes'),
+    action: milieu?.action ?? 'Toutes mes leçons',
+    agir: milieu ? () => nav.navigate(milieu.page) : lecons,
     collection: () => nav.navigate('Collection'),
   };
   return (
-    <Cadre options={fermer => <BoutonSecondaire compact label="L’ancien jardin" onPress={() => { fermer(); nav.navigate('AncienJardin'); }} />}>
+    <Cadre
+      options={fermer => (
+        <>
+          <BoutonSecondaire compact label="Ma collection" onPress={() => { fermer(); page.collection(); }} />
+          <BoutonSecondaire compact label="L’ancien jardin" onPress={() => { fermer(); nav.navigate('AncienJardin'); }} />
+        </>
+      )}
+    >
       {calm ? <Calme {...page} /> : <Normale {...page} />}
     </Cadre>
   );
 }
 
-
-/** La scène du croquis, sur un écran de 390 : du haut de Chérie au bas du bocal. */
-const SCENE = { l: 390, h: 574, nappe: 500 };
-
-function Normale({ choisi, toucher, parcours, collection }: Page) {
+function Normale({ nom, phrase, choisi, toucher, action, agir }: Page) {
+  const nav = useNavigation() as any;
   const { text } = useBerryStyle();
-  const herbes = useStore(s => s.herbes);
-  const desherber = useStore(s => s.desherber);
-  const { width, height, haut } = useMesures();
-  const grand = useGrandTexte();
-  const [page, setPage] = useState(0);
-  const [bas, setBas] = useState(0);
-  const [papier, setPapier] = useState<Taille>();
-  // C'est la scène qui rétrécit, jamais la bulle. En dessous de 0,6, la page défile.
-  const e = Math.max(0.6, Math.min((page - bas - Math.max(0, haut - 2)) / SCENE.h, width / SCENE.l, 1.5));
-  const hDecor = Math.max(height * 1.064, width / 1.6156);
-  const lVichy = Math.max(600, width, (bas + 74 * e + 40) * 1.415);
+  const { l } = useMesures();
+  const [place, setPlace] = useState(0);
+  const [pris, setPris] = useState({ haut: 0, bas: 0 });
+  // On arrive sur le premier thème qui a encore une leçon à faire.
+  const finies = useStore(s => s.lecons.finies);
+  const [rang, setRang] = useState(() => Math.max(0, MONDES.findIndex(m => LECONS[m.id]?.some(x => !finies.includes(x.id)))));
+  const monde = useMonde(MONDES[rang]);
+  // La planète prend la place qui reste. Le vide autour d'elle passe sous la constellation et la carte.
+  const taille = Math.round(Math.max(270, Math.min(l * 1.02, (place - pris.haut - pris.bas) / 0.77)));
   return (
-    <View style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage(layout.height)}>
-      <Image source={TERRARIUM.decor} accessible={false} style={{ position: 'absolute', left: (width - hDecor * 1.6156) / 2 - 15 * Math.min(1, (hDecor * 1.6156 - width) / 30), top: height - hDecor, width: hDecor * 1.6156, height: hDecor }} />
-      <View style={styles.voile} />
-      {page > 0 && (
-        <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: Math.max(0, haut - 2) }]}>
-          <View style={{ width: SCENE.l * e, height: SCENE.h * e, opacity: bas ? 1 : 0 }}>
-            <Image source={TERRARIUM.cherie} accessible={false} style={{ position: 'absolute', left: 18 * e, top: 0, width: 354 * e, height: 504.5 * e }} />
-            <Image source={TERRARIUM.vichy} accessible={false} style={{ position: 'absolute', left: (SCENE.l * e - lVichy) / 2, top: SCENE.nappe * e, width: lVichy, height: lVichy * 0.7068 }} />
-            <View style={{ position: 'absolute', left: 60 * e, top: 272 * e }}><BocalTerrarium mains largeur={270 * e} choisi={choisi} onToucher={toucher} /></View>
-          </View>
-          <View onLayout={({ nativeEvent: { layout } }) => setBas(layout.height)} style={styles.bas}>
-            <Bulle papier nom="Chérie" style={styles.bulle}>
-              <Explication choisi={choisi} />
-              {choisi === 'herbe' && herbes && <BoutonSecondaire compact label="Désherber" onPress={() => { desherber(); toucher('herbe'); }} />}
-              <View style={styles.boutons}>
-                <BoutonPrincipal compact label="Mon parcours" onPress={parcours} style={[styles.bouton, styles.parcours, grand && styles.grand]} />
-                <BoutonSecondaire compact taille={14.5} label="Ma collection" onPress={collection} style={[styles.bouton, styles.collection, grand && styles.grand]} />
-              </View>
-            </Bulle>
-          </View>
-          <View style={[styles.entete, { top: haut }]}>
-            <View onLayout={({ nativeEvent: { layout } }) => setPapier({ l: layout.width, h: layout.height })} style={styles.papier}>
-              <FondImage visuels={VISUELS.papier} taille={papier} />
-              <Text accessibilityRole="header" style={[text(19, berryFonts.titre), styles.titre]}>{TITRE}</Text>
+    <View style={styles.page}>
+      <Ciel />
+      <PageViolette titre={TITRE} entree onHauteur={setPlace}>
+        <View onLayout={({ nativeEvent: { layout } }) => setPris(p => ({ ...p, haut: layout.height }))}>
+          <Constellation monde={monde} largeur={l} ouvrir={() => nav.navigate('Monde', { monde: monde.id })} changer={sens => setRang(r => (r + sens + MONDES.length) % MONDES.length)} />
+        </View>
+        <View style={[styles.planete, { height: taille, marginTop: -taille * 0.1, marginBottom: -taille * 0.13 }]}>{pris.bas > 0 && <Planete taille={taille} onToucher={toucher} />}</View>
+        <View onLayout={({ nativeEvent: { layout } }) => setPris(p => (p.bas ? p : { ...p, bas: layout.height }))} style={styles.bas}>
+          <Bulle papier nom={nom} style={styles.bulle}>
+            <View style={styles.explication}><Text accessibilityLiveRegion="polite" style={[text(14.7, berryFonts.bouton), styles.texte]}>{phrase}</Text></View>
+            <View style={styles.milieux}>
+              {MILIEUX.map(m => (
+                <ReponseSecondaire key={m.id} compact label={m.court} selected={choisi === m.id} onPress={() => toucher(m.id)} style={styles.milieu} />
+              ))}
             </View>
-            <View style={styles.reglages}><BoutonReglages /></View>
-          </View>
-        </ScrollView>
-      )}
+            <BoutonPrincipal compact label={action} onPress={agir} style={styles.action} />
+          </Bulle>
+        </View>
+      </PageViolette>
     </View>
   );
 }
 
-/** Le texte de la bulle. Elle garde la place du plus long : rien ne saute quand on touche. */
-function Explication({ choisi }: { choisi?: IdPartie }) {
-  const { text } = useBerryStyle();
-  const [hauteurs, setHauteurs] = useState<Record<string, number>>({});
-  const { accueil, parties } = useParties();
-  const police = [text(14.7, berryFonts.bouton), styles.texte];
-  return (
-    <View style={[styles.explication, { minHeight: Math.max(0, ...Object.values(hauteurs)) }]}>
-      <Text accessibilityLiveRegion="polite" style={police}>{(parties.find(p => p.id === choisi) ?? accueil).bulle}</Text>
-      <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.mesure}>
-        {[ACCUEIL_TERRARIUM, ...PARTIES].map(({ titre, bulle }) => (
-          <Text key={titre} onLayout={({ nativeEvent: { layout } }) => setHauteurs(h => (h[titre] === layout.height ? h : { ...h, [titre]: layout.height }))} style={[police, styles.fantome]}>{bulle}</Text>
-        ))}
-      </View>
-    </View>
-  );
-}
-
-function Calme({ choisi, toucher, expliquer, parcours, collection }: Page) {
-  const { accueil, parties } = useParties();
-  const desherber = useStore(s => s.desherber);
-  const { titre, phrase } = parties.find(p => p.id === choisi) ?? accueil;
+function Calme({ nom, phrase, choisi, toucher, action, agir, lecons, collection }: Page) {
+  const suivant = MILIEUX[(MILIEUX.findIndex(m => m.id === choisi) + 1) % MILIEUX.length];
   return (
     <GabaritCalme
-      entete={TITRE} dessin={<BocalTerrarium largeur={242} choisi={choisi} onToucher={toucher} />} bas={41} titre={titre} phrase={phrase}
-      liens={[choisi === 'herbe' ? { label: 'Désherber', onPress: () => { desherber(); toucher('herbe'); } } : { label: 'Explique-moi', onPress: expliquer }, { label: 'Ma collection', onPress: collection }]}
+      entete={TITRE} dessin={<Planete taille={300} onToucher={toucher} />} bas={10} titre={nom} phrase={phrase}
+      liens={[
+        { label: suivant.nom, onPress: () => toucher(suivant.id) },
+        choisi ? { label: 'Mes leçons', onPress: lecons } : { label: 'Ma collection', onPress: collection },
+      ]}
     >
-      <BoutonLavande label="Mon parcours" onPress={parcours} style={boutonCalme} />
+      <BoutonLavande label={action} onPress={agir} style={boutonCalme} />
     </GabaritCalme>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, overflow: 'hidden', backgroundColor: '#BFDDF8' },
-  voile: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, backgroundColor: '#FFF6E6', opacity: 0.22 },
-  contenu: { flexGrow: 1, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
-  entete: { position: 'absolute', left: 0, right: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 62, pointerEvents: 'box-none' },
-  papier: { minWidth: 206, minHeight: 41, paddingHorizontal: 16, paddingTop: 5, paddingBottom: 8, alignItems: 'center', justifyContent: 'center' },
-  titre: { textAlign: 'center', color: c.titre },
-  reglages: { position: 'absolute', right: 9, top: 0 },
-  // La nappe du menu dépasse de 16 sur la page.
-  bas: { width: '100%', maxWidth: 362, paddingHorizontal: 6, paddingTop: 4, paddingBottom: 18 },
-  bulle: { paddingTop: 20, paddingBottom: 9, paddingHorizontal: 12, gap: 6 },
-  explication: { width: '100%', maxWidth: 284, justifyContent: 'center' },
+  page: { flex: 1 },
+  planete: { alignItems: 'center' },
+  bas: { width: '100%', maxWidth: 374, alignSelf: 'center', paddingHorizontal: 8, paddingTop: 12 },
+  bulle: { paddingTop: 21, paddingBottom: 9, paddingHorizontal: 12, gap: 5 },
+  explication: { minHeight: 42, paddingHorizontal: 8, justifyContent: 'center' },
   texte: { textAlign: 'center', color: c.texte },
-  mesure: { position: 'absolute', left: 0, right: 0, top: 0, height: 0, overflow: 'hidden', pointerEvents: 'none' },
-  fantome: { position: 'absolute', left: 0, right: 0 },
-  boutons: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  bouton: { minHeight: 50, paddingTop: 6, paddingBottom: 11 },
-  // Un nom sur deux lignes garde de l'air autour de lui.
-  grand: { paddingTop: 10, paddingBottom: 16, paddingHorizontal: 8, flexGrow: 1, flexBasis: 140 },
-  parcours: { flexGrow: 180, flexBasis: 165 },
-  collection: { flexGrow: 134, flexBasis: 125 },
+  milieux: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6 },
+  milieu: { flexGrow: 1, flexBasis: 92, minHeight: 46, paddingHorizontal: 6 },
+  action: { alignSelf: 'stretch', minHeight: 50, paddingTop: 6, paddingBottom: 11 },
 });

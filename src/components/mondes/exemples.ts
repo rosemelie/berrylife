@@ -35,41 +35,8 @@ export function useMonde(monde: Monde): Monde {
   const finies = useStore(s => s.lecons.finies.length);
   return monde.id === 'energie' ? { ...monde, finies: Math.min(finies, monde.total) } : monde;
 }
-/** Ce que dit chaque partie, avec ce que la personne a vraiment fait. Les parties absentes ne sont pas citées. */
-export function useParties() {
-  const pauses = useStore(s => s.pauses);
-  const herbes = useStore(s => s.herbes);
-  const energie = useMonde(MONDES[0]);
-  const accueil = { ...ACCUEIL_TERRARIUM, phrase: avancee(energie) };
-  const parties = PARTIES
-    .filter(p => (p.id !== 'herbe' || herbes) && (p.id !== 'coccinelle' || energie.finies > 0))
-    .map(p => p.id === 'sol' && pauses ? { ...p, phrase: `${pauses} pause${pauses > 1 ? 's' : ''} prise${pauses > 1 ? 's' : ''}` }
-      : p.id === 'plante' ? { ...p, phrase: avancee(energie) } : p);
-  return { accueil, parties };
-}
 /** « 2 leçons finies sur 5 » */
 export const avancee = ({ finies, total }: Monde) => (finies ? `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}` : `${total} leçons à découvrir`);
-
-export type IdPartie = 'sol' | 'plante' | 'moi' | 'coccinelle' | 'herbe' | 'couvercle';
-interface Explication { bulle: string; titre: string; phrase: string }
-export interface Partie extends Explication {
-  id: IdPartie; nom: string;
-  /** Dans le cadre du bocal, 270 x 302. */
-  zone: { x: number; y: number; l: number; h: number };
-}
-/** Ce que dit le terrarium avant qu'on touche une partie. */
-export const ACCUEIL_TERRARIUM: Explication = {
-  bulle: 'Coucou\u00A0! Tout ce qui pousse ici, c’est grâce à toi. Touche pour découvrir.', titre: MONDES[0].nom, phrase: avancee(MONDES[0]),
-};
-/** Dans l'ordre de « Explique-moi ». */
-export const PARTIES: Partie[] = [
-  { id: 'sol', nom: 'Le sol', zone: { x: 26, y: 226, l: 218, h: 54 }, bulle: 'Le sol, c’est ton repos. Il épaissit avec tes pauses.', titre: 'Le sol, c’est ton repos', phrase: 'Il épaissit avec tes pauses' },
-  { id: 'plante', nom: 'La plante', zone: { x: 100, y: 112, l: 112, h: 112 }, bulle: 'La plante, c’est ton parcours. Elle pousse quand tu finis une leçon.', titre: 'La plante, c’est ton parcours', phrase: 'Elle pousse avec tes leçons' },
-  { id: 'moi', nom: 'Moi', zone: { x: 38, y: 134, l: 60, h: 92 }, bulle: 'Là, c’est toi\u00A0! Tu grandis à ton rythme.', titre: 'Là, c’est toi', phrase: 'Tu grandis à ton rythme' },
-  { id: 'coccinelle', nom: 'La coccinelle', zone: { x: 156, y: 111, l: 44, h: 44 }, bulle: 'Une coccinelle est venue te voir. Elle passe quand elle veut.', titre: 'Une coccinelle', phrase: 'Elle est venue te voir' },
-  { id: 'herbe', nom: 'La petite herbe', zone: { x: 202, y: 184, l: 44, h: 44 }, bulle: 'Une petite herbe a poussé pendant ton absence. Tu n’as rien perdu.', titre: 'Une petite herbe', phrase: 'Tu n’as rien perdu' },
-  { id: 'couvercle', nom: 'Le couvercle', zone: { x: 14, y: 10, l: 242, h: 66 }, bulle: 'Le couvercle, c’est juste pour faire joli.', titre: 'Le couvercle', phrase: 'Juste pour faire joli' },
-];
 
 export interface Lecon { id: keyof typeof CARTES_LECONS; nom: string }
 /** Seul « Mon énergie » a déjà ses leçons. */

@@ -1,3 +1,4 @@
+import { finirJour, Planete, PLANETE_NUE } from '../data/planete';
 import { cle, Habitude, Tache } from '../data/taches';
 import { create } from 'zustand';
 
@@ -214,10 +215,8 @@ export interface BerryState {
   resetAll: () => void;
   /** Le parcours : les réponses par étape, et les leçons finies. */
   lecons: { reponses: Record<string, string[]>; finies: string[] };
-  /** Le terrarium : les quêtes de repos faites, et une petite herbe après une absence. */
-  pauses: number;
-  herbes: boolean;
-  desherber: () => void;
+  /** La planète du terrarium : les jours finis qui l'ont fait pousser. Voir data/planete.ts */
+  planete: Planete;
   repondreLecon: (etape: string, reponses: string[]) => void;
   finirLecon: (lecon: string) => void;
   setGardenName: (name: string) => void;
@@ -342,8 +341,7 @@ export const estPerso = (q: { id: number }) => q.id >= 1e12;
 // partie : géré à part, jamais remis à false après le premier chargement (voir plus bas).
 const INITIAL_STATE = {
   lecons: { reponses: {} as Record<string, string[]>, finies: [] as string[] },
-  pauses: 0,
-  herbes: false,
+  planete: PLANETE_NUE,
   userName: 'toi',
   companion: 'cherry' as CompanionKey,
   appLanguage: 'fr' as AppLanguage,
@@ -458,7 +456,6 @@ export const useStore = create<BerryState>()(
       setHasHydrated: (hasHydrated) => set({ hasHydrated }),
       resetAll: () => set(INITIAL_STATE),
       repondreLecon: (etape, reponses) => set(s => ({ lecons: { ...s.lecons, reponses: { ...s.lecons.reponses, [etape]: reponses } } })),
-      desherber: () => set({ herbes: false }),
       finirLecon: (lecon) => set(s => (s.lecons.finies.includes(lecon) ? s : { lecons: { ...s.lecons, finies: [...s.lecons.finies, lecon] } })),
       setUserName: (name) => set({ userName: name }),
       setProfilePhoto: (profilePhoto) => set({ profilePhoto }),
@@ -691,9 +688,9 @@ export const useStore = create<BerryState>()(
         const restantes: Tache[] = siennes.filter(q => !s.todayDoneIds.includes(q.id))
           .map(q => ({ nom: q.label, cout: q.entiere?.cost ?? q.cost, presse: q.priority === 'urgente', reports: (q.reports ?? 0) + 1 }));
         const aReprendre = [...restantes, ...s.aReprendre.filter(t => !siennes.some(q => cle(q.label) === cle(t.nom)))].slice(0, 8);
-        // Trois jours ou plus sans ouvrir : une petite herbe a poussé. Rien n'est perdu.
-        const herbes = s.herbes || (!!s.lastBonbonRefillDate && Date.parse(todayStr) - Date.parse(s.lastBonbonRefillDate) >= 3 * 86400000);
-        set({ herbes, aReprendre, habitudes, todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
+        // Le jour qui finit fait pousser la planète, avant que le panier se vide.
+        const planete = s.lastBonbonRefillDate ? finirJour(s.planete, s, todayStr) : s.planete;
+        set({ planete, aReprendre, habitudes, todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
 
       commencerJour: (effectsBocal, recharge, override) => {
@@ -759,7 +756,6 @@ export const useStore = create<BerryState>()(
         const amount = PALIERS[palier].xp;
         return {
           todayDoneIds,
-          pauses: s.pauses + (quest.type === 'repos' ? 1 : 0),
           todayXpGrantedIds: [...s.todayXpGrantedIds, id],
           statXp: { ...s.statXp, [stat]: s.statXp[stat] + amount },
           statLastActivity: { ...s.statLastActivity, [stat]: today() },
@@ -779,7 +775,6 @@ export const useStore = create<BerryState>()(
         return {
           todayDoneIds,
           todayXpGrantedIds,
-          pauses: Math.max(0, s.pauses - (quest.type === 'repos' ? 1 : 0)),
           statXp: { ...s.statXp, [stat]: Math.max(0, s.statXp[stat] - amount) },
         };
       }),
@@ -852,7 +847,7 @@ export const useStore = create<BerryState>()(
     {
       name: 'berry-life-store',
       storage: createJSONStorage(() => AsyncStorage),
-      version: 3,
+      version: 4,
       // v0 -> v1 : introduction de bonbonsReference (formule de la bonbonnière, carnet p.34).
       // Les comptes existants gardent leur bonbonsMax d'avant comme référence, pour ne pas
       // faire chuter brutalement la taille de leur bocal au premier chargement.
@@ -878,6 +873,11 @@ export const useStore = create<BerryState>()(
         if (version < 3 && persisted) {
           persisted.jeuneModeActive = false;
           persisted.zeroEnergieMode = false;
+        }
+        // v3 -> v4 : la planète. Les émotions déjà notées dans le journal comptent, aujourd'hui viendra à la fin du jour.
+        if (version < 4 && persisted) {
+          const jour = persisted.lastBonbonRefillDate || today();
+          persisted.planete = { ...PLANETE_NUE, emotions: (persisted.journalEntries ?? []).filter((e: JournalEntry) => e.date < jour && e.emotions?.length).length };
         }
         return persisted;
       },
