@@ -20,7 +20,7 @@ import {
   ACCALMIE_BANNED_TYPES_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_RECOMMENDED_UP, ACCALMIE_RECOMMENDED_DOWN,
 } from '../data/accalmie';
 import { Taches } from '../components/matin/Taches';
-import { coutDe, etapesDe, ordonner, Tache } from '../data/taches';
+import { cle, coutDe, etapesDe, ordonner, Tache } from '../data/taches';
 import { choixDuJour } from '../data/ressentisDuJour';
 import { ALL_QUESTS, INDISPENSABLES, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
@@ -397,7 +397,9 @@ export function QuetesScreen() {
 
   // Les tâches notées le matin : dans l'ordre, chacune avec ses étapes. Les propositions se recalculent autour.
   const noterTaches = (taches: Tache[]) => {
-    const { bonbonsCurrent: dispo, todayBasket: panier } = useStore.getState();
+    const { bonbonsCurrent: dispo, todayBasket: panier, habitudes, retenirTaches } = useStore.getState();
+    // « Rien de précis » : ce qui attendait reste pour la prochaine fois.
+    if (!taches.length) return setPhase('basket');
     // Déjà notée aujourd'hui : on ne la met pas deux fois.
     const nouvelles = taches.filter(t => !panier.some(q => q.label.toLowerCase() === t.nom.toLowerCase()));
     if (!nouvelles.length) return setPhase('basket');
@@ -405,9 +407,10 @@ export function QuetesScreen() {
     ordonner(nouvelles, dispo).forEach((t, i) => {
       // L'identifiant garde l'ordre, et reste assez grand pour compter comme une quête de la personne.
       const id = base + i;
-      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: coutDe(t), type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi });
-      setEtapes(id, etapesDe(t.nom));
+      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: coutDe(t), type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi, reports: t.reports });
+      setEtapes(id, habitudes[cle(t.nom)]?.etapes ?? etapesDe(t.nom));
     });
+    retenirTaches(nouvelles);
     proposer(dispo);
     setPhase('basket');
   };

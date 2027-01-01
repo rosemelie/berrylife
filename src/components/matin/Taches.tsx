@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
-import { coutDe, Tache, TAILLES } from '../../data/taches';
+import { cle, coutDe, deviner, Tache, TAILLES } from '../../data/taches';
+import { useStore } from '../../store/useStore';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire, LienDiscret } from '../boutons';
@@ -13,16 +14,23 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const { top, bottom } = useSafeAreaInsets();
-  const [taches, setTaches] = useState<Tache[]>([]);
+  const { aReprendre, habitudes } = useStore();
+  // Ce qui n'était pas fini est déjà là : on l'enlève d'une croix si ça ne compte plus.
+  const [taches, setTaches] = useState<Tache[]>(aReprendre);
   const [nom, setNom] = useState('');
-  const [taille, setTaille] = useState<Tache['taille']>('moyenne');
-  const [presse, setPresse] = useState(false);
+  // `null` : pas touché, l'appli devine d'après les mots.
+  const [tailleChoisie, setTaille] = useState<Tache['taille'] | null>(null);
+  const [presseChoisi, setPresse] = useState<boolean | null>(null);
+  const devine = deviner(nom, habitudes);
+  const taille = tailleChoisie ?? devine.taille;
+  const presse = presseChoisi ?? devine.presse;
+  const souvent = Object.values(habitudes).filter(h => h.fois >= 2 && !taches.some(t => cle(t.nom) === cle(h.nom))).sort((a, b) => b.fois - a.fois).slice(0, 4);
 
   const saisie: Tache | null = nom.trim() ? { nom: nom.trim(), taille, presse } : null;
   const ajouter = () => {
     if (!saisie) return;
     setTaches(l => [...l, saisie]);
-    setNom(''); setTaille('moyenne'); setPresse(false);
+    setNom(''); setTaille(null); setPresse(null);
   };
   const choix = (label: string, coche: boolean, onPress: () => void, role: 'radio' | 'checkbox') => (
     <Pressable key={label} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={[styles.choix, coche && styles.choisi]}>
@@ -38,7 +46,10 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
 
         {taches.map((t, i) => (
           <View key={`${i}-${t.nom}`} style={styles.ligne}>
-            <Text style={[text(16, berryFonts.bouton), styles.nom]}>{t.presse ? '❗ ' : ''}{t.nom}</Text>
+            <View style={styles.nom}>
+              <Text style={[text(16, berryFonts.bouton), { color: c.texte }]}>{t.presse ? '❗ ' : ''}{t.nom}</Text>
+              {!!t.reports && <Text style={[text(13, berryFonts.bouton), { color: c.aide }]}>{t.reports === 1 ? 'Pas finie la dernière fois' : `Attend depuis ${t.reports} jours`}</Text>}
+            </View>
             <Text style={[text(13, berryFonts.bouton), { color: c.aide }]}>{mot(coutDe(t))}</Text>
             <Pressable accessibilityRole="button" accessibilityLabel={`Enlever ${t.nom}`} onPress={() => setTaches(l => l.filter((_, j) => j !== i))} style={styles.enlever}>
               <Text style={[text(18, berryFonts.titre), { color: c.titre }]}>×</Text>
@@ -46,13 +57,23 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
           </View>
         ))}
 
+        {!!souvent.length && (
+          <View style={styles.rangee}>
+            {souvent.map(h => (
+              <Pressable key={h.nom} accessibilityRole="button" accessibilityLabel={`Ajouter ${h.nom}`} onPress={() => setTaches(l => [...l, { nom: h.nom, taille: h.taille, presse: false }])} style={styles.choix}>
+                <Text style={[text(14, berryFonts.bouton), { color: c.texte }]}>+ {h.nom}</Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         <View style={styles.carte}>
           <TextInput value={nom} onChangeText={setNom} onSubmitEditing={ajouter} returnKeyType="done" maxLength={80} accessibilityLabel="Ma tâche"
             placeholder="Par exemple : finir mon dessin" placeholderTextColor="#B98A98" style={[text(17, berryFonts.bouton), styles.saisie]} />
           <View accessibilityRole="radiogroup" accessibilityLabel="Sa taille" style={styles.rangee}>
             {TAILLES.map(t => choix(t.label, taille === t.id, () => setTaille(t.id), 'radio'))}
           </View>
-          <View style={styles.rangee}>{choix('C’est pressé', presse, () => setPresse(p => !p), 'checkbox')}</View>
+          <View style={styles.rangee}>{choix('C’est pressé', presse, () => setPresse(!presse), 'checkbox')}</View>
           <BoutonSecondaire compact label="Ajouter" disabled={!saisie} onPress={ajouter} />
         </View>
       </ScrollView>
@@ -70,7 +91,7 @@ const styles = StyleSheet.create({
   titre: { color: c.titre, textAlign: 'center', paddingHorizontal: 40 },
   aide: { color: c.texte, textAlign: 'center' },
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.papier, borderRadius: 16, paddingLeft: 14, paddingRight: 4, minHeight: 48 },
-  nom: { flex: 1, color: c.texte, paddingVertical: 8 },
+  nom: { flex: 1, paddingVertical: 8 },
   enlever: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   carte: { backgroundColor: c.papier, borderRadius: 20, padding: 14, gap: 12 },
   saisie: { minHeight: 48, borderBottomWidth: 2, borderColor: '#EFB3CB', color: c.texte },

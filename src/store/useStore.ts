@@ -1,3 +1,4 @@
+import { cle, Habitude, Tache, tailleDe } from '../data/taches';
 import { create } from 'zustand';
 
 export interface JournalEntry {
@@ -172,7 +173,7 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; stat?: StatKey; palier?: PalierKey; /** Jours où cette tâche est restée à faire. */ reports?: number; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   /** Les étapes d'une quête, gardées d'un jour à l'autre. Les cases cochées repartent à zéro. */
@@ -294,7 +295,11 @@ export interface BerryState {
   unmarkTodayQuestDone: (id: number) => void;
   markTodayQuestSkipped: (id: number) => void;
   unmarkTodayQuestSkipped: (id: number) => void;
-  addCustomQuest: (quest: { id?: number; label: string; icon: string; cost: number; priority?: Priority; type?: string; reward?: number; pourquoi?: string }) => void;
+  addCustomQuest: (quest: { id?: number; label: string; icon: string; cost: number; priority?: Priority; type?: string; reward?: number; pourquoi?: string; reports?: number }) => void;
+  /** Les tâches pas finies, proposées à nouveau le lendemain, et ce que l'appli a retenu de chacune. */
+  aReprendre: Tache[];
+  habitudes: Record<string, Habitude>;
+  retenirTaches: (taches: Tache[]) => void;
   removeQuestFromBasket: (id: number) => void;
   updateQuestCost: (id: number, cost: number) => void;
   updateQuestReward: (id: number, reward: number) => void;
@@ -418,6 +423,8 @@ const INITIAL_STATE = {
   genderCheckins: [] as any[],
 
   todayBasket: [] as any[],
+  aReprendre: [] as Tache[],
+  habitudes: {} as Record<string, Habitude>,
   etapes: {} as Record<number, string[]>,
   etapesCochees: {} as Record<number, number[]>,
   mesRoutines: null as number[] | null,
@@ -670,7 +677,14 @@ export const useStore = create<BerryState>()(
         }
         // Les jauges repartent aussi, sauf si le point du jour ou un réglage est déjà passé.
         const jauges = s.energyGaugesDate === todayStr ? {} : { energyPhysical: JAUGES_DEPART.corps, energyPain: JAUGES_DEPART.douleur };
-        set({ todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
+        // Avant de vider le panier : ce qui reste à faire attend jusqu'à demain, et les étapes changées sont retenues.
+        const siennes = s.todayBasket.filter(q => estPerso(q) && q.type !== 'repos');
+        const habitudes = { ...s.habitudes };
+        siennes.forEach(q => { const h = habitudes[cle(q.label)]; if (h && s.etapes[q.id]) habitudes[cle(q.label)] = { ...h, etapes: s.etapes[q.id] }; });
+        const restantes: Tache[] = siennes.filter(q => !s.todayDoneIds.includes(q.id))
+          .map(q => ({ nom: q.label, taille: tailleDe(q.entiere?.cost ?? q.cost), presse: q.priority === 'urgente', reports: (q.reports ?? 0) + 1 }));
+        const aReprendre = [...restantes, ...s.aReprendre.filter(t => !siennes.some(q => cle(q.label) === cle(t.nom)))].slice(0, 8);
+        set({ aReprendre, habitudes, todayBasket: [], etapesCochees: {}, todayDoneIds: [], todaySkippedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
       },
 
       commencerJour: (effectsBocal, recharge, override) => {
@@ -763,6 +777,15 @@ export const useStore = create<BerryState>()(
       // Historise les quêtes ajoutées manuellement par jour — sert uniquement à détecter une
       // rafale (Mode Accalmie, ≥2x la moyenne des 7 derniers jours) pour un signal doux du
       // compagnon, jamais un blocage (voir data/accalmie.ts, HomeScreen).
+      retenirTaches: (taches) => set((s) => {
+        const habitudes = { ...s.habitudes };
+        taches.forEach(t => {
+          const h = habitudes[cle(t.nom)];
+          // Une tâche reportée n'est pas une tâche « souvent notée ».
+          habitudes[cle(t.nom)] = { ...h, nom: t.nom, taille: t.taille, fois: (h?.fois ?? 0) + (t.reports ? 0 : 1) };
+        });
+        return { habitudes, aReprendre: [] };
+      }),
       addCustomQuest: (quest) => set((s) => {
         const todayStr = today();
         const rest = s.accalmieDailyQuestAdds.filter(d => d.date !== todayStr);

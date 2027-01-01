@@ -1,7 +1,20 @@
 // Les tâches que la personne note le matin : leur taille, leur ordre et leur découpage.
 import { ETAPES } from './quetes';
 
-export interface Tache { nom: string; taille: 'petite' | 'moyenne' | 'grosse'; presse: boolean }
+export interface Tache { nom: string; taille: 'petite' | 'moyenne' | 'grosse'; presse: boolean; /** Depuis combien de jours elle attend. */ reports?: number }
+/** Ce que l'appli retient d'une tâche déjà notée : sa taille, ses étapes, et combien de fois. */
+export interface Habitude { nom: string; taille: Tache['taille']; etapes?: string[]; fois: number }
+export const cle = (nom: string) => nom.trim().toLowerCase();
+export const tailleDe = (cout: number): Tache['taille'] => (cout <= 1 ? 'petite' : cout <= 3 ? 'moyenne' : 'grosse');
+
+const PRESSE = /urgent|vite|aujourd|ce soir|demain|avant (lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|le \d)|dernier d[ée]lai|deadline/;
+const PETITE = /appel|message|sms|mail|r[ée]pondre|poubelle|payer|noter|envoyer/;
+const GROSSE = /m[ée]nage|commission|dossier|d[ée]m[ée]nag|r[ée]vis|admin|imp[ôo]t|rapport|chambre|appartement|examen/;
+/** D'après les mots écrits, et ce qui a déjà été noté. La personne peut toujours changer. */
+export function deviner(nom: string, habitudes: Record<string, Habitude>) {
+  const n = cle(nom);
+  return { taille: habitudes[n]?.taille ?? (PETITE.test(n) ? 'petite' : GROSSE.test(n) ? 'grosse' : 'moyenne') as Tache['taille'], presse: PRESSE.test(n) };
+}
 
 export const TAILLES: { id: Tache['taille']; label: string; cout: number }[] = [
   { id: 'petite', label: 'Petite', cout: 1 },
@@ -29,11 +42,13 @@ const PAR_DEFAUT = ['Sortir ou ouvrir ce qu’il te faut', 'Faire le tout premie
 export const etapesDe = (nom: string) => CONNUES.find(([mot]) => mot.test(nom.toLowerCase()))?.[1] ?? PAR_DEFAUT;
 
 /** Le pressé d'abord, puis le plus petit : démarrer est souvent le plus dur. Chaque tâche dit pourquoi elle est là. */
-export function ordonner(taches: Tache[], bonbons: number) {
+export function ordonner(taches: Tache[], bonbons: number, heure = new Date().getHours()) {
   const triees = [...taches].sort((a, b) => Number(b.presse) - Number(a.presse) || coutDe(a) - coutDe(b));
   return triees.map((t, i) => ({
     ...t,
-    pourquoi: coutDe(t) > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
+    pourquoi: (t.reports ?? 0) >= 2 ? `Elle attend depuis ${t.reports} jours. Fais seulement la première étape.`
+      : /appel|rendez|rdv/.test(cle(t.nom)) && (heure >= 18 || heure < 8) ? 'À cette heure, c’est souvent fermé. Note juste quoi dire.'
+      : coutDe(t) > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
       : t.presse ? (i === 0 ? 'C’est pressé : commence par elle.' : 'C’est pressé : elle vient juste après.')
       : i === 0 ? 'La plus petite : pour démarrer.' : undefined,
   }));
