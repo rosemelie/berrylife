@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { BackHandler, StyleSheet } from 'react-native';
-import { View } from '../../nuit/rn';
+import { Text, View } from '../../nuit/rn';
+import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SleepAnswer, sOpposent } from '../../data/chips';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
@@ -47,6 +49,9 @@ export function PointDuMatin(p: Props) {
   /** 0 : la nuit. Ensuite, les questions du bento. */
   const [etape, setEtape] = useState(0);
   const [reglages, setReglages] = useState(false);
+  /** « idées noires » touché : l'aide est proposée, sans quitter le panier. */
+  const [aide, setAide] = useState(false);
+  const { text } = useBerryStyle();
   const [plateau, setPlateau] = useState<Plateau>({});
 
   /** Pourquoi un ressenti vient de disparaître : son contraire a été choisi. */
@@ -66,7 +71,7 @@ export function PointDuMatin(p: Props) {
   const questions = QUESTIONS.map(q => (tracksPeriods ? q : { ...q, mots: q.mots.filter(m => m.id !== 'menstruation') }));
   const nomDe = (id: string) => questions.flatMap(q => q.mots).find(m => m.id === id)?.mot ?? id;
   const toucher = (id: string) => {
-    if (id === MOT_AIDE) return p.aider();
+    if (id === MOT_AIDE) return setAide(true);
     const retires = choisis.includes(id) ? [] : choisis.filter(x => sOpposent(x, id));
     setAvis(retires.length > 1 ? 'J’ai enlevé les mots contraires.' : retires.length ? `« ${nomDe(retires[0])} » enlevé : c’est le contraire.` : null);
     p.basculer(id);
@@ -114,12 +119,19 @@ export function PointDuMatin(p: Props) {
         <BoutonSecondaire label="Respiration guidée" onPress={() => p.fermerProposition('respirer')} />
         <LienDiscret label="Continuer sans aide" onPress={() => p.fermerProposition('continuer')} />
       </Fenetre>
+
+      <Fenetre titre="Je suis là" visible={aide} onFermer={() => setAide(false)}>
+        <Text style={[text(16, berryFonts.bouton), styles.aide]}>Tu n’as pas à porter ça sans aide. En cas de danger, le 3114 répond jour et nuit, gratuitement.</Text>
+        <BoutonPrincipal label="Aller à la Safe Place" onPress={() => { setAide(false); p.aider(); }} />
+        <BoutonSecondaire label="Continuer mon panier" onPress={() => setAide(false)} />
+      </Fenetre>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#FFF6F1' },
+  aide: { color: c.texte, textAlign: 'center' },
   reglages: { position: 'absolute', right: 12, zIndex: 8 },
   retour: { position: 'absolute', left: 10, zIndex: 8, width: 48, height: 52 },
   etapes: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 8, pointerEvents: 'none' },
