@@ -32,9 +32,10 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
     setTaches(l => [...l, saisie]);
     setNom(''); setTaille(null); setPresse(null);
   };
-  const choix = (label: string, coche: boolean, onPress: () => void, role: 'radio' | 'checkbox') => (
-    <Pressable key={label} accessibilityRole={role} accessibilityLabel={label} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={[styles.choix, coche && styles.choisi]}>
-      <Text style={[text(15, berryFonts.bouton), { color: coche ? c.blanc : c.texte }]}>{label}</Text>
+  const choix = (label: string, sous: string, coche: boolean, onPress: () => void) => (
+    <Pressable key={label} accessibilityRole="radio" accessibilityLabel={`${label}, ${sous}`} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={[styles.choix, styles.reponse, coche && styles.choisi]}>
+      <Text style={[text(15, berryFonts.bouton), styles.centre, { color: coche ? c.blanc : c.texte }]}>{label}</Text>
+      <Text style={[text(12, berryFonts.bouton), styles.centre, { color: coche ? c.blanc : c.aide }]}>{sous}</Text>
     </Pressable>
   );
 
@@ -70,10 +71,15 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
         <View style={styles.carte}>
           <TextInput value={nom} onChangeText={setNom} onSubmitEditing={ajouter} returnKeyType="done" maxLength={80} accessibilityLabel="Ma tâche"
             placeholder="Par exemple : finir mon dessin" placeholderTextColor="#B98A98" style={[text(17, berryFonts.bouton), styles.saisie]} />
-          <View accessibilityRole="radiogroup" accessibilityLabel="Sa taille" style={styles.rangee}>
-            {TAILLES.map(t => choix(t.label, taille === t.id, () => setTaille(t.id), 'radio'))}
+          <Text style={[text(15, berryFonts.titre), styles.question]}>Ça te demande combien d’énergie ?</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Ça te demande combien d’énergie ?" style={styles.rangee}>
+            {TAILLES.map(t => choix(t.label, mot(t.cout), taille === t.id, () => setTaille(t.id)))}
           </View>
-          <View style={styles.rangee}>{choix('C’est pressé', presse, () => setPresse(!presse), 'checkbox')}</View>
+          <Text style={[text(15, berryFonts.titre), styles.question]}>C’est pour quand ?</Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel="C’est pour quand ?" style={styles.rangee}>
+            {choix('Aujourd’hui', 'sans faute', presse, () => setPresse(true))}
+            {choix('Quand je peux', 'rien ne presse', !presse, () => setPresse(false))}
+          </View>
           <BoutonSecondaire compact label="Ajouter" disabled={!saisie} onPress={ajouter} />
         </View>
       </ScrollView>
@@ -98,5 +104,8 @@ const styles = StyleSheet.create({
   rangee: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   choix: { minHeight: 44, minWidth: 86, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: '#D9254A', alignItems: 'center', justifyContent: 'center' },
   choisi: { backgroundColor: '#D9254A' },
+  reponse: { flex: 1, minHeight: 54, paddingHorizontal: 6, paddingVertical: 6 },
+  question: { color: c.titre, textAlign: 'center', marginBottom: -4 },
+  centre: { textAlign: 'center' },
   bas: { paddingHorizontal: 18, paddingTop: 8, gap: 4, width: '100%', maxWidth: 420, alignSelf: 'center' },
 });

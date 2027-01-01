@@ -17,9 +17,9 @@ export function deviner(nom: string, habitudes: Record<string, Habitude>) {
 }
 
 export const TAILLES: { id: Tache['taille']; label: string; cout: number }[] = [
-  { id: 'petite', label: 'Petite', cout: 1 },
-  { id: 'moyenne', label: 'Moyenne', cout: 3 },
-  { id: 'grosse', label: 'Grosse', cout: 5 },
+  { id: 'petite', label: 'Facile', cout: 1 },
+  { id: 'moyenne', label: 'Moyen', cout: 3 },
+  { id: 'grosse', label: 'Dur', cout: 5 },
 ];
 export const coutDe = (t: Tache) => TAILLES.find(x => x.id === t.taille)!.cout;
 
@@ -49,7 +49,7 @@ export function ordonner(taches: Tache[], bonbons: number, heure = new Date().ge
     pourquoi: (t.reports ?? 0) >= 2 ? `Elle attend depuis ${t.reports} jours. Fais seulement la première étape.`
       : /appel|rendez|rdv/.test(cle(t.nom)) && (heure >= 18 || heure < 8) ? 'À cette heure, c’est souvent fermé. Note juste quoi dire.'
       : coutDe(t) > bonbons ? 'Elle demande plus que ce qu’il te reste. Fais juste la première étape, ou garde-la.'
-      : t.presse ? (i === 0 ? 'C’est pressé : commence par elle.' : 'C’est pressé : elle vient juste après.')
+      : t.presse ? (i === 0 ? 'À faire aujourd’hui : commence par elle.' : 'À faire aujourd’hui : elle vient juste après.')
       : i === 0 ? 'La plus petite : pour démarrer.' : undefined,
   }));
 }
