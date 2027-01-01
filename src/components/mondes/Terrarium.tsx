@@ -12,7 +12,8 @@ import { BocalTerrarium } from './BocalTerrarium';
 import { Cadre, useGrandTexte, useMesures } from './Cadre';
 import { boutonCalme, GabaritCalme } from './Calme';
 import { TERRARIUM } from './dessins';
-import { ACCUEIL_TERRARIUM, avancee, IdPartie, MONDES, PARTIES, useMonde } from './exemples';
+import { ACCUEIL_TERRARIUM, IdPartie, PARTIES, useParties } from './exemples';
+import { useStore } from '../../store/useStore';
 import { BoutonReglages, Bulle } from './Tetes';
 
 const TITRE = 'Mon terrarium';
@@ -24,11 +25,12 @@ export function EcranTerrarium() {
   const nav = useNavigation() as any;
   const { calm } = useBerryStyle();
   const [choisi, setChoisi] = useState<IdPartie>();
+  const { parties } = useParties();
   const page: Page = {
     choisi,
     toucher: id => setChoisi(id === choisi ? undefined : id),
     // Une partie après l'autre, puis on revient au début.
-    expliquer: () => setChoisi(PARTIES[PARTIES.findIndex(p => p.id === choisi) + 1]?.id),
+    expliquer: () => setChoisi(parties[parties.findIndex(p => p.id === choisi) + 1]?.id),
     parcours: () => nav.navigate('Mondes'),
     collection: () => nav.navigate('Collection'),
   };
@@ -39,13 +41,14 @@ export function EcranTerrarium() {
   );
 }
 
-const explication = (choisi?: IdPartie) => PARTIES.find(p => p.id === choisi) ?? ACCUEIL_TERRARIUM;
 
 /** La scène du croquis, sur un écran de 390 : du haut de Chérie au bas du bocal. */
 const SCENE = { l: 390, h: 574, nappe: 500 };
 
 function Normale({ choisi, toucher, parcours, collection }: Page) {
   const { text } = useBerryStyle();
+  const herbes = useStore(s => s.herbes);
+  const desherber = useStore(s => s.desherber);
   const { width, height, haut } = useMesures();
   const grand = useGrandTexte();
   const [page, setPage] = useState(0);
@@ -69,6 +72,7 @@ function Normale({ choisi, toucher, parcours, collection }: Page) {
           <View onLayout={({ nativeEvent: { layout } }) => setBas(layout.height)} style={styles.bas}>
             <Bulle papier nom="Chérie" style={styles.bulle}>
               <Explication choisi={choisi} />
+              {choisi === 'herbe' && herbes && <BoutonSecondaire compact label="Désherber" onPress={() => { desherber(); toucher('herbe'); }} />}
               <View style={styles.boutons}>
                 <BoutonPrincipal compact label="Mon parcours" onPress={parcours} style={[styles.bouton, styles.parcours, grand && styles.grand]} />
                 <BoutonSecondaire compact taille={14.5} label="Ma collection" onPress={collection} style={[styles.bouton, styles.collection, grand && styles.grand]} />
@@ -92,10 +96,11 @@ function Normale({ choisi, toucher, parcours, collection }: Page) {
 function Explication({ choisi }: { choisi?: IdPartie }) {
   const { text } = useBerryStyle();
   const [hauteurs, setHauteurs] = useState<Record<string, number>>({});
+  const { accueil, parties } = useParties();
   const police = [text(14.7, berryFonts.bouton), styles.texte];
   return (
     <View style={[styles.explication, { minHeight: Math.max(0, ...Object.values(hauteurs)) }]}>
-      <Text accessibilityLiveRegion="polite" style={police}>{explication(choisi).bulle}</Text>
+      <Text accessibilityLiveRegion="polite" style={police}>{(parties.find(p => p.id === choisi) ?? accueil).bulle}</Text>
       <View aria-hidden importantForAccessibility="no-hide-descendants" style={styles.mesure}>
         {[ACCUEIL_TERRARIUM, ...PARTIES].map(({ titre, bulle }) => (
           <Text key={titre} onLayout={({ nativeEvent: { layout } }) => setHauteurs(h => (h[titre] === layout.height ? h : { ...h, [titre]: layout.height }))} style={[police, styles.fantome]}>{bulle}</Text>
@@ -106,12 +111,13 @@ function Explication({ choisi }: { choisi?: IdPartie }) {
 }
 
 function Calme({ choisi, toucher, expliquer, parcours, collection }: Page) {
-  const energie = useMonde(MONDES[0]);
-  const { titre, phrase } = choisi ? explication(choisi) : { ...ACCUEIL_TERRARIUM, phrase: avancee(energie) };
+  const { accueil, parties } = useParties();
+  const desherber = useStore(s => s.desherber);
+  const { titre, phrase } = parties.find(p => p.id === choisi) ?? accueil;
   return (
     <GabaritCalme
       entete={TITRE} dessin={<BocalTerrarium largeur={242} choisi={choisi} onToucher={toucher} />} bas={41} titre={titre} phrase={phrase}
-      liens={[{ label: 'Explique-moi', onPress: expliquer }, { label: 'Ma collection', onPress: collection }]}
+      liens={[choisi === 'herbe' ? { label: 'Désherber', onPress: () => { desherber(); toucher('herbe'); } } : { label: 'Explique-moi', onPress: expliquer }, { label: 'Ma collection', onPress: collection }]}
     >
       <BoutonLavande label="Mon parcours" onPress={parcours} style={boutonCalme} />
     </GabaritCalme>

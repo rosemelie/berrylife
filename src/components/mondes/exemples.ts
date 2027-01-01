@@ -35,6 +35,18 @@ export function useMonde(monde: Monde): Monde {
   const finies = useStore(s => s.lecons.finies.length);
   return monde.id === 'energie' ? { ...monde, finies: Math.min(finies, monde.total) } : monde;
 }
+/** Ce que dit chaque partie, avec ce que la personne a vraiment fait. Les parties absentes ne sont pas citées. */
+export function useParties() {
+  const pauses = useStore(s => s.pauses);
+  const herbes = useStore(s => s.herbes);
+  const energie = useMonde(MONDES[0]);
+  const accueil = { ...ACCUEIL_TERRARIUM, phrase: avancee(energie) };
+  const parties = PARTIES
+    .filter(p => (p.id !== 'herbe' || herbes) && (p.id !== 'coccinelle' || energie.finies > 0))
+    .map(p => p.id === 'sol' && pauses ? { ...p, phrase: `${pauses} pause${pauses > 1 ? 's' : ''} prise${pauses > 1 ? 's' : ''}` }
+      : p.id === 'plante' ? { ...p, phrase: avancee(energie) } : p);
+  return { accueil, parties };
+}
 /** « 2 leçons finies sur 5 » */
 export const avancee = ({ finies, total }: Monde) => (finies ? `${finies} leçon${finies > 1 ? 's' : ''} finie${finies > 1 ? 's' : ''} sur ${total}` : `${total} leçons à découvrir`);
 
