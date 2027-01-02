@@ -24,12 +24,17 @@ const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
 /** Le dessin fait 560 sur 1084. On en montre `h` de haut. */
 const MUR_VU = { l: 560, h: 745 };
 
+/** Taille du bocal posé sur le tapis, par rapport à celui des autres pages. */
+const BOCAL = 0.66;
+
 interface Props {
   page: Taille;
   /** Agrandissement de la maquette, dessinée sur 390 de large. */
   k: number;
   parler: () => void;
   descendre: () => void;
+  /** Un bonbon est tenu : la page ne défile pas. */
+  onTenir: (tenu: boolean) => void;
   /** Ce que le compagnon demande, sous le coucou. */
   question: string;
   /** Le grand bouton : ce qu'il y a à faire maintenant. */
@@ -37,14 +42,11 @@ interface Props {
 }
 
 /** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
-export function Haut({ page, k, parler, descendre, question, maintenant }: Props) {
+export function Haut({ page, k, parler, descendre, onTenir, question, maintenant }: Props) {
   const { text, calm } = useBerryStyle();
   const { companion, userName, bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
   const mot = useMotBonbon();
-  const { nom, bulle, tient: pose, ...debout } = DESSINS_COMPAGNONS[companion];
-  // Bas, et la personne ne veut pas le voir : il garde les bras le long du corps, sans bocal.
-  const tient = hideIfLow && estBas(reste, bonbonsMax) ? undefined : pose;
-  const { corps, content } = tient ?? debout;
+  const { nom, corps, content, bulle } = DESSINS_COMPAGNONS[companion];
   const immobile = useSansAnimation();
   const mouvement = !useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
@@ -143,17 +145,18 @@ export function Haut({ page, k, parler, descendre, question, maintenant }: Props
             <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={[styles.plein, { opacity: (merci && content) || cligne ? 0 : 1 }]} />
             {ferme && <Image source={ferme} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: cligne ? 1 : 0 }]} />}
             {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
-            {tient && (
-              <>
-                <View style={[styles.bocal, { left: 109 * kc, top: 277 * kc }]}>
-                  <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={0.54 * kc} onTenir={() => {}} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
-                </View>
-                <Image source={tient.bras} accessible={false} resizeMode="contain" style={styles.plein} />
-              </>
-            )}
           </Animated.View>
           <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * kc} onCaresse={caresser} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Chatouiller le ventre de ${nom}`} onPress={chatouiller} style={cadre(120, 146, 150, 100)} />
+          {/* Le bocal du jour, posé à côté de lui. Bas, et la personne ne veut pas le voir : il n'y est pas. */}
+          {!(hideIfLow && estBas(reste, bonbonsMax)) && (
+            <>
+              <View style={[cadre(271, 54, 104, 14), styles.ombre]} />
+              <View style={cadre(269, 58, 152 * BOCAL, 192 * BOCAL)}>
+                <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={BOCAL * kc} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+              </View>
+            </>
+          )}
           {coeurs.map((id, i) => <Coeur key={id} rang={i} k={kc} cadre={cadre(180, 400, 30, 28)} fini={() => setCoeurs(l => l.filter(x => x !== id))} />)}
         </>
       )}
@@ -200,7 +203,6 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
-  bocal: { position: 'absolute', pointerEvents: 'none' },
   maintenant: { alignSelf: 'stretch', minHeight: 62 },
   decor: { position: 'absolute', pointerEvents: 'none' },
   dessin: { pointerEvents: 'none' },
