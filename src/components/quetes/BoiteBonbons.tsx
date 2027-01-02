@@ -31,7 +31,7 @@ const BOCAL = { l: 152, h: 192 };
 const DESSIN_BOCAL = require('../../../assets/chambre/bocal.webp');
 
 /** La boîte de la page Quêtes. */
-export const BoiteBonbons = ({ echelle = 1, ...p }: Props & { echelle?: number }) => <Bonbons {...p} monde={DANS_BOITE} taille={BOITE} fond={imageNette(DESSINS.boite)} echelle={echelle} />;
+export const BoiteBonbons = (p: Props) => <Bonbons {...p} monde={DANS_BOITE} taille={BOITE} fond={imageNette(DESSINS.boite)} echelle={1} />;
 
 /** Le bocal de l'accueil : pareil, mais les bonbons retombent. La page défile encore quand on touche à côté d'un bonbon. */
 export const BocalBonbons = (p: Props & { echelle: number }) => <Bonbons {...p} monde={DANS_BOCAL} taille={BOCAL} fond={DESSIN_BOCAL} defile />;
