@@ -11,7 +11,7 @@ const SACS = [
   require('../../../assets/pages/sac-2.webp'), require('../../../assets/pages/sac-3.webp'),
 ];
 const COULEUR_SAC = [0, 1, 1, 2, 3, 1];
-const ICONES: Record<string, ImageSourcePropType> = {
+export const ICONES: Record<string, ImageSourcePropType> = {
   coeur: require('../../../assets/pages/ic-coeur.webp'), soleil: require('../../../assets/pages/ic-soleil.webp'), rire: require('../../../assets/pages/ic-rire.webp'),
   nuage: require('../../../assets/pages/ic-nuage.webp'), pousse: require('../../../assets/pages/ic-pousse.webp'), cle: require('../../../assets/pages/ic-cle.webp'),
   maison: require('../../../assets/pages/ic-maison.webp'), papillon: require('../../../assets/pages/ic-papillon.webp'), cadenas: require('../../../assets/pages/ic-cadenas.webp'),

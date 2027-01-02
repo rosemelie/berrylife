@@ -52,9 +52,10 @@ interface Props {
   /**
    * Le papier : `carte` en haut avec la question, `bois` bordée de bois, `ciel` le titre écrit sur le décor,
    * `grand` presque la moitié de la page : le titre y est à la hauteur de celui des scènes,
-   * `suite` la bulle a déjà dit le titre, `rien` pas de papier.
+   * `suite` la bulle a déjà dit le titre, `rien` pas de papier,
+   * `feuille` la question et ses réponses sur une seule feuille, sans dessin.
    */
-  papier?: 'carte' | 'bois' | 'ciel' | 'grand' | 'suite' | 'rien';
+  papier?: 'carte' | 'bois' | 'ciel' | 'grand' | 'suite' | 'rien' | 'feuille';
   titreRouge?: boolean;
   fete?: boolean;
   // En Overstimulated seulement.
@@ -107,7 +108,9 @@ export function PageParcours({
   const dire = !!erreur && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={[text(16.5, berryFonts.bouton), styles.erreur]}>{erreur}</Text>;
   const enHaut = papier === 'carte' || papier === 'bois' || papier === 'ciel';
 
-  const normal = enHaut ? (
+  const normal = papier === 'feuille' ? (
+    <View style={styles.pied}><View style={styles.feuille}><View style={styles.question}>{question}</View>{children}{dire}</View></View>
+  ) : enHaut ? (
     <>
       {papier === 'ciel' ? (
         <View style={styles.ciel}>
@@ -156,7 +159,7 @@ export function PageParcours({
               <Prise cle="place" style={styles.place} />
             </PageFil>
           ) : (
-            <View style={[styles.normal, { paddingTop: insets.top + (bulleEnHaut || dessinHaut ? 10 : enHaut ? 52 : 62) }]}>
+            <View style={[styles.normal, { paddingTop: insets.top + (bulleEnHaut || dessinHaut ? 10 : enHaut || papier === 'feuille' ? 52 : 62) }]}>
               {stable ? (
                 <>
                   <View style={styles.reste}><Animated.View {...cacher(calm)} style={[styles.couche, enNormal]}>{dessin}</Animated.View></View>
@@ -220,6 +223,8 @@ const styles = StyleSheet.create({
   sousMains: { opacity: 0 },
   questionFixe: { minHeight: 82 },
   papier: { gap: 8, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, borderRadius: 28, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  pied: { flexGrow: 1, justifyContent: 'flex-end' },
+  feuille: { width: '100%', maxWidth: 500, alignSelf: 'center', gap: 7, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 8, borderRadius: 28, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
   // Les mains dépassent en haut de la feuille.
   papierTenu: { width: '100%', maxWidth: 336, alignSelf: 'center', gap: 2, paddingBottom: 6, borderRadius: 14, boxShadow: '0px 6px 0px #F0DCCB' },
   carte: { alignSelf: 'center', gap: 3, paddingHorizontal: 20, paddingVertical: 12, borderRadius: 26, backgroundColor: c.papier, boxShadow: `0px 4px 0px ${c.ombre}` },
