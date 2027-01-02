@@ -117,7 +117,7 @@ export function Haut({ page, k, parler, descendre, calendrier }: Props) {
         ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
         : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: -MUR_VU.bas * kMur }]} />}
 
-      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon calendrier. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon calendrier'} onPress={calendrier} style={[cadre(274, 430, 110, 118), styles.calendrier]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon planning. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon planning'} onPress={calendrier} style={[cadre(274, 430, 110, 118), styles.calendrier]}>
         <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 82 * k, height: 78 * k }} />
         {prochain && (
           <View style={styles.prochain}>

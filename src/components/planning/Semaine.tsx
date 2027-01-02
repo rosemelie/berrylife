@@ -1,23 +1,21 @@
 import React, { useState } from 'react';
 import { ImageSourcePropType, StyleSheet } from 'react-native';
-import { useIsFocused, useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Image, Pressable, ScrollView, Text, View } from '../nuit/rn';
-import { LienDiscret } from '../components/boutons';
-import { Bouton, COULEURS, Dessin, DESSIN_ROUTINE, EnTete, useDessin, useEncre } from '../components/planning/commun';
-import { BONBONS, LIGNES } from '../components/quetes/dessins';
-import { ASemainer, estDue, JOURS, jourSemaine, majuscule, nomHeure, nomJour, plusJours, reglageDe, repartir, Sorte } from '../data/planning';
-import { ALL_QUESTS } from '../data/quetes';
-import { CouleurQuete, effectiveDateStr, estPerso, useStore } from '../store/useStore';
-import { berryFonts, couleursBoutons as c } from '../theme/berry';
+import { useNavigation } from '@react-navigation/native';
+import { Image, Pressable, Text, View } from '../../nuit/rn';
+import { LienDiscret } from '../boutons';
+import { Bouton, COULEURS, Dessin, DESSIN_ROUTINE, useDessin, useEncre } from './commun';
+import { BONBONS, LIGNES } from '../quetes/dessins';
+import { ASemainer, estDue, JOURS, jourSemaine, majuscule, nomHeure, nomJour, plusJours, reglageDe, repartir, Sorte } from '../../data/planning';
+import { ALL_QUESTS } from '../../data/quetes';
+import { CouleurQuete, effectiveDateStr, estPerso, useStore } from '../../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
 const TISSU_SORTE: Record<Sorte, CouleurQuete> = { rdv: 'jaune', rendre: 'vert', proches: 'lilas' };
 const DESSIN_SORTE: Record<Sorte, string> = { rdv: 'trajet', rendre: 'creation', proches: 'amis' };
 
 /** Sept jours : ce qui est fixe, puis les grosses quêtes réparties sans mettre le bocal en dette. Rien ne bouge sans accord. */
-export function SemaineScreen() {
+export function Semaine() {
   const nav = useNavigation() as any;
-  const visible = useIsFocused();
   const e = useEncre();
   const s = useStore();
   const dessin = useDessin();
@@ -85,11 +83,8 @@ export function SemaineScreen() {
     );
   };
 
-  if (!visible) return null;
   return (
-    <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: e.fond }]}>
-      <ScrollView contentContainerStyle={styles.contenu}>
-        <EnTete titre="Ma semaine" retour={() => nav.goBack()} />
+    <>
         <Text accessibilityLiveRegion="polite" style={[...e.t(15.5, berryFonts.bouton, dette ? e.titre : undefined), styles.centre]}>
           {dette ? `Attention : ${dette.jour === jour ? 'aujourd’hui' : nomJour(dette.jour)}, ton bocal passe en dette.` : 'Tu as le temps de recharger : ton bocal ne passe jamais en dette.'}
         </Text>
@@ -123,14 +118,11 @@ export function SemaineScreen() {
         <Bouton label="Ça me va" onPress={accepter} />
         <Text style={[...e.t(14, berryFonts.bouton, e.doux), styles.centre]}>Touche une quête pour la changer de jour. Compté avec des nuits ordinaires et tes routines.</Text>
         <LienDiscret label={leger ? 'Proposer comme avant' : 'Proposer une semaine plus légère'} onPress={() => { setLeger(l => !l); setDeplacees({}); }} />
-      </ScrollView>
-    </SafeAreaView>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 30, gap: 10 },
   centre: { textAlign: 'center' },
   jour: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 62 },
   date: { width: 46, height: 52, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: c.papier, boxShadow: `0px 4px 0px ${c.ombre}` },

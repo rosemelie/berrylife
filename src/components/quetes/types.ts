@@ -33,3 +33,8 @@ export function ranger(quetes: Quete[], finies: number[], coincees: number[]): L
     finies: quetes.filter(q => finies.includes(q.id)).sort((a, b) => finies.indexOf(b.id) - finies.indexOf(a.id)),
   };
 }
+
+/** Par où commencer : une pause quand il reste peu de bonbons, sinon une quête qu'on peut se permettre. */
+export function parOuCommencer(faire: Quete[], bonbons: number, variation: (q: Quete) => number): Quete | undefined {
+  return faire.find(q => (bonbons <= 2 ? q.type === 'repos' : q.type !== 'repos' && -variation(q) <= bonbons)) ?? faire[0];
+}

@@ -71,7 +71,7 @@ export function EcranJauges() {
           <Jauge etat={etat} taille={nom === 'tete' ? { ...reglable, l: 320 } : reglable} curseur={curseur} />
         </View>
         {nom === 'tete'
-          ? <BoutonLavande label={dejaFait ? 'Refaire le point' : 'Faire le point'} onPress={() => nav.navigate('Quête', { refaire: true })} style={styles.bouton} />
+          ? <BoutonLavande label={dejaFait ? 'Refaire le questionnaire' : 'Faire le questionnaire'} onPress={() => nav.navigate('Quête', { refaire: true })} style={styles.bouton} />
           : <Text style={[text(15, berryFonts.bouton), styles.aide]}>{AIDE[nom]}</Text>}
       </GabaritCalme>
     </Cadre>

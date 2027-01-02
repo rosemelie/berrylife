@@ -213,7 +213,7 @@ export function QuetesScreen() {
 
   // La page des quêtes a ses propres boutons : l'app retire alors ses icônes du haut (voir App.tsx).
   // Le menu du bas regarde `carnet`. Revenir par le menu efface les paramètres : on le remet alors.
-  const { refaire, carnet } = (useRoute().params ?? {}) as { refaire?: boolean; carnet?: boolean };
+  const { refaire, carnet, quete: voulue } = (useRoute().params ?? {}) as { refaire?: boolean; carnet?: boolean; quete?: number };
   useEffect(() => { if (carnet !== (phase === 'basket')) nav.setParams({ carnet: phase === 'basket' }); }, [nav, phase, carnet]);
 
   // « malade » et « règles » restent cochés tant que leur mode est actif : sinon, les toucher éteindrait le mode.
@@ -580,6 +580,8 @@ export function QuetesScreen() {
       ajouterIdees={ajouterIdees}
       noter={() => setPhase('taches')}
       refaireLeTest={refaireLeTest}
+      voulue={voulue}
+      vue={() => nav.setParams({ quete: undefined })}
       supplements={{
         jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,
         defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: () => { if (defiModeActive) addDefiSuggestions(); } },

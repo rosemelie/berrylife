@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { View } from '../../nuit/rn';
 import { ETAPES, REWARD_MAP } from '../../data/quetes';
@@ -15,7 +15,7 @@ import { ProprietesSupplements } from './Supplements';
 import { Genre, importanceDe, Listes, Onglet, Quete, ranger, SaisieQuete } from './types';
 import { useGlisser } from './useGlisser';
 
-type Ecran = 'Paramètres' | 'Shop' | 'ZeroEnergie' | 'Calendrier' | 'Semaine';
+type Ecran = 'Paramètres' | 'Shop' | 'ZeroEnergie' | 'Planning';
 
 interface Props {
   monstre: MonstreDuJour;
@@ -41,6 +41,9 @@ interface Props {
   chercherIdees: (vues: number[]) => Quete[];
   ajouterIdees: (q: Quete[]) => void;
   supplements: Omit<ProprietesSupplements, 'titre' | 'doux'>;
+  /** La quête touchée sur l'accueil : elle s'ouvre seule. */
+  voulue?: number;
+  vue: () => void;
 }
 
 /** Ce que reçoivent la page Normale et la page Overstimulated. */
@@ -64,7 +67,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   setSeule: (seule: boolean) => void;
 }
 
-export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, chercherIdees, ajouterIdees, ...reste }: Props) {
+export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, chercherIdees, ajouterIdees, voulue, vue, ...reste }: Props) {
   const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket, etapes, darkMode, toggleDarkMode, apparences, setApparence, setHeureQuete } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
@@ -72,6 +75,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
   const [idees, setIdees] = useState(false);
   const [routines, setRoutines] = useState(false);
   const [choisie, setChoisie] = useState<number | null>(null);
+  useEffect(() => { if (voulue === undefined) return; setChoisie(voulue); setSeule(true); vue(); }, [voulue]);
   const listes = ranger(quetes, todayDoneIds, todaySkippedIds);
   const place = Math.max(0, listes.faire.findIndex(q => q.id === choisie));
 

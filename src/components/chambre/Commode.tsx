@@ -14,7 +14,8 @@ import { Conseils } from '../commode/Conseils';
 import { Demain } from '../commode/Demain';
 import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
-import { MOMENTS } from '../commode/preparation';
+import { MOMENTS, variationDe } from '../commode/preparation';
+import { parOuCommencer, ranger } from '../quetes/types';
 import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
@@ -26,12 +27,13 @@ const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
 const POIGNEE = require('../../../assets/chambre/poignee.webp');
+const QUETES = require('../../../assets/menu/quetes.webp');
 const CARNET = require('../../../assets/journal/carnet.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
 /** Sous la chambre : le bocal du jour, posé sur la commode, et ses tiroirs. */
-export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
+export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre cette quête, seule. */ voirQuete: (id?: number) => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t, jourLong } = useTexteCommode();
@@ -40,6 +42,8 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
   // Une fois demain préparé, le tiroir montre ce qu'il contient.
   const pour = effectiveDateStr(bonbonResetHour, 1);
   const posees = preparations.find(p => p.pour === pour)?.quetes ?? [];
+  const s = useStore();
+  const prochaine = !fait ? undefined : parOuCommencer(ranger(s.todayBasket, s.todayDoneIds, s.todaySkippedIds).faire, reste, q => variationDe(q, s.reglesModeActive, s.sickModeActive));
   const cache = hideIfLow && estBas(reste, bonbonsMax);
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);
@@ -67,7 +71,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
             <View style={styles.carte}>
               <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
               <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
-              <LienDiscret taille={15.5} label={fait ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
+              <LienDiscret taille={15.5} label={fait ? 'Refaire le questionnaire' : 'Faire le questionnaire'} onPress={refaire} />
             </View>
             {!calm && !etroit && (
               <View style={[styles.objets, { gap: 4 * k }]}>
@@ -82,10 +86,12 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
           {separateGaugesEnabled && (calm
             ? <Facade k={k} titre="Tête et corps" phrase="Voir mes jauges" dessin={imageNette(dessinsDe(companion).tete)} cote={62} onPress={voirJauges} />
             : <CarteJauges k={k} />)}
-          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={(calm ? CALME : NORMAL).loupe} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
+          {/* De ce qui presse à ce qui peut attendre : maintenant, demain, puis comprendre. */}
+          <Facade k={k} titre={t.prochaine[0]} phrase={prochaine?.label ?? t.prochaine[fait || !s.morningQuiz ? 1 : 2]} dessin={QUETES} onPress={() => voirQuete(prochaine?.id)} />
           <Tiroir k={k} titre={t.demain[0]} phrase={jourLong(pour)} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} liste={posees.map(q => ({ id: q.id, nom: q.label, moment: q.moment }))} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
+          <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={(calm ? CALME : NORMAL).loupe} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
           <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={CARNET} montrer={montrer}>{() => <Conseils />}</Tiroir>
         </View>
       </View>

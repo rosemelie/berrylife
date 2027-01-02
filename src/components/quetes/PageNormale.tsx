@@ -18,7 +18,7 @@ import { Raccourcis } from './Raccourcis';
 import { SceneMonstre } from './SceneMonstre';
 import { SousQuete } from './SousQuete';
 import { Supplements } from './Supplements';
-import { Onglet, Quete } from './types';
+import { Onglet, parOuCommencer, Quete } from './types';
 
 /** « Mes quêtes » en Normal : le monstre, les bonbons, puis le carnet. */
 export function PageNormale(p: ProprietesPage) {
@@ -41,11 +41,8 @@ export function PageNormale(p: ProprietesPage) {
   const finir = (q: Quete) => { setOuverte(null); p.deposer(q, 'faire', 'finies'); };
   /** Mode focus : l'appli propose par quoi commencer. */
   const commencer = () => {
-    // Une pause quand il reste peu de bonbons, sinon une quête qu'on peut se permettre.
-    const peu = bonbonsCurrent <= 2;
-    const ideales = listes.faire.filter(q => (peu ? q.type === 'repos' : q.type !== 'repos' && -variation(q) <= bonbonsCurrent));
-    const choix = ideales.length ? ideales : listes.faire;
-    if (choix.length) p.choisir(choix[0].id);
+    const choix = parOuCommencer(listes.faire, bonbonsCurrent, variation);
+    if (choix) p.choisir(choix.id);
     setSeule(true);
   };
   // Le lien fait comme le glissement, pour qui ne peut pas maintenir et glisser.
@@ -81,7 +78,8 @@ export function PageNormale(p: ProprietesPage) {
             </View>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
           </View>
-          {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
+          {/* En mode focus, le monstre laisse la place à la quête. */}
+          {!!total && !seule && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
           <BandeBonbons onTenir={setTenu} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
@@ -109,12 +107,8 @@ export function PageNormale(p: ProprietesPage) {
             <View style={styles.colonne}>
               {avecListe && <ListeCarnet {...carnet} />}
               <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
-              <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
-              <View style={styles.liens}>
-                <LienDiscret label="Mon calendrier" onPress={() => p.aller('Calendrier')} couleur={titre} />
-                <LienDiscret label="Ma semaine" onPress={() => p.aller('Semaine')} couleur={titre} />
-              </View>
               <Supplements {...p.supplements} titre={titre} doux={doux} />
+              <Raccourcis titre={titre} focus={commencer} idees={p.ouvrirIdees} noter={p.noter} routines={p.ouvrirRoutines} planning={() => p.aller('Planning')} />
             </View>
           )}
         </ScrollView>
