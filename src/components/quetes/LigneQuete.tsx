@@ -11,13 +11,13 @@ import { BONBONS, Couleur, DESSINS, LIGNES } from './dessins';
 import { Onglet, Quete } from './types';
 import { Glisser } from './useGlisser';
 
-const PAR_TYPE: Record<string, { ligne: keyof typeof LIGNES; bonbon: Couleur }> = {
+export const PAR_TYPE: Record<string, { ligne: keyof typeof LIGNES; bonbon: Couleur }> = {
   routine: { ligne: 'bleue', bonbon: 'bleu' },
   mission: { ligne: 'jaune', bonbon: 'jaune' },
   repos: { ligne: 'verte', bonbon: 'vert' },
   attaque: { ligne: 'creme', bonbon: 'peche' },
 };
-const DEFAUT = { ligne: 'creme', bonbon: 'lilas' } as const;
+export const DEFAUT = { ligne: 'creme', bonbon: 'lilas' } as const;
 
 const MAINTIEN_MS = 350;
 const BOUGE = 8;

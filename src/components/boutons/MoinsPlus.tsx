@@ -18,10 +18,12 @@ interface Props {
   affichage?: string;
   /** Couleur du nombre, quand le fond est sombre. */
   couleur?: string;
+  /** Un dessin à la place du nombre. */
+  milieu?: React.ReactNode;
 }
 
 /** Deux boutons pour changer une valeur, un pas à la fois. */
-export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichage = String(valeur), couleur }: Props) {
+export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichage = String(valeur), couleur, milieu }: Props) {
   const { calm, text } = useBerryStyle();
   const mode = calm ? 'overstimulated' : 'normal';
   const bouton = (sens: 'moins' | 'plus') => {
@@ -42,12 +44,12 @@ export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichag
     <View style={styles.rangee}>
       {bouton('moins')}
       <View style={styles.ecart} />
-      <Text
-        style={[text(30, berryFonts.bouton), styles.nombre, { color: couleur ?? COULEUR_NOMBRE[mode] }]}
+      {milieu ?? <Text
+        style={[text(affichage.length > 7 ? 23 : 30, berryFonts.bouton), styles.nombre, { color: couleur ?? COULEUR_NOMBRE[mode] }]}
         accessibilityLabel={`${nom} : ${affichage}`} accessibilityLiveRegion="polite"
       >
         {affichage}
-      </Text>
+      </Text>}
       <View style={styles.ecart} />
       {bouton('plus')}
     </View>

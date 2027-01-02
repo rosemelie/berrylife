@@ -1,7 +1,8 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, Text as TexteFixe } from 'react-native';
 import { Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
+import { useNuit } from '../../nuit/useNuit';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from '../boutons/BoutonImage';
@@ -46,29 +47,35 @@ interface Props {
 /** Les trois onglets et leur liste. On peut maintenir une quête et la poser dans un autre onglet. */
 export function Carnet({ listes, onglet, onOnglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
   const { calm, text } = useBerryStyle();
+  const nuit = useNuit();
   const { geste, enMain, survol } = glissement;
   const heure = useStore(s => s.bonbonResetHour);
   const aujourdhui = effectiveDateStr(heure);
   return (
     <View>
-      <View style={styles.onglets} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
+      <View style={[styles.onglets, !calm && styles.ongletsCousus]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
         {NOMS.map(([id, nom]) => {
           const actif = id === onglet;
           const label = `${nom} · ${listes[id].length}`;
           return (
-            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
+            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, !calm && styles.ongletCousu, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
               <BoutonImage
                 label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
-                visuels={calm ? CALME.onglet : VISUELS.onglet} visuelsChoisis={calm ? CALME.ongletActif : VISUELS.ongletActif}
-                style={[styles.bouton, actif && styles.actif]}
+                visuels={calm ? CALME.onglet : VISUELS.reponse} visuelsChoisis={calm ? CALME.ongletActif : VISUELS.principal}
+                style={[styles.bouton, calm && actif && styles.actif, !calm && styles.cousu]}
               >
-                <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: calm ? lavande.bouton : actif ? c.titre : c.secondaire }]}>{label}</Text>
+                {calm ? <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: lavande.bouton }]}>{label}</Text> : (
+                  <View style={styles.nomOnglet}>
+                    <Text numberOfLines={1} style={[text(15, berryFonts.bouton), { color: actif ? c.blanc : c.texte }]}>{nom}</Text>
+                    <View style={[styles.nombre, { backgroundColor: actif ? '#FFD95E' : '#F9C6D6' }]}><TexteFixe style={[text(13.5, berryFonts.titre), { color: actif || !nuit ? '#5A2413' : '#FFFFFF' }]}>{listes[id].length}</TexteFixe></View>
+                  </View>
+                )}
               </BoutonImage>
             </View>
           );
         })}
       </View>
-      <View style={[styles.page, calm && styles.pageCalme]}>
+      <View style={[styles.page, calm ? styles.pageCalme : styles.pagePosee]}>
         {/* Sans cette phrase, rien ne dit qu'une quête se déplace. */}
         {!!AIDE[onglet] && !!listes[onglet].length && (
           <View style={styles.aide}>
@@ -113,6 +120,12 @@ function TitrePriorite({ importance }: { importance: Importance }) {
 const styles = StyleSheet.create({
   priorite: { alignSelf: 'flex-start', marginTop: 6, marginBottom: 2, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14 },
   onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
+  ongletsCousus: { paddingHorizontal: 0, gap: 6 },
+  ongletCousu: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  cousu: { minHeight: 60, paddingBottom: 12, paddingHorizontal: 13 },
+  nomOnglet: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  nombre: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
+  pagePosee: { marginTop: 8 },
   onglet: { flex: 1, borderRadius: 18 },
   vise: { boxShadow: `0px 0px 0px 3px ${c.titre}` },
   viseCalme: { boxShadow: `0px 0px 0px 3px ${lavande.lien}` },

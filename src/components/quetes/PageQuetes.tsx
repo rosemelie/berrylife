@@ -5,6 +5,7 @@ import { ETAPES, REWARD_MAP } from '../../data/quetes';
 import { useStore } from '../../store/useStore';
 import { BoutonSecondaire } from '../boutons';
 import { FenetreReglages, Ligne } from '../entree/FenetreReglages';
+import { FenetreIdees } from './FenetreIdees';
 import { FenetreQuete } from './FenetreQuete';
 import { FenetreRoutines } from './FenetreRoutines';
 import { PageCalme } from './PageCalme';
@@ -36,6 +37,9 @@ interface Props {
   /** Rouvre la page des tâches du jour. */
   noter: () => void;
   aller: (page: Ecran) => void;
+  /** Trois idées à la portée de la journée, sans celles déjà vues. */
+  chercherIdees: (vues: number[]) => Quete[];
+  ajouterIdees: (q: Quete[]) => void;
   supplements: Omit<ProprietesSupplements, 'titre' | 'doux'>;
 }
 
@@ -49,7 +53,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   ouvrirReglages: () => void;
   noter: () => void;
   ouvrirRoutines: () => void;
-  plusDeSuggestions: () => void;
+  ouvrirIdees: () => void;
   refaireLeTest: () => void;
   /** La quête montrée seule. « Une autre » passe à la suivante. */
   duMoment?: Quete;
@@ -60,11 +64,12 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   setSeule: (seule: boolean) => void;
 }
 
-export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, ...reste }: Props) {
+export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, chercherIdees, ajouterIdees, ...reste }: Props) {
   const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket, etapes, darkMode, toggleDarkMode } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
   const [seule, setSeule] = useState(false);
+  const [idees, setIdees] = useState(false);
   const [routines, setRoutines] = useState(false);
   const [choisie, setChoisie] = useState<number | null>(null);
   const listes = ranger(quetes, todayDoneIds, todaySkippedIds);
@@ -81,7 +86,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
   const page: ProprietesPage = {
     ...reste, listes, glissement, deposer, seule, setSeule, refaireLeTest, noter,
     ouvrirRoutines: () => setRoutines(true),
-    plusDeSuggestions: () => { setSeule(false); reste.supplements.defis.proposer(); },
+    ouvrirIdees: () => { reste.supplements.defis.proposer(); setIdees(true); },
     duMoment: listes.faire[place],
     choisir: setChoisie,
     autre: () => setChoisie(listes.faire[(place + 1) % listes.faire.length].id),
@@ -107,6 +112,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
         />
       )}
 
+      {idees && <FenetreIdees chercher={chercherIdees} variation={reste.variation} onAjouter={q => { ajouterIdees(q); setIdees(false); }} onFermer={() => setIdees(false)} />}
       {routines && <FenetreRoutines onFermer={() => setRoutines(false)} />}
 
       <FenetreReglages visible={reglages} onFermer={() => setReglages(false)}>

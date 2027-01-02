@@ -8,12 +8,13 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTheme } from '../../hooks/useTheme';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonAjouter, BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
+import { BoutonPrincipal, BoutonRond, LienDiscret } from '../boutons';
 import { BandeBonbons } from './BandeBonbons';
 import { Carnet } from './Carnet';
 import { Fantome } from './Fantome';
 import { LigneQuete } from './LigneQuete';
 import { ProprietesPage } from './PageQuetes';
+import { Raccourcis } from './Raccourcis';
 import { SceneMonstre } from './SceneMonstre';
 import { SousQuete } from './SousQuete';
 import { Supplements } from './Supplements';
@@ -38,13 +39,14 @@ export function PageNormale(p: ProprietesPage) {
   const doux = darkMode ? th.textSub : c.secondaire;
 
   const finir = (q: Quete) => { setOuverte(null); p.deposer(q, 'faire', 'finies'); };
-  const choisir = () => {
-    // Une pause quand il reste peu de bonbons, sinon une quête qu'on peut se permettre. Toucher encore en propose une autre.
+  /** Mode focus : l'appli propose par quoi commencer. */
+  const commencer = () => {
+    // Une pause quand il reste peu de bonbons, sinon une quête qu'on peut se permettre.
     const peu = bonbonsCurrent <= 2;
     const ideales = listes.faire.filter(q => (peu ? q.type === 'repos' : q.type !== 'repos' && -variation(q) <= bonbonsCurrent));
     const choix = ideales.length ? ideales : listes.faire;
-    setOnglet('faire');
-    setOuverte(choix[(choix.findIndex(q => q.id === ouverte) + 1) % choix.length].id);
+    if (choix.length) p.choisir(choix[0].id);
+    setSeule(true);
   };
   // Le lien fait comme le glissement, pour qui ne peut pas maintenir et glisser.
   const ailleurs = onglet === 'coince' ? 'faire' : 'coince';
@@ -67,11 +69,12 @@ export function PageNormale(p: ProprietesPage) {
           </View>
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
           <BandeBonbons onTenir={setTenu} />
-          <BoutonSecondaire compact label="Refaire le questionnaire" onPress={p.refaireLeTest} style={styles.questionnaire} />
+          <LienDiscret taille={15} label="Refaire le questionnaire" onPress={p.refaireLeTest} couleur={titre} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
           {seule ? (
             <>
+              {duMoment && <Text style={[text(16, berryFonts.bouton), styles.message, { color: doux }]}>Une seule à la fois. On commence par celle-ci ?</Text>}
               {duMoment ? (
                 <View style={styles.papier}>
                   <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} onCrayon={() => p.modifier(duMoment)}>
@@ -87,16 +90,8 @@ export function PageNormale(p: ProprietesPage) {
             </>
           ) : (
             <>
-              <View style={styles.boutons}>
-                <BoutonSecondaire compact label="Noter mes tâches" onPress={p.noter} style={styles.raccourci} />
-                <BoutonSecondaire compact label="Mes routines" onPress={p.ouvrirRoutines} style={styles.raccourci} />
-                <BoutonSecondaire compact label="Mode focus" onPress={() => setSeule(true)} style={styles.raccourci} />
-                <BoutonSecondaire compact label="Des idées" onPress={p.plusDeSuggestions} style={styles.raccourci} />
-              </View>
-              <View style={styles.boutons}>
-                <BoutonAjouter label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
-                {!!listes.faire.length && <LienDiscret taille={15} label="Choisis pour moi" onPress={choisir} couleur={titre} />}
-              </View>
+              <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
+              <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
               {!!total && (
                 <Carnet
                   listes={listes} onglet={onglet} onOnglet={o => { setOnglet(o); setOuverte(null); }} variation={variation}
@@ -120,11 +115,8 @@ const styles = StyleSheet.create({
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
   message: { textAlign: 'center' },
-  questionnaire: { alignSelf: 'center', paddingHorizontal: 24 },
-  boutons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-evenly', gap: 12 },
-  ajouter: { minWidth: 170, paddingHorizontal: 20 },
+  ajouter: { minHeight: 72 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
-  raccourci: { flexGrow: 1, flexBasis: 150, paddingHorizontal: 8 },
   fait: { marginHorizontal: 20, marginTop: 2, marginBottom: 6 },
   liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: 12 },
 });

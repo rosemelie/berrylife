@@ -48,7 +48,7 @@ export function FenetreReglages({ visible, onFermer, bol, onBol, children }: Pro
   );
 }
 
-export function Ligne({ label, aide, actif, onChange }: { label: string; aide?: string; actif: boolean; onChange: () => void }) {
+export function Ligne({ label, aide, actif, onChange, sansCouture }: { label: string; aide?: string; actif: boolean; onChange: () => void; sansCouture?: boolean }) {
   const { text } = useBerryStyle();
   return (
     <Pressable
@@ -57,7 +57,7 @@ export function Ligne({ label, aide, actif, onChange }: { label: string; aide?: 
       accessibilityState={{ checked: actif }}
       aria-checked={actif}
       onPress={onChange}
-      style={styles.ligne}
+      style={[styles.ligne, sansCouture && { borderBottomWidth: 0 }]}
     >
       <View style={styles.textes}>
         <Text style={[text(17, berryFonts.bouton), { color: c.texte }]}>{label}</Text>

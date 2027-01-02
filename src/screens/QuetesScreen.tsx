@@ -158,7 +158,7 @@ function generateBasket(contexte: Contexte) {
   return basket.map(q => withPriority({ ...q, cost: contexte.couts[q.id] ?? q.cost }));
 }
 
-/** « Plus de suggestions » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
+/** « Des idées » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
 function quetesEnPlus(contexte: Contexte, panier: { id: number; label: string }[]) {
   let reste = contexte.bonbons;
   const pool = melanger(quetesDuJour(contexte)).filter(proposable);
@@ -295,7 +295,8 @@ export function QuetesScreen() {
   }, [defiModeActive]);
 
   const addDefiSuggestions = () => {
-    setDefiSuggestedIds(prev => [...prev, ...pickRandomDefis(3, prev)]);
+    // Trois défis en attente au plus.
+    setDefiSuggestedIds(prev => [...prev, ...pickRandomDefis(3, prev).slice(0, Math.max(0, 3 - prev.filter(id => !defiDoneIds.includes(id)).length))]);
   };
 
   // Coût réellement appliqué à la complétion (bonus +1 déjà inclus, cf. data/defi.ts).
@@ -423,12 +424,15 @@ export function QuetesScreen() {
     setPhase('basket');
   };
 
-  // Avec le mode Défi, ce sont des défis. Sinon des quêtes ordinaires, ajoutées sans toucher à ce qui est déjà là.
-  const plusDeSuggestions = () => {
-    if (defiModeActive) return addDefiSuggestions();
+  // « Des idées » : on montre, la personne choisit. Rien ne s'ajoute tout seul.
+  const chercherIdees = (vues: number[]) => {
     const { todayBasket: panier, todayDoneIds, bonbonsCurrent: dispo } = useStore.getState();
     const promis = panier.filter(q => q.type !== 'repos' && !todayDoneIds.includes(q.id)).reduce((somme, q) => somme + getCost(q), 0);
-    useStore.setState({ todayBasket: [...panier, ...quetesEnPlus({ ...contexteDe(dispo), bonbons: Math.max(0, dispo - promis) }, panier)] });
+    return quetesEnPlus({ ...contexteDe(dispo), bonbons: Math.max(0, dispo - promis) }, [...panier, ...vues.map(id => ({ id, label: '' }))]) as Quete[];
+  };
+  const ajouterIdees = (choix: Quete[]) => {
+    const { todayBasket: panier } = useStore.getState();
+    useStore.setState({ todayBasket: [...panier, ...choix.filter(q => !panier.some(p => p.id === q.id))] });
   };
 
   // Sommeil + chips passés : une nuit correcte et rien de particulier. Déjà fait aujourd'hui : rien ne bouge.
@@ -565,11 +569,13 @@ export function QuetesScreen() {
         ? sickModeActive ? 'Quêtes douces, récompenses ×2' : 'Quêtes plus douces et reposantes'
         : undefined}
       aller={page => nav.navigate(page)}
+      chercherIdees={chercherIdees}
+      ajouterIdees={ajouterIdees}
       noter={() => setPhase('taches')}
       refaireLeTest={refaireLeTest}
       supplements={{
         jeune: jeuneActiveToday ? { titre: jeuneWindow ? WINDOW_TITLES[jeuneWindow] : 'Hors fenêtre dédiée', quetes: visibleJeuneQuests, faites: doneJeune, basculer: toggleJeuneQuest } : undefined,
-        defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: plusDeSuggestions },
+        defis: { liste: defiModeActive ? suggestedDefis : [], faits: defiDoneIds, basculer: toggleDefiQuest, retirer: dismissDefi, proposer: () => { if (defiModeActive) addDefiSuggestions(); } },
       }}
     />
     {pageDePause}

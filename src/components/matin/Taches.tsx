@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
+import { Pressable, ScrollView, Text, View } from '../../nuit/rn';
 import { cle, deviner, Tache } from '../../data/taches';
 import { useStore } from '../../store/useStore';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
@@ -9,6 +9,7 @@ import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire, Echelle, LienDiscret } from '../boutons';
 import { useMotBonbon } from '../quetes/bonbons';
 import { ChoixEcheance } from '../quetes/Echeance';
+import { NomQuete, Partie } from '../quetes/Formulaire';
 import { FenetreRoutines } from '../quetes/FenetreRoutines';
 import { nomEcheance } from '../../data/echeance';
 import { effectiveDateStr } from '../../store/useStore';
@@ -71,13 +72,15 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
         )}
 
         <View style={styles.carte}>
-          <TextInput value={nom} onChangeText={setNom} onSubmitEditing={ajouter} returnKeyType="done" maxLength={80} accessibilityLabel="Ma tâche"
-            placeholder="Par exemple : finir mon dessin" placeholderTextColor="#B98A98" style={[text(17, berryFonts.bouton), styles.saisie]} />
-          <Text style={[text(15, berryFonts.titre), styles.question]}>Ça te demande combien d’énergie ?</Text>
-          <Echelle valeur={cout} min={0} onChange={setCout} question="Ça te demande combien d’énergie ?" gauche="très facile" droite="très dur" />
-          <Text style={[text(14, berryFonts.bouton), styles.aide]}>{mot(cout)}</Text>
-          <Text style={[text(15, berryFonts.titre), styles.question]}>C’est pour quand ?</Text>
-          <ChoixEcheance valeur={echeance} onChange={setDate} />
+          <Partie premiere>
+            <NomQuete value={nom} onChangeText={setNom} onSubmitEditing={ajouter} maxLength={80} variation={-cout} accessibilityLabel="Ma tâche" placeholder="Ex. : finir mon dessin" />
+          </Partie>
+          <Partie titre="Ça te prend combien d’énergie ?">
+            <Echelle valeur={cout} min={0} onChange={setCout} question="Ça te prend combien d’énergie ?" gauche="Rien" droite="Beaucoup" />
+          </Partie>
+          <Partie titre="C’est pour quand ?">
+            <ChoixEcheance valeur={echeance} onChange={setDate} />
+          </Partie>
           <BoutonSecondaire compact label="Ajouter" disabled={!saisie} onPress={ajouter} />
         </View>
       </ScrollView>
@@ -99,11 +102,9 @@ const styles = StyleSheet.create({
   ligne: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: c.papier, borderRadius: 16, paddingLeft: 14, paddingRight: 4, minHeight: 48 },
   nom: { flex: 1, paddingVertical: 8 },
   enlever: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  carte: { backgroundColor: c.papier, borderRadius: 20, padding: 14, gap: 12 },
-  saisie: { minHeight: 48, borderBottomWidth: 2, borderColor: '#EFB3CB', color: c.texte },
+  carte: { backgroundColor: c.papier, borderRadius: 28, padding: 18, gap: 12, boxShadow: `0px 5px 0px ${c.ombre}` },
   rangee: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   choix: { minHeight: 44, minWidth: 86, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: '#D9254A', alignItems: 'center', justifyContent: 'center' },
-  question: { color: c.titre, textAlign: 'center', marginBottom: -4 },
   centre: { textAlign: 'center' },
   bas: { paddingHorizontal: 18, paddingTop: 8, gap: 4, width: '100%', maxWidth: 420, alignSelf: 'center' },
 });
