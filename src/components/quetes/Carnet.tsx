@@ -1,15 +1,14 @@
 import React from 'react';
-import { ImageSourcePropType, StyleSheet, Text as TexteFixe } from 'react-native';
-import { Image, Text, View } from '../../nuit/rn';
+import { StyleSheet } from 'react-native';
+import { Text, View } from '../../nuit/rn';
 import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from '../boutons/BoutonImage';
-import { imageNette } from '../boutons/imageNette';
-import { Visuel, VISUELS } from '../boutons/visuels';
+import { Visuel } from '../boutons/visuels';
 import { lavande } from './bonbons';
-import { CALME } from './dessins';
+import { CALME, LIGNES } from './dessins';
 import { LigneQuete } from './LigneQuete';
 import { importanceDe, Importance, Listes, Onglet, Quete } from './types';
 import { PRIORITES } from './priorites';
@@ -19,10 +18,11 @@ import { useGlisser } from './useGlisser';
 
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
 const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }];
-const DESSIN: Record<Onglet, ImageSourcePropType> = {
-  faire: require('../../../assets/quetes/onglet_faire.webp'),
-  coince: require('../../../assets/quetes/onglet_coince.webp'),
-  finies: require('../../../assets/quetes/onglet_finies.webp'),
+/** La case choisie prend la couleur de son tissu. */
+const TISSU: Record<Onglet, Visuel[]> = {
+  faire: LIGNES.jaune,
+  coince: [{ l: 200, h: 54, source: require('../../../assets/pages/cf-l-livre.webp') }],
+  finies: LIGNES.verte,
 };
 const VIDE: Record<Onglet, string> = {
   faire: 'Rien à faire ici.',
@@ -64,12 +64,12 @@ export function EnTeteCarnet({ listes, onglet, onOnglet, glissement }: Pick<Prop
   const { geste, survol } = glissement;
   return (
     <View style={!calm && styles.enTete}>
-      <View style={[styles.onglets, !calm && styles.dessins]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
-        {NOMS.map(([id, nom]) => {
+      <View style={[styles.onglets, !calm && styles.sommaire]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
+        {NOMS.map(([id, nom], i) => {
           const actif = id === onglet;
           const label = `${nom} · ${listes[id].length}`;
           return (
-            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
+            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, !calm && i > 0 && styles.pli, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
               {calm ? (
                 <BoutonImage
                   label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
@@ -78,14 +78,12 @@ export function EnTeteCarnet({ listes, onglet, onOnglet, glissement }: Pick<Prop
                   <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: lavande.bouton }]}>{label}</Text>
                 </BoutonImage>
               ) : (
-                <BoutonImage label={label} role="tab" selected={actif} onPress={() => onOnglet(id)} visuels={RIEN} style={styles.case}>
-                  {/* Comme dans le menu : le dessin choisi est plus grand. */}
-                  <View style={styles.place}>
-                    <Image source={DESSIN[id]} accessible={false} resizeMode="contain" style={actif ? styles.grand : styles.petit} />
-                    <View style={styles.nombre}><TexteFixe style={[text(14, berryFonts.titre), styles.chiffre]}>{listes[id].length}</TexteFixe></View>
-                  </View>
-                  <Text numberOfLines={1} style={[text(16, berryFonts.bouton), { color: actif ? c.titre : c.texte }]}>{nom}</Text>
-                  <Image source={imageNette(VISUELS.vague[0].source)} accessible={false} resizeMode="stretch" style={[styles.vague, !actif && styles.cachee]} />
+                <BoutonImage
+                  label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
+                  visuels={RIEN} visuelsChoisis={TISSU[id]} style={styles.case}
+                >
+                  <Text style={[text(27, berryFonts.titre), { color: actif ? c.texte : c.secondaire }]}>{listes[id].length}</Text>
+                  <Text numberOfLines={1} style={[text(15.5, berryFonts.bouton), { color: actif ? c.texte : c.secondaire }]}>{nom}</Text>
                 </BoutonImage>
               )}
             </View>
@@ -147,15 +145,9 @@ const styles = StyleSheet.create({
   onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
   // En Normal : un papier dont le haut reste accroché quand la liste défile.
   enTete: { paddingTop: 10, paddingHorizontal: 10, paddingBottom: 6, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.papier, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
-  dessins: { paddingHorizontal: 0, alignItems: 'flex-end' },
-  case: { minHeight: 92, justifyContent: 'flex-end' },
-  place: { height: 58, justifyContent: 'flex-end' },
-  grand: { width: 58, height: 58 },
-  petit: { width: 42, height: 42, opacity: 0.8 },
-  nombre: { position: 'absolute', right: -12, top: 0, minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9254A' },
-  chiffre: { color: '#FFFFFF' },
-  vague: { width: 64, height: 9 },
-  cachee: { opacity: 0 },
+  sommaire: { paddingHorizontal: 0, gap: 0, alignItems: 'stretch', marginBottom: 8 },
+  pli: { borderLeftWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6', borderRadius: 0 },
+  case: { minHeight: 76, marginHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
   aideCalme: { marginTop: -3, paddingTop: 10, backgroundColor: c.papier, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
   pagePosee: { paddingTop: 6, borderRadius: 0, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
   onglet: { flex: 1, borderRadius: 18 },
