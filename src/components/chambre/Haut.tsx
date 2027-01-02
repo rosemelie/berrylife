@@ -10,6 +10,9 @@ import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BulleCompagnon } from '../boutons';
 import type { Taille } from '../boutons/FondImage';
 import { ZoneCaresse } from '../entree/objets';
+import { estBas } from '../../data/bonbonStades';
+import { useMotBonbon } from '../quetes/bonbons';
+import { BocalBonbons } from '../quetes/BoiteBonbons';
 
 const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
@@ -36,8 +39,12 @@ interface Props {
 /** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
 export function Haut({ page, k, parler, descendre, question, maintenant }: Props) {
   const { text, calm } = useBerryStyle();
-  const { companion, userName } = useStore();
-  const { nom, corps, content, bulle } = DESSINS_COMPAGNONS[companion];
+  const { companion, userName, bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
+  const mot = useMotBonbon();
+  const { nom, bulle, tient: pose, ...debout } = DESSINS_COMPAGNONS[companion];
+  // Bas, et la personne ne veut pas le voir : il garde les bras le long du corps, sans bocal.
+  const tient = hideIfLow && estBas(reste, bonbonsMax) ? undefined : pose;
+  const { corps, content } = tient ?? debout;
   const immobile = useSansAnimation();
   const mouvement = !useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
@@ -136,6 +143,14 @@ export function Haut({ page, k, parler, descendre, question, maintenant }: Props
             <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={[styles.plein, { opacity: (merci && content) || cligne ? 0 : 1 }]} />
             {ferme && <Image source={ferme} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: cligne ? 1 : 0 }]} />}
             {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
+            {tient && (
+              <>
+                <View style={[styles.bocal, { left: 109 * kc, top: 277 * kc }]}>
+                  <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={0.54 * kc} onTenir={() => {}} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+                </View>
+                <Image source={tient.bras} accessible={false} resizeMode="contain" style={styles.plein} />
+              </>
+            )}
           </Animated.View>
           <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * kc} onCaresse={caresser} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Chatouiller le ventre de ${nom}`} onPress={chatouiller} style={cadre(120, 146, 150, 100)} />
@@ -185,6 +200,7 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
+  bocal: { position: 'absolute', pointerEvents: 'none' },
   maintenant: { alignSelf: 'stretch', minHeight: 62 },
   decor: { position: 'absolute', pointerEvents: 'none' },
   dessin: { pointerEvents: 'none' },

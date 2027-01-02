@@ -11,6 +11,8 @@ interface DessinCompagnon {
   content?: ImageSourcePropType;
   /** Les yeux fermés, pour cligner sur l'accueil. */
   ferme?: ImageSourcePropType;
+  /** Le bocal du jour dans ses bras : le corps sans bras, puis les bras, à poser par-dessus le bocal. */
+  tient?: { corps: ImageSourcePropType; content: ImageSourcePropType; bras: ImageSourcePropType };
   /** Première phrase ; « @ » est remplacé par le prénom. */
   bonjour: string;
 }
@@ -19,6 +21,7 @@ export const DESSINS_COMPAGNONS: Record<CompanionKey, DessinCompagnon> = {
   cherry: {
     bulle: 'cherry', nom: 'Chérie', bonjour: 'Coucou @ ! Je suis là. On fait quoi ?',
     corps: require('../../assets/dessins/pn-ch-a.webp'), content: require('../../assets/dessins/pn-ch-b.webp'),
+    tient: { corps: require('../../assets/dessins/pn-ch-a-bocal.webp'), content: require('../../assets/dessins/pn-ch-b-bocal.webp'), bras: require('../../assets/dessins/pn-ch-bras.webp') },
   },
   berry: { bulle: 'berry', nom: 'Berry', bonjour: 'Salut @. On commence par quoi ?', corps: require('../../assets/dessins/pn-p-berry.webp') },
   memelou: { bulle: 'memelou', nom: 'Meme-lou', bonjour: 'Coucou @ !! Trop contente de te voir !', corps: require('../../assets/dessins/pn-p-memelou.webp') },
