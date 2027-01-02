@@ -7,6 +7,7 @@ import { PasserFil } from '../components/parcours/Champs';
 import { useEspace } from '../components/parcours/Fil';
 import { CherieDebout, PageParcours } from '../components/parcours/PageParcours';
 import { Sachets } from '../components/parcours/Questions';
+import { Tissus } from '../components/parcours/Tissus';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
 import { NB_QUESTIONS, QUESTIONS, QUESTION_REGLAGES, REGLAGE, NOURRITURE_VISIBLE, Reponses, classement, confortsConseilles, premiers } from '../data/questionnaire';
 import { useBerryStyle } from '../hooks/useBerryStyle';
@@ -15,6 +16,9 @@ import { useTaillePage } from '../hooks/useTaillePage';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
+
+/** À partir de la question 7, les réponses sont cousues sur des tissus. */
+const PREMIERE_TISSUS = 6;
 
 /** Les dix questions, puis la rencontre avec le compagnon. Les réponses ne sont pas gardées. */
 export function OnboardingScreen() {
@@ -44,15 +48,17 @@ export function OnboardingScreen() {
     const label = pts > 0 ? t.nsp : t.rien;
     const { titre, options: toutes } = t.questions[n];
     const options = reglages && !NOURRITURE_VISIBLE ? toutes.filter((_, i) => i !== REGLAGE.nourriture) : toutes;
+    const choix = options.map((texte, i) => ({ id: String(i), label: texte, icone: icones?.[i] }));
+    // Au-delà du nombre permis, la plus ancienne réponse s’en va.
+    const toucher = (id: string) => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : [...pris, i].slice(-max)); };
+    // Les quatre dernières pages : les tissus de la valise, sur le pique-nique. En Overstimulated, le fil ne change pas.
+    const tissus = !calm && n >= PREMIERE_TISSUS;
     return (
-      <PageParcours cle={`q${n}`} titre={titre} aide={aide} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={progres} retour={retour} suivant={suivant}>
-        <Sachets
-          options={options.map((texte, i) => ({ id: String(i), label: texte, icone: icones?.[i] }))} choisis={pris.map(String)}
-          // Au-delà du nombre permis, la plus ancienne réponse s’en va.
-          onToucher={id => { const i = Number(id); noter(pris.includes(i) ? pris.filter(x => x !== i) : [...pris, i].slice(-max)); }}
-          unique={max === 1} liste={!icones}
-        />
-        {calm ? <PasserFil label={label} onPress={passer} /> : <View style={styles.pastille}><LienDiscret label={label} onPress={passer} /></View>}
+      <PageParcours cle={`q${n}`} titre={titre} aide={aide} papier={tissus ? 'feuille' : 'carte'} trajet="perles" lignes={calm ? 2 : tissus ? undefined : 3} decor={tissus ? 'pique' : 'nappe'} progres={progres} retour={retour} suivant={suivant}>
+        {tissus
+          ? <Tissus options={choix} choisis={pris.map(String)} onToucher={toucher} unique={max === 1} colonnes={choix.length > 6} depart={n - PREMIERE_TISSUS} />
+          : <Sachets options={choix} choisis={pris.map(String)} onToucher={toucher} unique={max === 1} liste={!icones} />}
+        {calm ? <PasserFil label={label} onPress={passer} /> : <View style={[styles.pastille, tissus && styles.sansPastille]}><LienDiscret label={label} onPress={passer} /></View>}
       </PageParcours>
     );
   }
@@ -125,6 +131,7 @@ export function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   pastille: { alignSelf: 'center', marginTop: 14, paddingHorizontal: 18, paddingBottom: 4, borderRadius: 26, backgroundColor: c.papier },
+  sansPastille: { marginTop: 0, backgroundColor: 'transparent' },
   compagnon: { width: '100%', height: '100%' },
   sansDessin: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   bientot: { textAlign: 'center', color: c.secondaire, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26, backgroundColor: c.papier },
