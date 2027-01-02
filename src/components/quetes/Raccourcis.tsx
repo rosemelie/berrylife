@@ -6,9 +6,9 @@ import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
 const TUILES = {
   noter: { label: 'Ma liste du jour', tissu: require('../../../assets/pages/cf-p-cloche.webp'), dessin: require('../../../assets/menu/quetes.webp') },
-  routines: { label: 'Mes routines', tissu: require('../../../assets/pages/cf-p-tel.webp'), dessin: require('../../../assets/pages/cf-i-cloche.webp') },
+  routines: { label: 'Mes routines', tissu: require('../../../assets/pages/cf-p-tel.webp'), dessin: require('../../../assets/pages/cf-i-dents.webp') },
   focus: { label: 'Mode focus', tissu: require('../../../assets/pages/cf-p-escargot.webp'), dessin: require('../../../assets/pages/cf-i-focus.webp') },
-  idees: { label: 'Me faire du bien', tissu: require('../../../assets/pages/cf-p-coeurs.webp'), dessin: require('../../../assets/pages/cf-i-idee.webp') },
+  idees: { label: 'Idées de pause', tissu: require('../../../assets/pages/cf-p-coeurs.webp'), dessin: require('../../../assets/pages/cf-i-idee.webp') },
 };
 type Tuile = keyof typeof TUILES;
 

@@ -17,6 +17,13 @@ export const PAR_TYPE: Record<string, { ligne: keyof typeof LIGNES; bonbon: Coul
   repos: { ligne: 'verte', bonbon: 'vert' },
   attaque: { ligne: 'creme', bonbon: 'peche' },
 };
+/** Une quête ouverte : un seul bloc de sa couleur, avec ses étapes et ses boutons. */
+const BLOC: Record<string, { bord: string; fond: string }> = {
+  routine: { bord: '#8CC4E8', fond: '#EEF7FD' },
+  mission: { bord: '#EBC257', fond: '#FFF9E6' },
+  repos: { bord: '#9CCB74', fond: '#F2F9EA' },
+  attaque: { bord: '#E8B184', fond: '#FFF5EC' },
+};
 export const DEFAUT = { ligne: 'creme', bonbon: 'lilas' } as const;
 
 const MAINTIEN_MS = 350;
@@ -88,6 +95,7 @@ export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onP
     });
   }, []);
 
+  const bloc = BLOC[type] ?? BLOC.attaque;
   const style = PAR_TYPE[type] ?? DEFAUT;
   const energie = variation ? `, ${variation > 0 ? 'rend' : 'demande'} ${mot(Math.abs(variation))}` : '';
   const toucher = onPress && {
@@ -108,7 +116,7 @@ export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onP
   );
 
   return (
-    <View style={absente && styles.absente}>
+    <View style={[absente && styles.absente, ouverte && !calm && [styles.bloc, { borderColor: bloc.bord, backgroundColor: bloc.fond }]]}>
       <View
         ref={ligne} style={[styles.ligne, !onCrayon && styles.sansCrayon]}
         onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
@@ -155,6 +163,7 @@ export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onP
 const SANS_SELECTION = (Platform.OS === 'web' ? { userSelect: 'none', WebkitTouchCallout: 'none', touchAction: 'pan-y' } : {}) as ViewStyle;
 
 const styles = StyleSheet.create({
+  bloc: { borderWidth: 3, borderRadius: 28, padding: 3, paddingBottom: 10, marginVertical: 5 },
   absente: { opacity: 0.25 },
   ligne: { minHeight: 60, flexDirection: 'row', alignItems: 'center', paddingRight: 3, paddingBottom: 6 },
   sansCrayon: { paddingRight: 14 },

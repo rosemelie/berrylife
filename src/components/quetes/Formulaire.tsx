@@ -20,7 +20,7 @@ import { Genre, GENRES, Importance } from './types';
 /** Un morceau de tissu et un dessin au crayon par genre, de la couleur de la quête dans la liste. */
 export const TISSUS: Record<Genre, { tissu: ImageSourcePropType; dessin: ImageSourcePropType }> = {
   mission: { tissu: require('../../../assets/pages/cf-p-cloche.webp'), dessin: require('../../../assets/menu/quetes.webp') },
-  routine: { tissu: require('../../../assets/pages/cf-p-tel.webp'), dessin: require('../../../assets/pages/cf-i-cloche.webp') },
+  routine: { tissu: require('../../../assets/pages/cf-p-tel.webp'), dessin: require('../../../assets/pages/cf-i-dents.webp') },
   attaque: { tissu: require('../../../assets/pages/cf-p-livre.webp'), dessin: require('../../../assets/quetes/radis-enrage.webp') },
   repos: { tissu: require('../../../assets/pages/cf-p-coeurs.webp'), dessin: require('../../../assets/pages/cf-i-lune.webp') },
 };

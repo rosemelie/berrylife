@@ -55,7 +55,9 @@ export function useGlisser(deposer: (q: Quete, depuis: Onglet, vers: Onglet) => 
         const [fond, place, ...cadres] = await Promise.all([page.current, ligne.current, ...ids.map(id => onglets.current[id] ?? null)].map(mesurer));
         if (tenue.current !== prise || !fond || !place) return;
         // Sur petit écran, les onglets sont parfois plus haut que l'écran : on les ramène.
-        const trop = Math.min(0, (cadres[0]?.y ?? 0) - fond.y - HAUT);
+        const ecart = (cadres[0]?.y ?? 0) - fond.y;
+        // Déjà visibles, ou accrochés en haut : rien ne bouge.
+        const trop = ecart >= -1 ? 0 : ecart - HAUT;
         const remonte = Math.min(decale.current, -trop);
         if (remonte > 0) defilement.current?.scrollTo({ y: decale.current - remonte, animated: false });
         zones.current = ids.flatMap((id, i) => { const c = cadres[i]; return c ? [[id, { ...c, y: c.y + remonte }] as [Onglet, Cadre]] : []; });

@@ -8,9 +8,9 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTheme } from '../../hooks/useTheme';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, BoutonRond, LienDiscret } from '../boutons';
+import { BoutonPrincipal, BoutonRond, BoutonSecondaire, LienDiscret } from '../boutons';
 import { BandeBonbons } from './BandeBonbons';
-import { Carnet } from './Carnet';
+import { EnTeteCarnet, ListeCarnet } from './Carnet';
 import { Fantome } from './Fantome';
 import { LigneQuete } from './LigneQuete';
 import { ProprietesPage } from './PageQuetes';
@@ -50,19 +50,30 @@ export function PageNormale(p: ProprietesPage) {
   };
   // Le lien fait comme le glissement, pour qui ne peut pas maintenir et glisser.
   const ailleurs = onglet === 'coince' ? 'faire' : 'coince';
+  const boutons = (q: Quete, suite: () => void, label: string) => (
+    <View style={styles.boutons}>
+      <BoutonSecondaire compact label={label} onPress={suite} style={styles.second} />
+      <BoutonPrincipal compact label="C’est fait !" onPress={() => finir(q)} style={styles.premier} />
+    </View>
+  );
   const dessous = (q: Quete) => q.id === ouverte && (
     <>
-      <SousQuete quete={q} />
-      <BoutonPrincipal label="C’est fait !" onPress={() => finir(q)} style={styles.fait} />
-      <LienDiscret label={ailleurs === 'coince' ? 'Ça coince' : 'Remettre dans « À faire »'} onPress={() => { setOuverte(null); p.deposer(q, onglet, ailleurs); }} />
+      <SousQuete quete={q} sansEditer />
+      {boutons(q, () => { setOuverte(null); p.deposer(q, onglet, ailleurs); }, ailleurs === 'coince' ? 'Ça coince' : 'À refaire')}
     </>
   );
+  const avecListe = !seule && !!total;
+  const carnet = {
+    listes, onglet, onOnglet: (o: Onglet) => { setOnglet(o); setOuverte(null); }, variation, glissement, deposer: p.deposer, modifier: p.modifier,
+    toucher: (q: Quete) => setOuverte(ouverte === q.id ? null : q.id), dessous,
+  };
 
   return (
     <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: darkMode ? th.bg : '#FDEFF3' }]}>
       {darkMode && <LinearGradient colors={NUIT.degrade} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />}
       <View ref={geste.page} collapsable={false} style={styles.page}>
-        <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu}>
+        <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu} stickyHeaderIndices={avecListe ? [1] : undefined}>
+          <View style={styles.colonne}>
           <View style={styles.entete}>
             <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
@@ -77,9 +88,9 @@ export function PageNormale(p: ProprietesPage) {
               {duMoment && <Text style={[text(16, berryFonts.bouton), styles.message, { color: doux }]}>Une seule à la fois. On commence par celle-ci ?</Text>}
               {duMoment ? (
                 <View style={styles.papier}>
-                  <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} onCrayon={() => p.modifier(duMoment)}>
-                    <SousQuete quete={duMoment} />
-                    <BoutonPrincipal label="C’est fait !" onPress={() => finir(duMoment)} style={styles.fait} />
+                  <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} ouverte onCrayon={() => p.modifier(duMoment)}>
+                    <SousQuete quete={duMoment} sansEditer />
+                    {boutons(duMoment, () => p.deposer(duMoment, 'faire', 'coince'), 'Ça coince')}
                   </LigneQuete>
                 </View>
               ) : <Text style={[text(17, berryFonts.bouton), styles.message, { color: doux }]}>Rien à faire.</Text>}
@@ -92,15 +103,16 @@ export function PageNormale(p: ProprietesPage) {
             <>
               <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
               <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
-              {!!total && (
-                <Carnet
-                  listes={listes} onglet={onglet} onOnglet={o => { setOnglet(o); setOuverte(null); }} variation={variation}
-                  glissement={glissement} deposer={p.deposer} modifier={p.modifier}
-                  toucher={q => setOuverte(ouverte === q.id ? null : q.id)} dessous={dessous}
-                />
-              )}
-              <Supplements {...p.supplements} titre={titre} doux={doux} />
             </>
+          )}
+          </View>
+          {/* Les onglets et la flèche restent en haut pendant que la liste défile. */}
+          {avecListe && <EnTeteCarnet {...carnet} />}
+          {!seule && (
+            <View style={styles.colonne}>
+              {avecListe && <ListeCarnet {...carnet} />}
+              <Supplements {...p.supplements} titre={titre} doux={doux} />
+            </View>
           )}
         </ScrollView>
         <Fantome enMain={enMain} vise={!!survol} geste={geste} variation={enMain ? variation(enMain.quete) : 0} />
@@ -111,12 +123,15 @@ export function PageNormale(p: ProprietesPage) {
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
+  contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40 },
+  colonne: { gap: 12 },
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
   message: { textAlign: 'center' },
-  ajouter: { minHeight: 72 },
+  ajouter: { minHeight: 72, marginBottom: 12 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
-  fait: { marginHorizontal: 20, marginTop: 2, marginBottom: 6 },
+  boutons: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, paddingTop: 4 },
+  second: { flexGrow: 2, flexBasis: 100 },
+  premier: { flexGrow: 3, flexBasis: 130 },
   liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: 12 },
 });

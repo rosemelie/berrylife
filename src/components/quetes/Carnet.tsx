@@ -1,13 +1,15 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
-import { Text, View } from '../../nuit/rn';
+import { ImageSourcePropType, StyleSheet, Text as TexteFixe } from 'react-native';
+import { Image, Text, View } from '../../nuit/rn';
+import { useNuit } from '../../nuit/useNuit';
 import Svg, { Path } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from '../boutons/BoutonImage';
-import { Visuel } from '../boutons/visuels';
+import { imageNette } from '../boutons/imageNette';
+import { Visuel, VISUELS } from '../boutons/visuels';
 import { lavande } from './bonbons';
-import { CALME, LIGNES } from './dessins';
+import { CALME } from './dessins';
 import { LigneQuete } from './LigneQuete';
 import { importanceDe, Importance, Listes, Onglet, Quete } from './types';
 import { PRIORITES } from './priorites';
@@ -17,22 +19,22 @@ import { useGlisser } from './useGlisser';
 
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
 const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }];
-/** La case choisie prend la couleur de son tissu. */
-const TISSU: Record<Onglet, Visuel[]> = {
-  faire: LIGNES.jaune,
-  coince: [{ l: 200, h: 54, source: require('../../../assets/pages/cf-l-livre.webp') }],
-  finies: LIGNES.verte,
+const DESSIN: Record<Onglet, ImageSourcePropType> = {
+  faire: require('../../../assets/quetes/onglet_faire.webp'),
+  coince: require('../../../assets/quetes/onglet_coince.webp'),
+  finies: require('../../../assets/quetes/onglet_finies.webp'),
 };
 const VIDE: Record<Onglet, string> = {
   faire: 'Rien à faire ici.',
-  coince: 'Maintiens une quête, puis glisse-la sur «\u00a0Ça\u00a0coince\u00a0».',
+  coince: 'Rien ne coince.',
   finies: 'Ce que tu finis viendra ici.',
 };
 
 /** Comment ranger une quête ailleurs. */
-const AIDE: Partial<Record<Onglet, string>> = {
-  faire: 'Maintiens une quête, puis glisse-la sur «\u00a0Ça\u00a0coince\u00a0» ou «\u00a0Finies\u00a0».',
-  coince: 'Maintiens une quête, puis glisse-la sur «\u00a0À\u00a0faire\u00a0» ou «\u00a0Finies\u00a0».',
+const AIDE: Record<Onglet, string> = {
+  faire: 'Maintiens une quête, glisse-la en haut.',
+  coince: 'Maintiens une quête, glisse-la en haut.',
+  finies: 'Touche l’étoile d’une quête pour la refaire.',
 };
 
 interface Props {
@@ -50,20 +52,24 @@ interface Props {
   children?: React.ReactNode;
 }
 
-/** Les trois onglets et leur liste. On peut maintenir une quête et la poser dans un autre onglet. */
-export function Carnet({ listes, onglet, onOnglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
+/** Les trois onglets et leur liste. En Normal, la page accroche l'en-tête en haut : voir PageNormale. */
+export function Carnet(p: Props) {
+  return <View><EnTeteCarnet {...p} /><ListeCarnet {...p} /></View>;
+}
+
+/** Les onglets, et la flèche qui dit où poser une quête. */
+export function EnTeteCarnet({ listes, onglet, onOnglet, glissement }: Pick<Props, 'listes' | 'onglet' | 'onOnglet' | 'glissement'>) {
   const { calm, text } = useBerryStyle();
-  const { geste, enMain, survol } = glissement;
-  const heure = useStore(s => s.bonbonResetHour);
-  const aujourdhui = effectiveDateStr(heure);
+  const nuit = useNuit();
+  const { geste, survol } = glissement;
   return (
-    <View style={!calm && styles.bloc}>
-      <View style={[styles.onglets, !calm && styles.sommaire]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
-        {NOMS.map(([id, nom], i) => {
+    <View style={!calm && styles.enTete}>
+      <View style={[styles.onglets, !calm && styles.dessins]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
+        {NOMS.map(([id, nom]) => {
           const actif = id === onglet;
           const label = `${nom} · ${listes[id].length}`;
           return (
-            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, !calm && i > 0 && styles.pli, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
+            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
               {calm ? (
                 <BoutonImage
                   label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
@@ -72,26 +78,37 @@ export function Carnet({ listes, onglet, onOnglet, variation, glissement, depose
                   <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: lavande.bouton }]}>{label}</Text>
                 </BoutonImage>
               ) : (
-                <BoutonImage
-                  label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
-                  visuels={RIEN} visuelsChoisis={TISSU[id]} style={styles.case}
-                >
-                  <Text style={[text(27, berryFonts.titre), { color: actif ? c.texte : c.secondaire }]}>{listes[id].length}</Text>
-                  <Text numberOfLines={1} style={[text(15.5, berryFonts.bouton), { color: actif ? c.texte : c.secondaire }]}>{nom}</Text>
+                <BoutonImage label={label} role="tab" selected={actif} onPress={() => onOnglet(id)} visuels={RIEN} style={styles.case}>
+                  {/* Comme dans le menu : le dessin choisi est plus grand. */}
+                  <View style={styles.place}>
+                    <Image source={DESSIN[id]} accessible={false} resizeMode="contain" style={actif ? styles.grand : styles.petit} />
+                    <View style={styles.nombre}><TexteFixe style={[text(14, berryFonts.titre), styles.chiffre]}>{listes[id].length}</TexteFixe></View>
+                  </View>
+                  <Text numberOfLines={1} style={[text(16, berryFonts.bouton), { color: actif ? c.titre : c.texte }]}>{nom}</Text>
+                  <Image source={imageNette(VISUELS.vague[0].source)} accessible={false} resizeMode="stretch" style={[styles.vague, !actif && styles.cachee]} />
                 </BoutonImage>
               )}
             </View>
           );
         })}
       </View>
+      {/* Toujours là : sans cette phrase, rien ne dit qu'une quête se déplace. */}
+      <View style={[styles.aide, calm && styles.aideCalme]}>
+        <Svg style={styles.fixe} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={calm ? lavande.lien : nuit ? '#F0609A' : c.titre} strokeWidth={3.2} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 20V5M6 11l6-6l6 6" /></Svg>
+        <Text style={[text(15, berryFonts.bouton), styles.motAide, { color: calm ? lavande.doux : c.secondaire }]}>{AIDE[onglet]}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** La liste de l'onglet choisi. */
+export function ListeCarnet({ listes, onglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
+  const { calm, text } = useBerryStyle();
+  const { geste, enMain } = glissement;
+  const heure = useStore(s => s.bonbonResetHour);
+  const aujourdhui = effectiveDateStr(heure);
+  return (
       <View style={[styles.page, calm ? styles.pageCalme : styles.pagePosee]}>
-        {/* Sans cette phrase, rien ne dit qu'une quête se déplace. */}
-        {!!AIDE[onglet] && !!listes[onglet].length && (
-          <View style={styles.aide}>
-            <Svg style={styles.fixe} width={26} height={26} viewBox="0 0 24 24" fill="none" stroke={calm ? lavande.lien : c.titre} strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round"><Path d="M12 20V5M6 11l6-6l6 6" /></Svg>
-            <Text style={[text(15, berryFonts.bouton), styles.motAide, { color: calm ? lavande.doux : c.secondaire }]}>{AIDE[onglet]}</Text>
-          </View>
-        )}
         {listes[onglet].map((q, i) => (
           <React.Fragment key={q.id}>
           {/* L'affiche des priorités : un titre avant chaque groupe de « À faire ». */}
@@ -112,7 +129,6 @@ export function Carnet({ listes, onglet, onOnglet, variation, glissement, depose
         {!listes[onglet].length && <Text style={[text(16, berryFonts.bouton), styles.vide, calm && styles.videCalme]}>{VIDE[onglet]}</Text>}
         {children}
       </View>
-    </View>
   );
 }
 
@@ -129,20 +145,27 @@ function TitrePriorite({ importance }: { importance: Importance }) {
 const styles = StyleSheet.create({
   priorite: { alignSelf: 'flex-start', marginTop: 6, marginBottom: 2, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14 },
   onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
-  // Un seul papier : le sommaire en haut, la liste dessous.
-  bloc: { borderRadius: 22, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
-  sommaire: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8, gap: 0, alignItems: 'stretch', borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
-  pli: { borderLeftWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6', borderRadius: 0 },
-  case: { minHeight: 76, marginHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
-  pagePosee: { marginTop: 0, boxShadow: 'none', backgroundColor: 'transparent' },
+  // En Normal : un papier dont le haut reste accroché quand la liste défile.
+  enTete: { paddingTop: 10, paddingHorizontal: 10, paddingBottom: 6, borderTopLeftRadius: 22, borderTopRightRadius: 22, backgroundColor: c.papier, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
+  dessins: { paddingHorizontal: 0, alignItems: 'flex-end' },
+  case: { minHeight: 92, justifyContent: 'flex-end' },
+  place: { height: 58, justifyContent: 'flex-end' },
+  grand: { width: 58, height: 58 },
+  petit: { width: 42, height: 42, opacity: 0.8 },
+  nombre: { position: 'absolute', right: -12, top: 0, minWidth: 25, height: 25, borderRadius: 13, paddingHorizontal: 5, alignItems: 'center', justifyContent: 'center', backgroundColor: '#D9254A' },
+  chiffre: { color: '#FFFFFF' },
+  vague: { width: 64, height: 9 },
+  cachee: { opacity: 0 },
+  aideCalme: { marginTop: -3, paddingTop: 10, backgroundColor: c.papier, borderTopLeftRadius: 20, borderTopRightRadius: 20 },
+  pagePosee: { paddingTop: 6, borderRadius: 0, borderBottomLeftRadius: 22, borderBottomRightRadius: 22 },
   onglet: { flex: 1, borderRadius: 18 },
   vise: { boxShadow: `0px 0px 0px 3px ${c.titre}` },
   viseCalme: { boxShadow: `0px 0px 0px 3px ${lavande.lien}` },
   bouton: { minHeight: 46, paddingHorizontal: 4, paddingVertical: 6 },
   actif: { minHeight: 50 },
   centre: { textAlign: 'center' },
-  page: { marginTop: -3, borderRadius: 20, padding: 12, gap: 3, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
-  pageCalme: { boxShadow: `0px 5px 0px ${lavande.ombre}` },
+  page: { borderRadius: 20, padding: 12, gap: 3, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  pageCalme: { borderTopLeftRadius: 0, borderTopRightRadius: 0, paddingTop: 2, boxShadow: `0px 5px 0px ${lavande.ombre}` },
   aide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingHorizontal: 6, paddingBottom: 6 },
   fixe: { flexShrink: 0 },
   motAide: { flexShrink: 1 },

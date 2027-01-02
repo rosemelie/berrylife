@@ -17,7 +17,7 @@ import { CALME as LAVANDE } from './dessins';
 import { Quete } from './types';
 
 /** Sous une quête ouverte : ses étapes à cocher, et la version mini quand il y en a une. */
-export function SousQuete({ quete }: { quete: Quete }) {
+export function SousQuete({ quete, sansEditer }: { quete: Quete; /** Le crayon de la quête change déjà ses étapes. */ sansEditer?: boolean }) {
   const { calm, text } = useBerryStyle();
   const { etapes, etapesCochees, cocherEtape, basculerMini } = useStore();
   const [decoupe, setDecoupe] = useState(false);
@@ -48,7 +48,7 @@ export function SousQuete({ quete }: { quete: Quete }) {
         {(!!quete.entiere || !!MINI[quete.id]) && (
           <LienDiscret taille={15} label={quete.entiere ? 'Version entière' : 'Version mini'} onPress={() => basculerMini(quete.id)} {...lien} />
         )}
-        {!quete.entiere && mission && <LienDiscret taille={15} label="Changer les étapes" onPress={() => setDecoupe(true)} {...lien} />}
+        {!sansEditer && !quete.entiere && mission && <LienDiscret taille={15} label="Changer les étapes" onPress={() => setDecoupe(true)} {...lien} />}
       </View>
       {decoupe && <FenetreEtapes quete={quete} onFermer={() => setDecoupe(false)} />}
     </View>
