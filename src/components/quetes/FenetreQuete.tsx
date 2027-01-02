@@ -1,9 +1,13 @@
+import { COULEURS, DESSINS_QUETES } from '../planning/commun';
+import { CouleurQuete } from '../../store/useStore';
+import { imageNette } from '../boutons/imageNette';
+import { BONBONS as BONBONS_COULEUR } from './dessins';
 import { Apparence, Moment } from '../../store/useStore';
 import { ChoixMoment } from '../planning/commun';
 import { FenetreApparence } from '../planning/FenetreApparence';
 import React, { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text as TexteFixe } from 'react-native';
-import { Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -68,11 +72,21 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
       <Partie premiere>
         <NomQuete
           genre={genre} variation={repos ? vrai : -vrai} accessibilityLabel="Nom de la quête" placeholder="Ce que tu veux faire"
+          apparence={saisie.apparence ?? depart?.apparence}
           value={saisie.nom} onChangeText={nom => { setVide(false); setSaisie(s => ({ ...s, nom })); }} onSubmitEditing={valider} maxLength={60}
         />
         {vide && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.centre, { color: c.titre }]}>Écris d’abord un nom.</Text>}
         <ChoixGenre genre={genre} onChange={g => setSaisie(s => ({ ...s, genre: g }))} />
-        <LienDiscret taille={15} label="Son dessin, sa couleur" onPress={() => setHabiller(true)} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Son dessin, sa couleur" onPress={() => setHabiller(true)} style={styles.habiller}>
+          <Image source={DESSINS_QUETES.creation.source} accessible={false} resizeMode="contain" style={styles.palette} />
+          <View style={styles.habillerTexte}>
+            <Text style={[text(16.5, berryFonts.titre), { color: calm ? lavande.titre : c.titre }]}>Son dessin, sa couleur</Text>
+            <View style={styles.pastilles}>
+              {(Object.keys(COULEURS) as CouleurQuete[]).map(k => <Image key={k} source={imageNette(BONBONS_COULEUR[k])} accessible={false} style={styles.pastille} />)}
+            </View>
+          </View>
+          <Text style={[text(28, berryFonts.titre), { color: calm ? lavande.titre : c.titre }]}>›</Text>
+        </Pressable>
         {habiller && <FenetreApparence depart={saisie.apparence ?? depart?.apparence ?? {}} onChoisir={apparence => setSaisie(s => ({ ...s, apparence }))} onFermer={() => setHabiller(false)} />}
       </Partie>
 
@@ -167,6 +181,11 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
 }
 
 const styles = StyleSheet.create({
+  habiller: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4, paddingHorizontal: 6, minHeight: 60 },
+  habillerTexte: { flex: 1, gap: 4 },
+  palette: { width: 48, height: 48 },
+  pastilles: { flexDirection: 'row', gap: 5 },
+  pastille: { width: 22, height: 22 },
   page: { ...StyleSheet.absoluteFill, zIndex: 20, backgroundColor: lavande.fond },
   contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 30, paddingTop: 26, paddingBottom: 40, gap: 12 },
   centre: { textAlign: 'center' },

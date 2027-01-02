@@ -49,9 +49,10 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
 
   const basculer = (moment: Moment) => (q: Quete) =>
     poser(posees.some(p => p.id === q.id) ? posees.filter(p => p.id !== q.id) : [...posees, { ...q, moment }]);
-  const creer = (moment: Moment) => ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine' }: SaisieQuete) => {
+  const creer = (moment: Moment) => ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine', apparence }: SaisieQuete) => {
     const q: Quete = { id: Date.now(), type: genre, label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, ...(genre === 'repos' && { reward: gain }) };
     setCreees(avant => [q, ...avant]);
+    if (apparence) s.setApparence(q.id, apparence);
     poser([...posees, { ...q, moment }]);
   };
   const enleverNuit = () => { setNuitTenue(false); s.setNuitPreparee(false); poser(posees.filter(q => q.moment !== 'nuit')); };

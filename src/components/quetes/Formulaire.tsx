@@ -1,3 +1,5 @@
+import { Apparence } from '../../store/useStore';
+import { COULEURS, useDessin } from '../planning/commun';
 import React, { useState } from 'react';
 import { ImageSourcePropType, StyleSheet, TextInputProps } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -39,15 +41,17 @@ export function Partie({ titre, premiere, children }: { titre?: string; premiere
 }
 
 /** Le nom s'écrit dans la quête elle-même, comme elle sera dans la liste. `variation` : négatif, elle demande. */
-export function NomQuete({ genre, variation, ...champ }: { genre?: Genre; variation: number } & Pick<TextInputProps, 'value' | 'onChangeText' | 'onSubmitEditing' | 'placeholder' | 'maxLength' | 'accessibilityLabel'>) {
+export function NomQuete({ genre, variation, apparence, ...champ }: { genre?: Genre; variation: number; apparence?: Apparence } & Pick<TextInputProps, 'value' | 'onChangeText' | 'onSubmitEditing' | 'placeholder' | 'maxLength' | 'accessibilityLabel'>) {
   const { calm, text } = useBerryStyle();
   const [taille, setTaille] = useState<Taille>();
   const [vise, setVise] = useState(false);
   const style = (genre && PAR_TYPE[genre]) ?? DEFAUT;
+  const monDessin = useDessin()(apparence?.dessin);
+  const couleur = apparence?.couleur;
   return (
     <View style={styles.quete} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}>
-      <FondImage visuels={LIGNES[calm ? 'calme' : style.ligne]} taille={taille} />
-      <View style={styles.rond}><Image source={imageNette(BONBONS[style.bonbon])} style={styles.bonbon} accessible={false} /></View>
+      <FondImage visuels={calm ? LIGNES.calme : couleur ? COULEURS[couleur].ligne : LIGNES[style.ligne]} taille={taille} />
+      <View style={styles.rond}><Image source={monDessin ?? imageNette(BONBONS[couleur ?? style.bonbon])} resizeMode="contain" style={styles.bonbon} accessible={false} /></View>
       <TextInput
         {...champ} returnKeyType="done" placeholderTextColor={lavande.doux}
         onFocus={() => setVise(true)} onBlur={() => setVise(false)}
