@@ -8,15 +8,13 @@ import { Haut } from '../components/chambre/Haut';
 import { ReglagesPage } from '../components/entree';
 import { hasSignificantVariation } from '../data/accalmie';
 import { useSansAnimation } from '../hooks/useSansAnimation';
-import { BoutonRond } from '../components/boutons';
 import { useProchaine } from '../hooks/useProchaine';
-import { GUIDE } from '../i18n/guide';
 import { pointFait, useStore } from '../store/useStore';
 
 /** L'accueil : la chambre du compagnon, puis le bocal et la commode en descendant. */
 export function HomeScreen() {
   const nav = useNavigation() as any;
-  const { newDayRefill, accalmieModeActive, scoreHistory, recordAccalmieVariationDetected, morningQuiz, appLanguage } = useStore();
+  const { newDayRefill, accalmieModeActive, scoreHistory, recordAccalmieVariationDetected, morningQuiz } = useStore();
   const fait = useStore(pointFait);
   const prochaine = useProchaine();
   const voirQuete = (quete?: number) => nav.navigate('Quête', { quete });
@@ -51,17 +49,15 @@ export function HomeScreen() {
     <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
         <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
-          <Haut maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Planning', { onglet: 'mois' })} />
+          <Haut question={!fait ? 'Comment vas-tu\u00A0?' : prochaine ? 'On continue\u00A0?' : 'On papote\u00A0?'} maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Planning', { onglet: 'mois' })} />
           <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirQuete={voirQuete} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} />
         </ScrollView>
       )}
-      <BoutonRond petit texte="?" label={(GUIDE[appLanguage] ?? GUIDE.fr).ouvrir} onPress={() => nav.navigate('Guide')} style={[styles.aide, { top: insets.top + 8 }]} />
       <ReglagesPage />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  aide: { position: 'absolute', left: 12, zIndex: 8 },
   page: { flex: 1, backgroundColor: '#FFDCE9' },
 });
