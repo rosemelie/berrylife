@@ -15,7 +15,7 @@ import { ProprietesSupplements } from './Supplements';
 import { Genre, importanceDe, Listes, Onglet, Quete, ranger, SaisieQuete } from './types';
 import { useGlisser } from './useGlisser';
 
-type Ecran = 'Paramètres' | 'Shop' | 'ZeroEnergie';
+type Ecran = 'Paramètres' | 'Shop' | 'ZeroEnergie' | 'Calendrier' | 'Semaine';
 
 interface Props {
   monstre: MonstreDuJour;
@@ -65,7 +65,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
 }
 
 export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, chercherIdees, ajouterIdees, ...reste }: Props) {
-  const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket, etapes, darkMode, toggleDarkMode } = useStore();
+  const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket, etapes, darkMode, toggleDarkMode, apparences, setApparence, setHeureQuete } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
   const [seule, setSeule] = useState(false);
@@ -104,10 +104,18 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
 
       {saisie && (
         <FenetreQuete
-          depart={modifiee ? { echeance: modifiee.echeance ?? '', etapes: etapes[modifiee.id] ?? ETAPES[modifiee.id], nom: modifiee.label, cout: modifiee.cost, gain: modifiee.reward ?? REWARD_MAP.repos, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
+          depart={modifiee ? { moment: modifiee.moment, heure: modifiee.heure, apparence: apparences[modifiee.id], echeance: modifiee.echeance ?? '', etapes: etapes[modifiee.id] ?? ETAPES[modifiee.id], nom: modifiee.label, cout: modifiee.cost, gain: modifiee.reward ?? REWARD_MAP.repos, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
           coutDuJour={coutDuJour} gainDuJour={gainDuJour}
           onFermer={fermer}
-          onValider={s => { if (modifiee) changer(modifiee, s); else creer(s); fermer(); }}
+          onValider={s => {
+            if (modifiee) changer(modifiee, s); else creer(s);
+            const id = modifiee?.id ?? useStore.getState().todayBasket.at(-1)?.id;
+            if (id) {
+              if (s.apparence) setApparence(id, s.apparence);
+              if (s.quand) setHeureQuete(id, s.quand.moment, s.quand.heure);
+            }
+            fermer();
+          }}
           onSupprimer={modifiee ? () => { removeQuestFromBasket(modifiee.id); fermer(); } : undefined}
         />
       )}

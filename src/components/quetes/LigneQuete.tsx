@@ -1,3 +1,5 @@
+import { Apparence } from '../../store/useStore';
+import { COULEURS, useDessin } from '../planning/commun';
 import React, { useMemo, useRef, useState } from 'react';
 import { PanResponder, Platform, StyleSheet, ViewStyle } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
@@ -48,10 +50,14 @@ interface Props {
   /** Elle est en train d'être déplacée : sa place reste vide. */
   absente?: boolean;
   children?: React.ReactNode;
+  /** Le dessin et la couleur choisis pour cette quête. */
+  apparence?: Apparence;
 }
 
 /** Une quête de la liste : en couleur en Normal, blanche en Overstimulated. */
-export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onPress, onCrayon, onEtoile, glisser, absente, children }: Props) {
+export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onPress, onCrayon, onEtoile, glisser, absente, children, apparence }: Props) {
+  const monDessin = useDessin()(apparence?.dessin);
+  const couleur = apparence?.couleur;
   const { calm, text } = useBerryStyle();
   const mot = useMotBonbon();
   const [taille, setTaille] = useState<Taille>();
@@ -111,7 +117,7 @@ export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onP
     : [];
   const etoile = (
     <View style={[styles.rond, !calm && styles.rondBlanc]}>
-      <Image source={imageNette(BONBONS[style.bonbon])} style={calm ? styles.etoileCalme : styles.etoile} accessible={false} />
+      <Image source={monDessin ?? imageNette(BONBONS[couleur ?? style.bonbon])} resizeMode="contain" style={calm ? styles.etoileCalme : styles.etoile} accessible={false} />
     </View>
   );
 
@@ -121,7 +127,7 @@ export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onP
         ref={ligne} style={[styles.ligne, !onCrayon && styles.sansCrayon]}
         onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
       >
-        <FondImage visuels={LIGNES[calm ? 'calme' : style.ligne]} taille={taille} />
+        <FondImage visuels={calm ? LIGNES.calme : couleur ? COULEURS[couleur].ligne : LIGNES[style.ligne]} taille={taille} />
         {onEtoile && (
           <Pressable accessibilityRole="button" accessibilityLabel={`Annuler : ${nom}`} onPress={onEtoile} style={styles.annuler}>{etoile}</Pressable>
         )}

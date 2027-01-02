@@ -1,3 +1,4 @@
+import { estDue, reglageDe } from '../data/planning';
 import React, { useState, useEffect, useRef } from 'react';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
 import { useStore, estChoisie, estPerso, effectiveDateStr, pointFait } from '../store/useStore';
@@ -179,7 +180,7 @@ export function QuetesScreen() {
     bonbonsCurrent, bonbonsReference, restoreBonbons, consumeBonbons, commencerJour, setJauges,
     addQuestCompleted, addGrowthPoints, toggle, reglesModeActive, sickModeActive, defiModeActive,
     jeuneModeActive, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime,
-    accalmieModeActive,
+    accalmieModeActive, bonbonResetHour,
     todayBasket,
     setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
     addCustomQuest, setEtapes, setCoutRoutine, updateQuestEcheance, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
@@ -394,10 +395,16 @@ export function QuetesScreen() {
     const { matin, bonbonResetHour } = useStore.getState();
     return matin?.date === effectiveDateStr(bonbonResetHour) ? matin.effets.map(e => e.id) : [];
   };
+  /** Les routines choisies dont c'est le jour. */
+  const routinesDues = () => {
+    const { mesRoutines, reglages, enRetard } = useStore.getState();
+    const jour = effectiveDateStr(bonbonResetHour);
+    return mesRoutines?.filter(id => enRetard.includes(id) || estDue(reglageDe(id, reglages, jour), jour)) ?? null;
+  };
   const contexteDe = (bonbons: number): Contexte => ({
     ressentis: ressentisDuMatin(),
     score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
-    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, couts: useStore.getState().coutsRoutines, bonbons, prix: cost => getCost({ cost }),
+    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: routinesDues(), couts: useStore.getState().coutsRoutines, bonbons, prix: cost => getCost({ cost }),
   });
   const proposer = (bonbons: number) => {
     const contexte = contexteDe(bonbons);

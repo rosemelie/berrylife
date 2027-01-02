@@ -5,7 +5,8 @@ import Svg, { Path } from 'react-native-svg';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
-import { useStore } from '../../store/useStore';
+import { effectiveDateStr, useStore } from '../../store/useStore';
+import { majuscule, nomJour } from '../../data/planning';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { VISUELS } from '../boutons/visuels';
@@ -15,6 +16,7 @@ const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
 const ROND = require('../../../assets/chambre/des.webp');
 const PENSER = require('../../../assets/chambre/penser.webp');
+const CALENDRIER = require('../../../assets/chambre/calendrier.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
 const CHATOUILLES = ['Ça chatouille !', 'Hihi, arrête !', 'Haha !'];
 const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
@@ -28,10 +30,14 @@ interface Props {
   k: number;
   parler: () => void;
   descendre: () => void;
+  calendrier: () => void;
 }
 
 /** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
-export function Haut({ page, k, parler, descendre }: Props) {
+export function Haut({ page, k, parler, descendre, calendrier }: Props) {
+  const evenements = useStore(s => s.evenements);
+  const jour = effectiveDateStr(useStore(s => s.bonbonResetHour));
+  const prochain = [...evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
   const { text, calm } = useBerryStyle();
   const { companion, userName } = useStore();
   const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
@@ -111,6 +117,16 @@ export function Haut({ page, k, parler, descendre }: Props) {
         ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
         : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: -MUR_VU.bas * kMur }]} />}
 
+      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon calendrier. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon calendrier'} onPress={calendrier} style={[cadre(274, 430, 110, 118), styles.calendrier]}>
+        <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 82 * k, height: 78 * k }} />
+        {prochain && (
+          <View style={styles.prochain}>
+            <Text style={[text(13, berryFonts.titre), { color: c.titre }]}>{prochain.date === jour ? 'Aujourd’hui' : majuscule(nomJour(prochain.date))}</Text>
+            <Text numberOfLines={1} style={[text(12, berryFonts.bouton), { color: c.texte }]}>{prochain.nom}</Text>
+          </View>
+        )}
+      </Pressable>
+
       {corps && (
         <>
           <View style={[cadre(115, 52, 160, 28), styles.ombre]} />
@@ -184,6 +200,8 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
+  calendrier: { alignItems: 'center' },
+  prochain: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 2.5, borderColor: '#562618', backgroundColor: c.papier, alignItems: 'center' },
   decor: { position: 'absolute', pointerEvents: 'none' },
   dessin: { pointerEvents: 'none' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },

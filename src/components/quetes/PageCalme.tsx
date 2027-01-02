@@ -123,6 +123,8 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
           <View style={styles.liens}>
             <LienDiscret label="Ma liste du jour" onPress={p.noter} vague={CALME.vague} couleur={lavande.lien} />
             <LienDiscret label="Mes routines" onPress={p.ouvrirRoutines} vague={CALME.vague} couleur={lavande.lien} />
+            <LienDiscret label="Mon calendrier" onPress={() => p.aller('Calendrier')} vague={CALME.vague} couleur={lavande.lien} />
+            <LienDiscret label="Ma semaine" onPress={() => p.aller('Semaine')} vague={CALME.vague} couleur={lavande.lien} />
           </View>
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>
             {hideIfLow && estBas(bonbonsCurrent, bonbonsMax) ? 'Vas-y doucement aujourd’hui' : bonbonsCurrent < 0 ? `Tu es à ${mot(bonbonsCurrent)}` : `Il te reste ${mot(bonbonsCurrent)}`}

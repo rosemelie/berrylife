@@ -26,7 +26,7 @@ export function PageNormale(p: ProprietesPage) {
   const { geste, enMain, survol } = glissement;
   const { text } = useBerryStyle();
   const th = useTheme();
-  const { darkMode, bonbonsCurrent } = useStore();
+  const { darkMode, bonbonsCurrent, apparences } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('faire');
   const [tenu, setTenu] = useState(false);
   /** `undefined` : rien n'a été touché, la première mission montre ses étapes. */
@@ -90,7 +90,7 @@ export function PageNormale(p: ProprietesPage) {
               {duMoment && <Text style={[text(16, berryFonts.bouton), styles.message, { color: doux }]}>{'Une seule à la fois. On commence par celle\u2011ci\u00A0?'}</Text>}
               {duMoment ? (
                 <View style={styles.papier}>
-                  <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} ouverte onCrayon={() => p.modifier(duMoment)}>
+                  <LigneQuete nom={duMoment.label} apparence={apparences[duMoment.id]} type={duMoment.type} variation={variation(duMoment)} ouverte onCrayon={() => p.modifier(duMoment)}>
                     <SousQuete quete={duMoment} sansEditer />
                     {boutons(duMoment, () => p.deposer(duMoment, 'faire', 'coince'), 'Ça coince')}
                   </LigneQuete>
@@ -110,6 +110,10 @@ export function PageNormale(p: ProprietesPage) {
               {avecListe && <ListeCarnet {...carnet} />}
               <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
               <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
+              <View style={styles.liens}>
+                <LienDiscret label="Mon calendrier" onPress={() => p.aller('Calendrier')} couleur={titre} />
+                <LienDiscret label="Ma semaine" onPress={() => p.aller('Semaine')} couleur={titre} />
+              </View>
               <Supplements {...p.supplements} titre={titre} doux={doux} />
             </View>
           )}

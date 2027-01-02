@@ -1,3 +1,6 @@
+import { Apparence, Moment } from '../../store/useStore';
+import { ChoixMoment } from '../planning/commun';
+import { FenetreApparence } from '../planning/FenetreApparence';
 import React, { useEffect, useState } from 'react';
 import { BackHandler, StyleSheet, Text as TexteFixe } from 'react-native';
 import { Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
@@ -16,7 +19,7 @@ import { Genre, Importance, SaisieQuete } from './types';
 
 interface Props {
   /** La quête à modifier. Sans elle : une nouvelle quête. */
-  depart?: { nom: string; cout: number; gain: number; importance: Importance; genre: Genre; echeance: string; etapes?: string[] };
+  depart?: { nom: string; cout: number; gain: number; importance: Importance; genre: Genre; echeance: string; etapes?: string[]; moment?: Moment; heure?: string; apparence?: Apparence };
   coutDuJour: (cout: number) => number;
   gainDuJour: (gain: number) => number;
   onValider: (saisie: SaisieQuete) => void;
@@ -31,6 +34,8 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
   const [saisie, setSaisie] = useState<SaisieQuete>({ nom: depart?.nom ?? '' });
   const [vide, setVide] = useState(false);
   const [confirme, setConfirme] = useState(false);
+  const [habiller, setHabiller] = useState(false);
+  const quand = saisie.quand ?? { moment: depart?.moment, heure: depart?.heure };
   const genre = saisie.genre ?? depart?.genre ?? 'routine';
   // Le repos rend, les autres prennent : la même échelle, deux nombres gardés à part.
   const repos = genre === 'repos';
@@ -67,6 +72,8 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
         />
         {vide && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), styles.centre, { color: c.titre }]}>Écris d’abord un nom.</Text>}
         <ChoixGenre genre={genre} onChange={g => setSaisie(s => ({ ...s, genre: g }))} />
+        <LienDiscret taille={15} label="Son dessin, sa couleur" onPress={() => setHabiller(true)} />
+        {habiller && <FenetreApparence depart={saisie.apparence ?? depart?.apparence ?? {}} onChoisir={apparence => setSaisie(s => ({ ...s, apparence }))} onFermer={() => setHabiller(false)} />}
       </Partie>
 
       {genre === 'mission' && (
@@ -103,6 +110,10 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
 
       <Partie titre="C’est pour quand ?">
         <ChoixEcheance valeur={echeance} onChange={v => setSaisie(s => ({ ...s, echeance: v }))} />
+      </Partie>
+
+      <Partie titre="À quel moment ?">
+        <ChoixMoment {...quand} onChange={(moment, heure) => setSaisie(s => ({ ...s, quand: { moment, heure } }))} />
       </Partie>
     </>
   );

@@ -42,7 +42,7 @@ export function HomeScreen() {
     <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
         <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
-          <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} />
+          <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Calendrier')} />
           <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} />
         </ScrollView>
       )}

@@ -41,6 +41,9 @@ export const ALL_QUESTS = [
   { id:53, type:'routine', label:'Mettre le téléphone à charger', cost:0, icon:'battery-charging' },
   { id:54, type:'routine', label:'Éteindre les écrans un moment', cost:1, icon:'moon' },
   { id:55, type:'routine', label:'Se mettre en pyjama', cost:1, icon:'shirt' },
+  { id:56, type:'routine', label:'Changer les draps', cost:4, icon:'bed' },
+  { id:57, type:'routine', label:'Arroser les plantes', cost:1, icon:'leaf' },
+  { id:58, type:'routine', label:'Changer la serviette', cost:1, icon:'water' },
   { id:16, type:'mission', label:'Répondre à un message', cost:4, icon:'chatbubble' },
   { id:29, type:'mission', label:'Lancer une lessive', cost:4, icon:'shirt' },
   { id:36, type:'mission', label:'Ranger le linge', cost:3, icon:'shirt' },
@@ -76,6 +79,7 @@ export const MINI: Record<number, { label: string; cost: number }> = {
   51: { label: 'Enlever un seul verre', cost: 0 },
   52: { label: 'Poser ses clés près de la porte', cost: 0 },
   54: { label: 'Poser le téléphone 5 minutes', cost: 0 },
+  56: { label: 'Changer juste la taie', cost: 1 },
   16: { label: 'Répondre juste avec un emoji', cost: 1 },
   17: { label: 'Jeter trois choses', cost: 1 },
   18: { label: '5 min de travail/études', cost: 2 },
@@ -104,6 +108,12 @@ export const ETAPES: Record<number, string[]> = {
   31: ['Trouver le numéro ou le site', 'Regarder tes disponibilités', 'Appeler ou réserver', 'Noter la date'],
   34: ['Vider l’évier', 'Laver les verres et les couverts', 'Laver les assiettes et les plats', 'Essuyer l’évier'],
   36: ['Poser le linge sur le lit', 'Faire des petites piles', 'Ranger une pile à la fois'],
+};
+
+/** Les petites étapes proposées pour une routine qui en a. */
+export const ETAPES_ROUTINES: Record<number, string[]> = {
+  56: ['Enlever les draps sales', 'Poser les propres sur le lit', 'Mettre le drap-housse', 'Mettre la couette dans sa housse'],
+  27: ['Préparer la serviette et les affaires', 'Faire couler l’eau', 'Se laver', 'Se sécher et s’habiller'],
 };
 
 export const REWARD_MAP: Record<string, number> = { repos:2, routine:2, mission:3, attaque:5 };

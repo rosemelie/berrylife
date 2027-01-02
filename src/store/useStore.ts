@@ -1,3 +1,4 @@
+import { DEPART, estDue, EnAttente, Evenement, prochaine, Reglage, reglageDe } from '../data/planning';
 import { finirJour, Planete, PLANETE_NUE } from '../data/planete';
 import { cle, Habitude, Tache } from '../data/taches';
 import { create } from 'zustand';
@@ -174,7 +175,7 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; /** Pour quand : « AAAA-MM-JJ ». */ echeance?: string; stat?: StatKey; palier?: PalierKey; /** Jours où cette tâche est restée à faire. */ reports?: number; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string; /** Choisie la veille, dans « Ma journée de demain ». */ prevue?: boolean; /** Le moment choisi la veille. */ moment?: Moment }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; /** Pour quand : « AAAA-MM-JJ ». */ echeance?: string; stat?: StatKey; palier?: PalierKey; /** Jours où cette tâche est restée à faire. */ reports?: number; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string; /** Choisie la veille, dans « Ma journée de demain ». */ prevue?: boolean; /** Le moment choisi la veille. */ moment?: Moment; /** « HH:MM ». */ heure?: string; /** Un rendez-vous du calendrier : il ne se reporte pas. */ evenement?: boolean }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   /** Les étapes d'une quête, gardées d'un jour à l'autre. Les cases cochées repartent à zéro. */
@@ -191,6 +192,27 @@ export interface BerryState {
   setMesRoutines: (ids: number[] | null) => void;
   /** Passe à la version mini, ou revient à l'entière. */
   basculerMini: (id: number) => void;
+  /** Le rythme de chaque routine. Sans réglage : tous les jours. */
+  reglages: Record<number, Reglage>;
+  /** Les routines pas encore dues, et les quêtes rangées pour un autre jour. */
+  enAttente: EnAttente[];
+  /** Les routines ratées qu'on garde : dues aujourd'hui quel que soit leur rythme. */
+  enRetard: number[];
+  evenements: Evenement[];
+  /** Le dessin et la couleur choisis pour une quête. */
+  apparences: Record<number, Apparence>;
+  /** Les dessins de la personne, gardés sur l'appareil. */
+  mesDessins: Record<string, string>;
+  reglerRoutine: (id: number, reglage: Reglage) => void;
+  ajouterRoutine: (nom: string, cout: number) => number;
+  retirerRoutine: (id: number) => void;
+  ajouterEvenement: (e: Omit<Evenement, 'id'>) => void;
+  retirerEvenement: (id: number) => void;
+  /** Range chaque quête au jour choisi dans « Ma semaine ». */
+  appliquerSemaine: (choix: { id: number; jour: string }[]) => void;
+  setApparence: (id: number, a: Apparence) => void;
+  ajouterMonDessin: (uri: string) => string;
+  setHeureQuete: (id: number, moment?: Moment, heure?: string) => void;
   todayScore: number;
   // Le tiroir « Demain » de la commode. `pour` : le jour préparé, 'YYYY-MM-DD'.
   preparations: { pour: string; quetes: QuetePreparee[] }[];
@@ -327,6 +349,45 @@ const today = () => new Date().toISOString().split('T')[0];
 const resolveQuestStat = (quest: { type: string; label: string; stat?: StatKey }): StatKey =>
   quest.type === 'repos' ? 'corps' : (quest.stat ?? guessStat(quest.label));
 
+export interface Apparence { dessin?: string; couleur?: CouleurQuete }
+export type CouleurQuete = 'rose' | 'bleu' | 'jaune' | 'lilas' | 'vert' | 'peche';
+
+/**
+ * Remet la liste du jour d'accord avec les rythmes, les jours choisis et le calendrier :
+ * ce qui n'est pas pour aujourd'hui attend, ce qui l'est revient.
+ */
+function synchroniser(s: BerryState): Pick<BerryState, 'todayBasket' | 'enAttente' | 'evenements'> {
+  const jour = effectiveDateStr(s.bonbonResetHour);
+  const due = (id: number) => s.enRetard.includes(id) || estDue(reglageDe(id, s.reglages, jour), jour);
+  const faite = (id: number) => s.todayDoneIds.includes(id);
+  let panier = s.todayBasket;
+  const attente = [...s.enAttente];
+  // Les routines choisies dans l'application, une fois le point du jour fait.
+  const choisies = s.mesRoutines ?? [];
+  panier = panier.filter(q => estPerso(q) || q.prevue || q.type !== 'routine' || faite(q.id) || !choisies.includes(q.id) || due(q.id));
+  // Les routines écrites par la personne.
+  panier.filter(q => estPerso(q) && q.type === 'routine' && !q.evenement && !faite(q.id) && !due(q.id)).forEach(q => {
+    attente.push({ jour: prochaine(s.reglages[q.id], jour), quete: q });
+  });
+  panier = panier.filter(q => !attente.some(a => a.quete.id === q.id));
+  const reviennent = attente.filter(a => (a.quete.type === 'routine' ? due(a.quete.id) : a.jour <= jour));
+  panier = [...panier, ...reviennent.map(a => a.quete).filter(q => !panier.some(p => p.id === q.id))];
+  if (pointFait(s)) {
+    const nouvelles = ALL_QUESTS.filter(q => q.type === 'routine' && choisies.includes(q.id) && due(q.id) && !panier.some(p => p.id === q.id));
+    panier = [...panier, ...nouvelles.map(q => withPriority({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost, heure: s.reglages[q.id]?.heure, moment: s.reglages[q.id]?.moment }))];
+  }
+  // Les rendez-vous du jour, une seule fois.
+  const duJour = s.evenements.filter(e => e.date === jour && e.mis !== jour);
+  panier = [...panier, ...duJour.filter(e => !panier.some(p => p.id === e.id)).map(e => ({
+    id: e.id, label: e.nom, icon: 'calendar', type: 'mission', cost: e.cout, priority: 'importante' as Priority, heure: e.heure, evenement: true, pourquoi: e.note || undefined,
+  }))];
+  return {
+    todayBasket: panier,
+    enAttente: attente.filter(a => !reviennent.includes(a)),
+    evenements: s.evenements.map(e => (duJour.includes(e) ? { ...e, mis: jour } : e)),
+  };
+}
+
 // Date locale (YYYY-MM-DD) décalée par l'heure de réinitialisation de la bonbonnière —
 // avant resetHour, on est encore "hier" (ex: à 2h avec resetHour=4, la journée n'a pas tourné).
 export const effectiveDateStr = (resetHour: number, dans = 0) => {
@@ -447,6 +508,12 @@ const INITIAL_STATE = {
   etapesCochees: {} as Record<number, number[]>,
   mesRoutines: null as number[] | null,
   coutsRoutines: {} as Record<number, number>,
+  reglages: {} as Record<number, Reglage>,
+  enAttente: [] as EnAttente[],
+  enRetard: [] as number[],
+  evenements: [] as Evenement[],
+  apparences: {} as Record<number, Apparence>,
+  mesDessins: {} as Record<string, string>,
   preparations: [] as BerryState['preparations'],
   nuitPreparee: false,
   jourBocal: null as BerryState['jourBocal'],
@@ -697,7 +764,10 @@ export const useStore = create<BerryState>()(
         // Les jauges repartent aussi, sauf si le point du jour ou un réglage est déjà passé.
         const jauges = s.energyGaugesDate === todayStr ? {} : { energyPhysical: JAUGES_DEPART.corps, energyPain: JAUGES_DEPART.douleur };
         // Les quêtes écrites par la personne restent tant qu'elles ne sont pas finies. Ses routines reviennent chaque jour.
-        const siennes = s.todayBasket.filter(estPerso);
+        const siennes = s.todayBasket.filter(q => estPerso(q) && !q.evenement);
+        // Une routine espacée qu'on a ratée revient le lendemain, si on l'a demandé.
+        const enRetard = s.todayBasket.filter(q => q.type === 'routine' && s.reglages[q.id]?.siRatee === 'demain' && !s.todayDoneIds.includes(q.id)).map(q => q.id);
+        // Les routines de l'application ratées reviennent avec le point du jour (voir enRetard).
         const gardees = siennes.filter(q => q.type === 'routine' || !s.todayDoneIds.includes(q.id))
           .map(q => s.lastBonbonRefillDate && q.type !== 'routine' && q.type !== 'repos' ? { ...q, reports: (q.reports ?? 0) + 1, pourquoi: undefined, prevue: undefined, moment: undefined } : { ...q, pourquoi: undefined, prevue: undefined, moment: undefined });
         const habitudes = { ...s.habitudes };
@@ -708,8 +778,9 @@ export const useStore = create<BerryState>()(
         const todaySkippedIds = s.todaySkippedIds.filter(id => gardees.some(q => q.id === id));
         // Le jour qui finit fait pousser la planète, avant que le panier se vide.
         const planete = s.lastBonbonRefillDate ? finirJour(s.planete, s, todayStr) : s.planete;
-        set({ planete, aReprendre, habitudes, todayBasket: gardees, etapesCochees, todayDoneIds: [], todaySkippedIds, todayXpGrantedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
+        set({ enRetard, planete, aReprendre, habitudes, todayBasket: gardees, etapesCochees, todayDoneIds: [], todaySkippedIds, todayXpGrantedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
         get().recevoirPreparation();
+        set(synchroniser(get()));
       },
 
       recevoirPreparation: (pour) => set((s) => {
@@ -863,7 +934,12 @@ export const useStore = create<BerryState>()(
         const restent = s.todayBasket.filter(q => estChoisie(q) || q.type !== 'routine' || ids.includes(q.id) || s.todayDoneIds.includes(q.id));
         const nouvelles = ALL_QUESTS.filter(q => ids.includes(q.id) && !restent.some(b => b.id === q.id))
           .map(q => withPriority({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }));
-        return { mesRoutines, todayBasket: pointFait(s) ? [...restent, ...nouvelles] : restent };
+        const jour = effectiveDateStr(s.bonbonResetHour);
+        const dues = nouvelles.filter(q => estDue(reglageDe(q.id, s.reglages, jour), jour));
+        // Un rythme espacé compte à partir du jour où la routine est choisie.
+        const reglages = { ...s.reglages };
+        ids.forEach(id => { if (!reglages[id] && DEPART[id]) reglages[id] = { ...DEPART[id], depuis: jour }; });
+        return { mesRoutines, reglages, todayBasket: pointFait(s) ? [...restent, ...dues] : restent };
       }),
       // La routine déjà dans la liste du jour change aussi.
       setCoutRoutine: (id, cout) => set((s) => ({
@@ -873,6 +949,58 @@ export const useStore = create<BerryState>()(
       updateQuestEcheance: (id, echeance) => set((s) => ({
         todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, echeance: echeance || undefined } : q),
       })),
+      reglerRoutine: (id, reglage) => {
+        set(s => ({
+          reglages: { ...s.reglages, [id]: reglage },
+          enRetard: s.enRetard.filter(x => x !== id),
+          todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, heure: reglage.heure, moment: reglage.moment } : q),
+          enAttente: s.enAttente.map(a => a.quete.id === id ? { jour: prochaine(reglage, effectiveDateStr(s.bonbonResetHour, -1)), quete: { ...a.quete, heure: reglage.heure, moment: reglage.moment } } : a),
+        }));
+        set(synchroniser(get()));
+      },
+      ajouterRoutine: (nom, cout) => {
+        const id = Date.now();
+        get().addCustomQuest({ id, label: nom, icon: 'sparkles', cost: cout, type: 'routine' });
+        return id;
+      },
+      retirerRoutine: (id) => set(s => ({
+        todayBasket: s.todayBasket.filter(q => q.id !== id),
+        enAttente: s.enAttente.filter(a => a.quete.id !== id),
+      })),
+      ajouterEvenement: (e) => {
+        set(s => ({ evenements: [...s.evenements, { ...e, id: Date.now() }] }));
+        set(synchroniser(get()));
+      },
+      retirerEvenement: (id) => set(s => ({
+        evenements: s.evenements.filter(e => e.id !== id),
+        todayBasket: s.todayBasket.filter(q => q.id !== id || s.todayDoneIds.includes(id)),
+      })),
+      appliquerSemaine: (choix) => {
+        set(s => {
+          const jour = effectiveDateStr(s.bonbonResetHour);
+          const toutes = [...s.todayBasket, ...s.enAttente.map(a => a.quete)];
+          const vers = new Map(choix.map(c => [c.id, c.jour]));
+          const plusTard = (id: number) => (vers.get(id) ?? jour) > jour;
+          const concernee = (id: number) => vers.has(id);
+          return {
+            todayBasket: [
+              ...s.todayBasket.filter(q => !plusTard(q.id)),
+              ...s.enAttente.map(a => a.quete).filter(q => concernee(q.id) && !plusTard(q.id)),
+            ],
+            enAttente: [
+              ...s.enAttente.filter(a => !concernee(a.quete.id)),
+              ...toutes.filter(q => plusTard(q.id)).map(quete => ({ jour: vers.get(quete.id)!, quete })),
+            ],
+          };
+        });
+      },
+      setApparence: (id, a) => set(s => ({ apparences: { ...s.apparences, [id]: a } })),
+      ajouterMonDessin: (uri) => {
+        const cle = `moi-${Date.now()}`;
+        set(s => ({ mesDessins: { ...s.mesDessins, [cle]: uri } }));
+        return cle;
+      },
+      setHeureQuete: (id, moment, heure) => set(s => ({ todayBasket: s.todayBasket.map(q => q.id === id ? { ...q, moment, heure } : q) })),
       basculerMini: (id) => set((s) => ({
         todayBasket: s.todayBasket.map(q => {
           if (q.id !== id) return q;

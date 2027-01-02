@@ -1,4 +1,4 @@
-import { BerryState, Priority } from '../../store/useStore';
+import { Apparence, BerryState, Moment, Priority } from '../../store/useStore';
 
 export type Quete = BerryState['todayBasket'][number];
 export type Importance = Extract<Priority, 'neutre' | 'importante' | 'urgente'>;
@@ -12,7 +12,7 @@ export const GENRES: { id: Genre; label: string; aide: string }[] = [
   { id: 'repos', label: 'Repos', aide: 'rend des ' },
 ];
 /** Ce qui est vide n'a pas été touché : la valeur d'avant reste. */
-export interface SaisieQuete { nom: string; /** « AAAA-MM-JJ », ou vide pour l'enlever. */ echeance?: string; /** Les étapes d'une mission. */ etapes?: string[]; genre?: Genre; /** En bonbons, de 0 à 10. */ cout?: number; /** Ce que rend un repos, de 0 à 10. */ gain?: number; importance?: Importance }
+export interface SaisieQuete { nom: string; /** « AAAA-MM-JJ », ou vide pour l'enlever. */ echeance?: string; /** Les étapes d'une mission. */ etapes?: string[]; genre?: Genre; /** En bonbons, de 0 à 10. */ cout?: number; /** Ce que rend un repos, de 0 à 10. */ gain?: number; importance?: Importance; quand?: { moment?: Moment; heure?: string }; apparence?: Apparence }
 
 export type Onglet = 'faire' | 'coince' | 'finies';
 export type Listes = Record<Onglet, Quete[]>;

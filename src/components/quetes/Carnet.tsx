@@ -1,3 +1,4 @@
+import { nomHeure } from '../../data/planning';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, View } from '../../nuit/rn';
@@ -105,6 +106,7 @@ export function ListeCarnet({ listes, onglet, variation, glissement, deposer, to
   const { calm, text } = useBerryStyle();
   const { geste, enMain } = glissement;
   const heure = useStore(s => s.bonbonResetHour);
+  const apparences = useStore(s => s.apparences);
   const aujourdhui = effectiveDateStr(heure);
   const { t } = useTexteCommode();
   return (
@@ -114,7 +116,7 @@ export function ListeCarnet({ listes, onglet, variation, glissement, deposer, to
           {/* L'affiche des priorités : un titre avant chaque groupe de « À faire ». */}
           {onglet === 'faire' && (i === 0 || importanceDe(listes.faire[i - 1]) !== importanceDe(q)) && <TitrePriorite importance={importanceDe(q)} />}
           <LigneQuete
-            nom={q.label} echeance={q.echeance ? nomEcheance(q.echeance, aujourdhui) : q.moment && t.moments[q.moment]} type={q.type} variation={variation(q)}
+            nom={q.label} apparence={apparences[q.id]} echeance={[q.echeance && nomEcheance(q.echeance, aujourdhui), q.heure ? nomHeure(q.heure) : !q.echeance && q.moment && t.moments[q.moment]].filter(Boolean).join(', ') || undefined} type={q.type} variation={variation(q)}
             finie={onglet === 'finies'} ouverte={dessous && onglet !== 'finies' ? !!dessous(q) : undefined}
             onPress={onglet === 'finies' ? undefined : () => toucher(q)}
             onEtoile={onglet === 'finies' ? () => deposer(q, 'finies', 'faire') : undefined}

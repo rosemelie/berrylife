@@ -1,3 +1,5 @@
+import { CalendrierScreen } from './src/screens/CalendrierScreen';
+import { SemaineScreen } from './src/screens/SemaineScreen';
 import { useNuit } from './src/nuit/useNuit';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -66,6 +68,8 @@ function MainTabs() {
       <Tab.Screen name="Collection" component={EcranCollection} />
       <Tab.Screen name="Exercice" component={EcranExercice} options={{ tabBarStyle: { display: 'none' } }} />
       <Tab.Screen name="Journal" component={JournalScreen} />
+      <Tab.Screen name="Calendrier" component={CalendrierScreen} />
+      <Tab.Screen name="Semaine" component={SemaineScreen} />
       <Tab.Screen name="CycleTracking" component={CycleTrackingScreen} />
       <Tab.Screen name="GenderJourney" component={GenderJourneyScreen} />
     </Tab.Navigator>
@@ -79,7 +83,7 @@ const DOUX = {
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice', 'Calendrier', 'Semaine'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
