@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
-import { useStore, estPerso, effectiveDateStr, pointFait } from '../store/useStore';
+import { useStore, estChoisie, estPerso, effectiveDateStr, pointFait } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { Pause } from '../components/entree/Pause';
@@ -347,7 +347,7 @@ export function QuetesScreen() {
   // Les quêtes de la personne qui restent à faire passent avant les propositions.
   const pourPropositions = (dispo: number) => {
     const { todayBasket: panier, todayDoneIds } = useStore.getState();
-    return dispo - panier.filter(q => estPerso(q) && q.type !== 'repos' && !todayDoneIds.includes(q.id)).reduce((somme, q) => somme + getCost(q), 0);
+    return dispo - panier.filter(q => estChoisie(q) && q.type !== 'repos' && !todayDoneIds.includes(q.id)).reduce((somme, q) => somme + getCost(q), 0);
   };
 
   // Formule complète (carnet p.34) : combine la question de sommeil (récupération nocturne) et

@@ -20,6 +20,7 @@ import { changerMode } from '../components/VoileMode';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { Passage } from '../components/Passage';
 import { PhotoProfil } from '../components/PhotoProfil';
+import { mettreAJour, versionPubliee } from '../web/miseAJour';
 import { oublierRappels, reglerRappels, rappelsBranches, Resultat } from '../web/rappels';
 import { BONBONS } from '../components/quetes/dessins';
 import { CompanionKey, useStore } from '../store/useStore';
@@ -36,6 +37,7 @@ const SOUCIS: Record<Exclude<Resultat, 'ok'>, string> = {
   pasPret: 'Les rappels ne sont pas encore branchés. Réessaie plus tard.',
   erreur: 'Ça n’a pas marché. Vérifie ta connexion et réessaie.',
 };
+const MAJ = { aJour: 'Tu as déjà la dernière version.', recharge: 'Une nouvelle version arrive…', erreur: 'Ça n’a pas marché. Vérifie ta connexion et réessaie.' };
 const LANGUES = { fr: 'Français', en: 'English', es: 'Español' };
 
 type Page = 'affichage' | 'lecture' | 'rappels' | 'quotidien' | 'compagnon' | 'compte';
@@ -119,6 +121,7 @@ export function SettingsScreen() {
   const [mot, setMot] = useState('');
   const [branches, setBranches] = useState(false);
   const [souci, setSouci] = useState('');
+  const [maj, setMaj] = useState('');
   useEffect(() => { rappelsBranches().then(setBranches); }, []);
 
   const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
@@ -292,7 +295,11 @@ export function SettingsScreen() {
             label="Tout effacer" aide="Pour toujours."
             onPress={() => confirmer('Tout effacer ?', 'Toutes tes données seront supprimées. On ne pourra pas les retrouver.', 'Tout effacer', () => { oublierRappels(); useStore.persist.clearStorage(); store.resetAll(); setBranches(false); })}
           />
-          <Note>Berry Life 1.0</Note>
+        </Carte>
+        <Carte titre="L’application">
+          <Ouvrir label="Mettre à jour" aide="Tes données restent là." onPress={async () => { setMaj('Je regarde…'); setMaj(MAJ[await mettreAJour()]); }} />
+          {!!maj && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), { color: c.texte }]}>{maj}</Text>}
+          <Note>{versionPubliee ? 'Berry Life 1.0' : 'Berry Life 1.0, version d’essai. Elle ne reçoit pas les nouveautés de berry-life.vercel.app, et ses données sont à part.'}</Note>
         </Carte>
       </>
     ),

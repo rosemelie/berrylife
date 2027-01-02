@@ -34,7 +34,7 @@ const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
-  const { t } = useTexteCommode();
+  const { t, jourLong } = useTexteCommode();
   const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, preparations, bonbonResetHour, separateGaugesEnabled, companion } = useStore();
   const fait = useStore(pointFait);
   // Une fois demain préparé, le tiroir montre ce qu'il contient.
@@ -83,7 +83,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
             ? <Facade k={k} titre="Tête et corps" phrase="Voir mes jauges" dessin={imageNette(dessinsDe(companion).tete)} cote={62} onPress={voirJauges} />
             : <CarteJauges k={k} />)}
           <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={(calm ? CALME : NORMAL).loupe} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
-          <Tiroir k={k} titre={t.demain[0]} phrase={t.demain[1]} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} liste={posees.map(q => ({ id: q.id, nom: q.label, moment: q.moment }))} montrer={montrer}>
+          <Tiroir k={k} titre={t.demain[0]} phrase={jourLong(pour)} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} liste={posees.map(q => ({ id: q.id, nom: q.label, moment: q.moment }))} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
           <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={CARNET} montrer={montrer}>{() => <Conseils />}</Tiroir>

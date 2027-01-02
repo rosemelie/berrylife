@@ -10,16 +10,20 @@ import { BoutonPrincipal, BoutonSecondaire, Echelle, LienDiscret } from '../bout
 import { useMotBonbon } from '../quetes/bonbons';
 import { ChoixEcheance } from '../quetes/Echeance';
 import { NomQuete, Partie } from '../quetes/Formulaire';
+import { parPriorite } from '../quetes/types';
 import { FenetreRoutines } from '../quetes/FenetreRoutines';
 import { nomEcheance } from '../../data/echeance';
 import { effectiveDateStr } from '../../store/useStore';
+import { useTexteCommode } from '../../i18n/commode';
 
 /** Après le bocal : ce que la personne a à faire. L'appli range et découpe. */
 export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const { top, bottom } = useSafeAreaInsets();
-  const { aReprendre, habitudes, bonbonResetHour } = useStore();
+  const { aReprendre, habitudes, bonbonResetHour, todayBasket } = useStore();
+  const { t: mots } = useTexteCommode();
+  const prevues = todayBasket.filter(q => q.prevue).sort(parPriorite);
   const aujourdhui = effectiveDateStr(bonbonResetHour);
   const [routines, setRoutines] = useState(false);
   // Ce qui n'était pas fini est déjà là : on l'enlève d'une croix si ça ne compte plus.
@@ -47,6 +51,14 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
         <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>Qu’as-tu à faire aujourd’hui ?</Text>
         <Text style={[text(15, berryFonts.bouton), styles.aide]}>Une chose à la fois. Je les mets en ordre et je les découpe.</Text>
 
+        {!!prevues.length && (
+          <View style={styles.carte}>
+            <Text accessibilityRole="header" style={[text(18, berryFonts.titre), styles.centre, { color: c.titre }]}>Déjà prévu</Text>
+            {prevues.map(q => (
+              <Text key={q.id} style={[text(16, berryFonts.bouton), { color: c.texte }]}>{q.label}{q.moment ? ` · ${mots.moments[q.moment]}` : ''}</Text>
+            ))}
+          </View>
+        )}
         {taches.map((t, i) => (
           <View key={`${i}-${t.nom}`} style={styles.ligne}>
             <View style={styles.nom}>
@@ -85,7 +97,7 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
         </View>
       </ScrollView>
       <View style={[styles.bas, { paddingBottom: bottom + 12 }]}>
-        <BoutonPrincipal label="Faire ma liste" disabled={!taches.length && !saisie} onPress={() => finir(saisie ? [...taches, saisie] : taches)} />
+        <BoutonPrincipal label="Faire ma liste" disabled={!taches.length && !saisie && !prevues.length} onPress={() => finir(saisie ? [...taches, saisie] : taches)} />
         <LienDiscret label="Rien de précis aujourd’hui" onPress={() => finir([])} />
         <LienDiscret taille={15} label="Choisir mes routines" onPress={() => setRoutines(true)} />
       </View>

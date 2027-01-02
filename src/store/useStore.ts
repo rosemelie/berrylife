@@ -174,7 +174,7 @@ export interface BerryState {
   genderCheckins: { date: string; value: number }[]; // 1 (dysphorie) à 5 (euphorie), un par jour
 
   // Panier de quêtes du jour (partagé entre l'onglet Quête et le résumé Jardin)
-  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; /** Pour quand : « AAAA-MM-JJ ». */ echeance?: string; stat?: StatKey; palier?: PalierKey; /** Jours où cette tâche est restée à faire. */ reports?: number; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string }[];
+  todayBasket: { id: number; label: string; icon: string; type: string; cost: number; priority: Priority; /** Pour quand : « AAAA-MM-JJ ». */ echeance?: string; stat?: StatKey; palier?: PalierKey; /** Jours où cette tâche est restée à faire. */ reports?: number; /** Ce que rend une quête de repos. */ reward?: number; /** Gardé quand on passe à la version mini. */ entiere?: { label: string; cost: number }; /** Pourquoi elle est proposée ce matin. */ pourquoi?: string; /** Choisie la veille, dans « Ma journée de demain ». */ prevue?: boolean; /** Le moment choisi la veille. */ moment?: Moment }[];
   todayDoneIds: number[];
   todaySkippedIds: number[]; // l'onglet « Ça coince »
   /** Les étapes d'une quête, gardées d'un jour à l'autre. Les cases cochées repartent à zéro. */
@@ -276,6 +276,8 @@ export interface BerryState {
   setJauges: (jauges: { corps: number; douleur: number }) => void;
   // Recharge les bonbons au début d'une nouvelle journée
   newDayRefill: () => void;
+  /** Met dans la liste du jour ce qui a été préparé pour ce jour-là. Sans date : ce qui est prévu aujourd'hui. */
+  recevoirPreparation: (pour?: string) => void;
   addGrowthPoints: (amount: number) => void;
   plantSeed: (plotId: number, speciesId: string) => void;
   waterPlant: (plotId: number) => boolean;
@@ -345,6 +347,8 @@ export const pointFait = (s: Pick<BerryState, 'jourBocal' | 'matin' | 'bonbonRes
 
 /** Une quête écrite par la personne : son numéro est une date, bien plus grand que ceux de l'application. */
 export const estPerso = (q: { id: number }) => q.id >= 1e12;
+/** Écrite ou préparée par la personne : l'appli ne la retire pas de la journée. */
+export const estChoisie = (q: { id: number; prevue?: boolean }) => estPerso(q) || !!q.prevue;
 
 // Valeurs par défaut d'un compte tout neuf — utilisées à la création du store ET par
 // resetAll() (Réglages > Compte & données > Réinitialiser). hasHydrated n'en fait pas
@@ -679,7 +683,7 @@ export const useStore = create<BerryState>()(
       newDayRefill: () => {
         const s = get();
         const todayStr = effectiveDateStr(s.bonbonResetHour);
-        if (s.lastBonbonRefillDate === todayStr) return;
+        if (s.lastBonbonRefillDate === todayStr) return s.recevoirPreparation();
         // Mode Accalmie : réévaluation continue de l'état effectif à chaque nouveau jour —
         // override manuel prioritaire, sinon score du questionnaire, avec désactivation
         // silencieuse après ~60 jours sans variation significative (voir data/accalmie.ts).
@@ -695,7 +699,7 @@ export const useStore = create<BerryState>()(
         // Les quêtes écrites par la personne restent tant qu'elles ne sont pas finies. Ses routines reviennent chaque jour.
         const siennes = s.todayBasket.filter(estPerso);
         const gardees = siennes.filter(q => q.type === 'routine' || !s.todayDoneIds.includes(q.id))
-          .map(q => s.lastBonbonRefillDate && q.type !== 'routine' && q.type !== 'repos' ? { ...q, reports: (q.reports ?? 0) + 1, pourquoi: undefined } : { ...q, pourquoi: undefined });
+          .map(q => s.lastBonbonRefillDate && q.type !== 'routine' && q.type !== 'repos' ? { ...q, reports: (q.reports ?? 0) + 1, pourquoi: undefined, prevue: undefined, moment: undefined } : { ...q, pourquoi: undefined, prevue: undefined, moment: undefined });
         const habitudes = { ...s.habitudes };
         siennes.forEach(q => { const h = habitudes[cle(q.label)]; if (h && s.etapes[q.id]) habitudes[cle(q.label)] = { ...h, etapes: s.etapes[q.id] }; });
         const aReprendre = s.aReprendre.filter(t => !siennes.some(q => cle(q.label) === cle(t.nom)));
@@ -705,7 +709,23 @@ export const useStore = create<BerryState>()(
         // Le jour qui finit fait pousser la planète, avant que le panier se vide.
         const planete = s.lastBonbonRefillDate ? finirJour(s.planete, s, todayStr) : s.planete;
         set({ planete, aReprendre, habitudes, todayBasket: gardees, etapesCochees, todayDoneIds: [], todaySkippedIds, todayXpGrantedIds: [], todayScore: 0, lastBonbonRefillDate: todayStr, accalmieModeActive, ...jauges });
+        get().recevoirPreparation();
       },
+
+      recevoirPreparation: (pour) => set((s) => {
+        const jour = pour ?? effectiveDateStr(s.bonbonResetHour);
+        const prevues = s.preparations.find(p => p.pour === jour)?.quetes;
+        if (!prevues) return {};
+        const deja = new Map(prevues.map(q => [q.id, q.moment]));
+        return {
+          // Une fois dans la liste du jour, elle n'attend plus : l'enlever de la liste ne la fait pas revenir.
+          preparations: s.preparations.filter(p => p.pour !== jour),
+          todayBasket: [
+            ...s.todayBasket.map(q => (deja.has(q.id) ? { ...q, prevue: true, moment: deja.get(q.id) } : q)),
+            ...prevues.filter(q => !s.todayBasket.some(b => b.id === q.id)).map(({ auto, ...q }) => ({ ...q, reports: undefined, pourquoi: undefined, prevue: true })),
+          ],
+        };
+      }),
 
       commencerJour: (effectsBocal, recharge, override) => {
         const s = get();
@@ -738,10 +758,10 @@ export const useStore = create<BerryState>()(
         get().recordDailyScore(new Date().toISOString().slice(0, 10), todayScore);
         // Refaire le point ne change que les propositions : les quêtes de la personne restent, cochées ou non.
         set((s) => {
-          const siennes = s.todayBasket.filter(estPerso);
+          const siennes = s.todayBasket.filter(estChoisie);
           const gardee = (id: number) => siennes.some(q => q.id === id);
           const etapesCochees = Object.fromEntries(Object.entries(s.etapesCochees).filter(([id]) => gardee(Number(id))));
-          return { todayBasket: [...siennes, ...todayBasket], todayScore, todayDoneIds: s.todayDoneIds.filter(gardee), todaySkippedIds: s.todaySkippedIds.filter(gardee), etapesCochees };
+          return { todayBasket: [...siennes, ...todayBasket.filter(q => !gardee(q.id))], todayScore, todayDoneIds: s.todayDoneIds.filter(gardee), todaySkippedIds: s.todaySkippedIds.filter(gardee), etapesCochees };
         });
       },
       recordDailyScore: (date, score) =>
@@ -839,7 +859,7 @@ export const useStore = create<BerryState>()(
       // La liste du jour suit tout de suite : les routines choisies arrivent, les autres s'en vont.
       setMesRoutines: (mesRoutines) => set((s) => {
         const ids = mesRoutines ?? [];
-        const restent = s.todayBasket.filter(q => estPerso(q) || q.type !== 'routine' || ids.includes(q.id) || s.todayDoneIds.includes(q.id));
+        const restent = s.todayBasket.filter(q => estChoisie(q) || q.type !== 'routine' || ids.includes(q.id) || s.todayDoneIds.includes(q.id));
         const nouvelles = ALL_QUESTS.filter(q => ids.includes(q.id) && !restent.some(b => b.id === q.id))
           .map(q => withPriority({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }));
         return { mesRoutines, todayBasket: pointFait(s) ? [...restent, ...nouvelles] : restent };

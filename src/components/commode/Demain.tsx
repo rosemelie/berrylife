@@ -117,6 +117,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
       </View>
       {calm ? <BoutonLavande label={t.pret} onPress={fermer} style={styles.pret} /> : <BoutonPrincipal label={t.pret} onPress={fermer} style={styles.pret} />}
       <View style={!calm && styles.pilule}><LienDiscret label={t.remplis} onPress={remplirPourMoi} {...lien} /></View>
+      {!!posees.length && <View style={!calm && styles.pilule}><LienDiscret taille={15.5} label={t.aujourdhuiPlutot} onPress={() => { s.recevoirPreparation(pour); fermer(); }} {...lien} /></View>}
 
       {ouvert && (
         <ChoisirQuetes

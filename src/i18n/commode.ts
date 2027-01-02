@@ -20,6 +20,9 @@ interface Textes {
   enleverNuit: string;
   pret: string;
   remplis: string;
+  aujourdhuiPlutot: string;
+  /** « Pour dimanche 3 janvier ». */
+  pourLe: string;
   bon: string;
   uneQuete: string;
   /** Pourquoi ce nombre : ce qu'il reste ce soir, et ce que la nuit rend. */
@@ -69,7 +72,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     moments: { matin: 'Matin', apresMidi: 'Après-midi', soir: 'Soir', nuit: 'Nuit' },
     question: 'Tu veux faire quoi demain\u00A0?', aide: 'Touche une cuillère pour choisir.', aideBonbons: 'Plus la cuillère est pleine, plus ça prend d’énergie.',
     choisir: 'Choisir', autres: n => (n > 1 ? `et ${n} autres` : 'et 1 autre'), autresRessentis: 'Autres ressentis',
-    ajouterNuit: '+ Nuit', enleverNuit: 'Enlever la nuit', pret: 'C’est prêt', remplis: 'Remplis pour moi',
+    ajouterNuit: '+ Nuit', enleverNuit: 'Enlever la nuit', pret: 'C’est prêt', remplis: 'Remplis pour moi', aujourdhuiPlutot: 'Mettre dans ma liste d’aujourd’hui', pourLe: 'Pour',
     bon: 'C’est bon', uneQuete: '+ Une quête',
     pourquoi: (r, d) => `Il t’en reste ${r}. La nuit devrait en rendre ${d - r}.`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
@@ -98,7 +101,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     moments: { matin: 'Morning', apresMidi: 'Afternoon', soir: 'Evening', nuit: 'Night' },
     question: 'What do you want to do tomorrow?', aide: 'Tap a spoon to choose.', aideBonbons: 'The fuller the spoon, the more energy it takes.',
     choisir: 'Choose', autres: n => `and ${n} more`, autresRessentis: 'Other feelings',
-    ajouterNuit: '+ Night', enleverNuit: 'Remove night', pret: 'All set', remplis: 'Fill it for me',
+    ajouterNuit: '+ Night', enleverNuit: 'Remove night', pret: 'All set', remplis: 'Fill it for me', aujourdhuiPlutot: 'Move to today’s list', pourLe: 'For',
     bon: 'Done', uneQuete: '+ A quest',
     pourquoi: (r, d) => `${r} left. The night should give back ${d - r}.`,
     ilRestera: q => `After your quests: ${q}`,
@@ -127,7 +130,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     moments: { matin: 'Mañana', apresMidi: 'Tarde', soir: 'Noche', nuit: 'Madrugada' },
     question: '¿Qué quieres hacer mañana?', aide: 'Toca una cuchara para elegir.', aideBonbons: 'Cuanto más llena está la cuchara, más energía cuesta.',
     choisir: 'Elegir', autres: n => `y ${n} más`, autresRessentis: 'Otras sensaciones',
-    ajouterNuit: '+ Madrugada', enleverNuit: 'Quitar la madrugada', pret: 'Listo', remplis: 'Rellena por mí',
+    ajouterNuit: '+ Madrugada', enleverNuit: 'Quitar la madrugada', pret: 'Listo', remplis: 'Rellena por mí', aujourdhuiPlutot: 'Pasar a mi lista de hoy', pourLe: 'Para el',
     bon: 'Vale', uneQuete: '+ Una misión',
     pourquoi: (r, d) => `Te quedan ${r}. La noche debería devolver ${d - r}.`,
     ilRestera: q => `Después de tus misiones: ${q}`,
@@ -144,5 +147,7 @@ export function useTexteCommode() {
   const langue = useStore(s => s.appLanguage);
   const mots = useStore(s => s.bonbonVocabulary);
   const t = TEXTE_COMMODE[langue] ?? TEXTE_COMMODE.fr;
-  return { t, compter: (n: number) => `${String(n).replace('-', '−')} ${t.bonbons[mots][Math.abs(n) > 1 ? 1 : 0]}` };
+  /** Le jour en toutes lettres : après minuit, « demain » prête à confusion. */
+  const jourLong = (iso: string) => { const [a, m, j] = iso.split('-').map(Number); return `${t.pourLe} ${new Date(a, m - 1, j).toLocaleDateString(langue, { weekday: 'long', day: 'numeric', month: 'long' })}`; };
+  return { t, jourLong, compter: (n: number) => `${String(n).replace('-', '−')} ${t.bonbons[mots][Math.abs(n) > 1 ? 1 : 0]}` };
 }

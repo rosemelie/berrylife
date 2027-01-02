@@ -15,6 +15,7 @@ import { PRIORITES } from './priorites';
 import { nomEcheance } from '../../data/echeance';
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { useGlisser } from './useGlisser';
+import { useTexteCommode } from '../../i18n/commode';
 
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
 const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }];
@@ -105,6 +106,7 @@ export function ListeCarnet({ listes, onglet, variation, glissement, deposer, to
   const { geste, enMain } = glissement;
   const heure = useStore(s => s.bonbonResetHour);
   const aujourdhui = effectiveDateStr(heure);
+  const { t } = useTexteCommode();
   return (
       <View style={[styles.page, calm ? styles.pageCalme : styles.pagePosee]}>
         {listes[onglet].map((q, i) => (
@@ -112,7 +114,7 @@ export function ListeCarnet({ listes, onglet, variation, glissement, deposer, to
           {/* L'affiche des priorités : un titre avant chaque groupe de « À faire ». */}
           {onglet === 'faire' && (i === 0 || importanceDe(listes.faire[i - 1]) !== importanceDe(q)) && <TitrePriorite importance={importanceDe(q)} />}
           <LigneQuete
-            nom={q.label} echeance={q.echeance ? nomEcheance(q.echeance, aujourdhui) : undefined} type={q.type} variation={variation(q)}
+            nom={q.label} echeance={q.echeance ? nomEcheance(q.echeance, aujourdhui) : q.moment && t.moments[q.moment]} type={q.type} variation={variation(q)}
             finie={onglet === 'finies'} ouverte={dessous && onglet !== 'finies' ? !!dessous(q) : undefined}
             onPress={onglet === 'finies' ? undefined : () => toucher(q)}
             onEtoile={onglet === 'finies' ? () => deposer(q, 'finies', 'faire') : undefined}

@@ -18,8 +18,10 @@ export type Onglet = 'faire' | 'coince' | 'finies';
 export type Listes = Record<Onglet, Quete[]>;
 
 const RANG: Record<Importance, number> = { urgente: 2, importante: 1, neutre: 0 };
-/** La priorité d'abord, puis la date la plus proche. Sans date : après. */
-export const parPriorite = (a: Quete, b: Quete) => RANG[importanceDe(b)] - RANG[importanceDe(a)] || (a.echeance ?? '9').localeCompare(b.echeance ?? '9');
+const MOMENTS = ['matin', 'apresMidi', 'soir', 'nuit'];
+const momentDe = (q: Quete) => (q.moment ? MOMENTS.indexOf(q.moment) : MOMENTS.length);
+/** La priorité d'abord, puis la date la plus proche, puis le moment préparé la veille. Sans date : après. */
+export const parPriorite = (a: Quete, b: Quete) => RANG[importanceDe(b)] - RANG[importanceDe(a)] || (a.echeance ?? '9').localeCompare(b.echeance ?? '9') || momentDe(a) - momentDe(b);
 export const importanceDe = (q: Quete): Importance => (q.priority === 'urgente' || q.priority === 'importante' ? q.priority : 'neutre');
 
 /** Une quête finie est toujours dans « Finies », même si elle coinçait avant. */
