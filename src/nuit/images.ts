@@ -96,6 +96,7 @@ const PAIRES: [ImageSourcePropType, ImageSourcePropType][] = [
   [require('../../assets/chambre/mur.webp'), require('../../assets/nuit/chambre/mur.webp')],
   [require('../../assets/chambre/penser.webp'), require('../../assets/nuit/chambre/penser.webp')],
   [require('../../assets/chambre/poutre.webp'), require('../../assets/nuit/chambre/poutre.webp')],
+  [require('../../assets/chambre/poignee.webp'), require('../../assets/nuit/chambre/poignee.webp')],
   [require('../../assets/chambre/tiroir.webp'), require('../../assets/nuit/chambre/tiroir.webp')],
   [require('../../assets/chargement/blanc.webp'), require('../../assets/nuit/chargement/blanc.webp')],
   [require('../../assets/chargement/fond.webp'), require('../../assets/nuit/chargement/fond.webp')],

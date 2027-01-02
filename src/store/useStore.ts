@@ -39,7 +39,7 @@ export type Moment = 'matin' | 'apresMidi' | 'soir' | 'nuit';
 /** Une quête posée sur une cuillère. `auto` : choisie par « Remplis pour moi ». */
 export type QuetePreparee = BerryState['todayBasket'][number] & { reward?: number; moment: Moment; auto?: boolean };
 
-/** Le point du matin, pour le tiroir « Ce qui a compté ». Reste sur l'appareil. */
+/** Le point du matin, pour le tiroir « D’où vient mon énergie ». Reste sur l'appareil. */
 export interface Matin {
   date: string; // 'YYYY-MM-DD'
   effets: { id: string; effet: number }[]; // les ressentis choisis et leur effet sur la taille du bocal

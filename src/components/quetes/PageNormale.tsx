@@ -73,7 +73,7 @@ export function PageNormale(p: ProprietesPage) {
       {darkMode && <LinearGradient colors={NUIT.degrade} locations={[0, 0.55, 1]} style={StyleSheet.absoluteFill} />}
       <View ref={geste.page} collapsable={false} style={styles.page}>
         <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu} stickyHeaderIndices={avecListe ? [1] : undefined}>
-          <View style={styles.colonne}>
+          <View style={[styles.colonne, styles.haut]}>
           <View style={styles.entete}>
             <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
@@ -85,7 +85,7 @@ export function PageNormale(p: ProprietesPage) {
 
           {seule ? (
             <>
-              {duMoment && <Text style={[text(16, berryFonts.bouton), styles.message, { color: doux }]}>Une seule à la fois. On commence par celle-ci ?</Text>}
+              {duMoment && <Text style={[text(16, berryFonts.bouton), styles.message, { color: doux }]}>{'Une seule à la fois. On commence par celle\u2011ci\u00A0?'}</Text>}
               {duMoment ? (
                 <View style={styles.papier}>
                   <LigneQuete nom={duMoment.label} type={duMoment.type} variation={variation(duMoment)} ouverte onCrayon={() => p.modifier(duMoment)}>
@@ -99,18 +99,15 @@ export function PageNormale(p: ProprietesPage) {
                 <LienDiscret label="Toutes mes quêtes" onPress={() => setSeule(false)} couleur={titre} />
               </View>
             </>
-          ) : (
-            <>
-              <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
-              <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
-            </>
-          )}
+          ) : null}
           </View>
           {/* Les onglets et la flèche restent en haut pendant que la liste défile. */}
           {avecListe && <EnTeteCarnet {...carnet} />}
           {!seule && (
             <View style={styles.colonne}>
               {avecListe && <ListeCarnet {...carnet} />}
+              <BoutonPrincipal label="+ Ajouter une quête" onPress={p.ajouter} style={styles.ajouter} />
+              <Raccourcis noter={p.noter} routines={p.ouvrirRoutines} focus={commencer} idees={p.ouvrirIdees} />
               <Supplements {...p.supplements} titre={titre} doux={doux} />
             </View>
           )}
@@ -125,10 +122,11 @@ const styles = StyleSheet.create({
   page: { flex: 1 },
   contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 40 },
   colonne: { gap: 12 },
+  haut: { paddingBottom: 14 },
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
   message: { textAlign: 'center' },
-  ajouter: { minHeight: 72, marginBottom: 12 },
+  ajouter: { minHeight: 72, marginTop: 6 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
   boutons: { flexDirection: 'row', gap: 8, paddingHorizontal: 8, paddingTop: 4 },
   second: { flexGrow: 2, flexBasis: 100 },

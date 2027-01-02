@@ -25,6 +25,7 @@ const LAPIN = require('../../../assets/chambre/lapin.webp');
 const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
+const POIGNEE = require('../../../assets/chambre/poignee.webp');
 const CARNET = require('../../../assets/journal/carnet.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
@@ -76,7 +77,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
             )}
           </View>
         </View>
-        <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: 11 * k }]}>
+        <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: (calm ? 11 : 19) * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
           {separateGaugesEnabled && (calm
             ? <Facade k={k} titre="Tête et corps" phrase="Voir mes jauges" dessin={imageNette(dessinsDe(companion).tete)} cote={62} onPress={voirJauges} />
@@ -98,19 +99,17 @@ interface PropsFacade { k: number; titre: string; phrase: string; dessin: ImageS
 function Facade({ k, titre, phrase, dessin, cote, ouvert, onPress, ref }: PropsFacade) {
   const nuit = useNuit();
   const { text, calm } = useBerryStyle();
-  // La poignée est dessinée dans le bas du fond, qui s'étire avec le texte : le texte s'arrête au-dessus.
-  const [mots, setMots] = useState(0);
-  const sousLeTexte = calm ? 10 : Math.max(40 * k, (mots + 10) * 0.48);
   return (
     <Pressable
       ref={ref} accessibilityState={{ expanded: ouvert }} aria-expanded={ouvert}
       accessibilityRole="button" accessibilityLabel={[titre, phrase].join('. ')} onPress={onPress}
-      style={({ pressed }) => [styles.tiroir, { minHeight: 108 * k, paddingBottom: sousLeTexte }, calm && styles.tiroirCalme, pressed && styles.appui]}
+      style={({ pressed }) => [styles.tiroir, { minHeight: 88 * k }, calm && styles.tiroirCalme, pressed && styles.appui]}
     >
       {!calm && <Image source={TIROIR} accessible={false} resizeMode="stretch" style={styles.plein} />}
-      {/* Au milieu de toute la façade, et pas seulement du texte. */}
-      <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: (cote ?? 58) * k, height: (cote ?? 66) * k, marginRight: cote ? (58 - cote) * k : 0, transform: [{ translateY: (sousLeTexte - 10) / 2 }] }} />
-      <View style={styles.mots} onLayout={e => setMots(e.nativeEvent.layout.height)}>
+      {/* La poignée dépasse du bord du bas : le tiroir reste peu haut. */}
+      {!calm && <Image source={POIGNEE} accessible={false} resizeMode="contain" style={{ position: 'absolute', left: '50%', bottom: -13 * k, width: 54 * k, height: 26 * k, marginLeft: -27 * k }} />}
+      <Image source={dessin} accessible={false} resizeMode="contain" style={{ width: (cote ?? 58) * k, height: (cote ?? 60) * k, marginRight: cote ? (58 - cote) * k : 0 }} />
+      <View style={styles.mots}>
         <Text style={[text(21, berryFonts.titre), { color: c.titre }, nuit && styles.titreNuit]}>{titre}</Text>
         <Text style={[text(16.5, berryFonts.bouton), { color: c.texte }]}>{phrase}</Text>
       </View>
@@ -169,11 +168,11 @@ const styles = StyleSheet.create({
   texte: { color: c.texte, textAlign: 'center' },
   nombre: { color: c.titre, textAlign: 'center' },
   cartes: { marginTop: 14 },
-  tiroir: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingLeft: 22, paddingRight: 14, paddingTop: 10 },
+  tiroir: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 20, paddingRight: 12, paddingTop: 10, paddingBottom: 14, zIndex: 1 },
   tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
   mots: { flex: 1, gap: 2 },
-  papier: { marginTop: -6, marginHorizontal: 20, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, backgroundColor: '#FFF6DC', boxShadow: '0px 4px 0px #EBCB8A' },
+  papier: { marginTop: -6, marginHorizontal: 20, paddingHorizontal: 16, paddingTop: 14, paddingBottom: 6, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, backgroundColor: '#FFF6DC', boxShadow: '0px 4px 0px #EBCB8A' },
   papierCalme: { backgroundColor: c.blanc, boxShadow: '0px 4px 0px #DDD2EA' },
   moment: { paddingVertical: 8, gap: 4 },
   couture: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#EBCB8A' },

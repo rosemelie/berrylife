@@ -26,7 +26,7 @@ const motDe = (id: string) => {
 /** Idées noires, crise de panique, shutdown… : jamais montrés ici. */
 const sensible = (id: string) => !!findSpecialChip(id)?.actions.some(a => a.type === 'suggestion_avant_panier' || a.type === 'redirect_crise');
 
-/** Dans le tiroir « Ce qui a compté » : ce qui a changé le bocal ce matin. Aucun conseil, aucun commentaire. */
+/** Dans le tiroir « D’où vient mon énergie » : ce qui a changé le bocal ce matin. Aucun conseil, aucun commentaire. */
 export function Compte({ faireLePoint }: { faireLePoint: () => void }) {
   const { text, calm } = useBerryStyle();
   const { t } = useTexteCommode();
