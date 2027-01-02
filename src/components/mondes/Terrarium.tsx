@@ -18,8 +18,7 @@ import { LECONS, MONDES, useMonde } from './exemples';
 import { IdMilieu, Planete, usePlanete } from './Planete';
 import { Bulle } from './Tetes';
 
-/** Le nom est déjà dans le choix « Journal, Écosystème », en haut. */
-const TITRE = '';
+const TITRE = 'Mon écosystème';
 /** La hauteur du bas de page, avec les boutons ou avec la carte. */
 const BAS = 166;
 const PORTRAITS: Record<IdMilieu, number> = {

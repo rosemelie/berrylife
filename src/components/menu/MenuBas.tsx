@@ -15,7 +15,8 @@ export const ONGLETS = [
   { route: 'Safe Place', nom: 'Safe Place', image: require('../../../assets/menu/safe-place.webp') },
   { route: 'Quête', nom: 'Quêtes', image: require('../../../assets/menu/quetes.webp') },
   { route: 'Accueil', nom: 'Accueil', image: require('../../../assets/menu/accueil.webp') },
-  { route: 'Journal', nom: 'Mon monde', image: require('../../../assets/menu/ecosysteme.webp') },
+  { route: 'Jardin', nom: 'Écosystème', image: require('../../../assets/menu/ecosysteme.webp') },
+  { route: 'Journal', nom: 'Journal', image: require('../../../assets/menu/journal.webp') },
 ] as const;
 
 /** Le menu du bas. Le compagnon s'ouvre depuis la chambre, et le Parcours depuis le Journal. */
@@ -35,7 +36,7 @@ export function MenuBas({ state, descriptors, navigation }: BottomTabBarProps) {
   const fontSize = Math.min(police.fontSize ?? 13, (Math.min(width, 620) - 24) / (police.fontFamily === berryFonts.dyslexia ? 38 : 29));
   // Le bord arrondi de la nappe passe par-dessus la page.
   const bord = calm ? 0 : 16 * k;
-  const ici = ['Parcours', 'CycleTracking', 'GenderJourney', 'Jardin', 'Mondes', 'Monde', 'Collection', 'AncienJardin'].includes(active.name) ? 'Journal' : active.name === 'Jauges' ? 'Accueil' : active.name === 'Planning' ? 'Quête' : active.name;
+  const ici = ['Parcours', 'CycleTracking', 'GenderJourney'].includes(active.name) ? 'Journal' : active.name === 'Jauges' ? 'Accueil' : active.name === 'Planning' ? 'Quête' : ['Mondes', 'Monde', 'Collection', 'AncienJardin'].includes(active.name) ? 'Jardin' : active.name;
 
   return (
     <View onLayout={({ nativeEvent: { layout } }) => setMesure(layout.width)} style={[styles.menu, { paddingBottom: Math.min(22, bottom) + 6, paddingTop: 4 * k + bord, marginTop: -bord }]}>

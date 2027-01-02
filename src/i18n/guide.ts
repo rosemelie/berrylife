@@ -8,7 +8,7 @@ const fr = {
   quetes: { titre: 'Une quête, c’est une chose à faire', aide: (b: string) => `Une tâche prend des ${b}. Une pause t’en rend.`, tache: 'Les courses', pause: 'Une petite pause', monstre: 'Ce légume est fâché. Chaque quête finie le calme.' },
   menu: {
     titre: 'Où trouver quoi',
-    lieux: { 'Safe Place': 'me calmer, trouver de l’aide', Quêtes: 'ce que je fais aujourd’hui', Accueil: 'mon compagnon, mon calendrier', 'Mon monde': 'mon journal, et apprendre à me connaître' },
+    lieux: { 'Safe Place': 'me calmer, trouver de l’aide', Quêtes: 'ce que je fais aujourd’hui', Accueil: 'mon compagnon, mon calendrier', Écosystème: 'apprendre à mieux me connaître', Journal: 'écrire et garder mes souvenirs' },
   },
 };
 type TexteGuide = typeof fr;
@@ -20,7 +20,7 @@ const en: TexteGuide = {
   quetes: { titre: 'A quest is one thing to do', aide: b => `A task takes ${b}. A break gives some back.`, tache: 'Groceries', pause: 'A short break', monstre: 'This veggie is upset. Each finished quest calms it down.' },
   menu: {
     titre: 'Where to find things',
-    lieux: { 'Safe Place': 'calm down, find help', Quêtes: 'what I do today', Accueil: 'my companion, my calendar', 'Mon monde': 'my journal, and getting to know myself' },
+    lieux: { 'Safe Place': 'calm down, find help', Quêtes: 'what I do today', Accueil: 'my companion, my calendar', Écosystème: 'get to know myself better', Journal: 'write and keep memories' },
   },
 };
 
@@ -31,7 +31,7 @@ const es: TexteGuide = {
   quetes: { titre: 'Una misión es una cosa por hacer', aide: b => `Una tarea gasta ${b}. Una pausa te los devuelve.`, tache: 'La compra', pause: 'Una pequeña pausa', monstre: 'Esta verdura está enfadada. Cada misión terminada la calma.' },
   menu: {
     titre: 'Dónde está cada cosa',
-    lieux: { 'Safe Place': 'calmarme, encontrar ayuda', Quêtes: 'lo que hago hoy', Accueil: 'mi acompañante, mi calendario', 'Mon monde': 'mi diario, y conocerme' },
+    lieux: { 'Safe Place': 'calmarme, encontrar ayuda', Quêtes: 'lo que hago hoy', Accueil: 'mi acompañante, mi calendario', Écosystème: 'conocerme mejor', Journal: 'escribir y guardar recuerdos' },
   },
 };
 
