@@ -27,8 +27,6 @@ const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
 const POIGNEE = require('../../../assets/chambre/poignee.webp');
-const QUETES = require('../../../assets/menu/quetes.webp');
-const CARNET = require('../../../assets/journal/carnet.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
@@ -87,12 +85,12 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
             ? <Facade k={k} titre="Tête et corps" phrase="Voir mes jauges" dessin={imageNette(dessinsDe(companion).tete)} cote={62} onPress={voirJauges} />
             : <CarteJauges k={k} />)}
           {/* De ce qui presse à ce qui peut attendre : maintenant, demain, puis comprendre. */}
-          <Facade k={k} titre={t.prochaine[0]} phrase={prochaine?.label ?? t.prochaine[fait || !s.morningQuiz ? 1 : 2]} dessin={QUETES} onPress={() => voirQuete(prochaine?.id)} />
+          <Facade k={k} titre={t.prochaine[0]} phrase={prochaine?.label ?? t.prochaine[fait || !s.morningQuiz ? 1 : 2]} dessin={(calm ? CALME : NORMAL).drapeau} onPress={() => voirQuete(prochaine?.id)} />
           <Tiroir k={k} titre={t.demain[0]} phrase={jourLong(pour)} dessin={imageNette(calm ? CALME.cuillere : NORMAL.cuillere)} liste={posees.map(q => ({ id: q.id, nom: q.label, moment: q.moment }))} montrer={montrer}>
             {fermer => <Demain large={(calm ? 362 : 340) * k} fermer={fermer} />}
           </Tiroir>
           <Tiroir k={k} titre={t.compte[0]} phrase={t.compte[1]} dessin={(calm ? CALME : NORMAL).loupe} montrer={montrer}>{() => <Compte faireLePoint={refaire} />}</Tiroir>
-          <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={CARNET} montrer={montrer}>{() => <Conseils />}</Tiroir>
+          <Tiroir k={k} titre={t.conseils[0]} phrase={t.conseils[1]} dessin={(calm ? CALME : NORMAL).mot} montrer={montrer}>{() => <Conseils />}</Tiroir>
         </View>
       </View>
     </View>
