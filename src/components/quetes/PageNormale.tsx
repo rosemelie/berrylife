@@ -75,11 +75,13 @@ export function PageNormale(p: ProprietesPage) {
         <ScrollView ref={geste.defilement} onScroll={geste.onScroll} scrollEventThrottle={16} scrollEnabled={!enMain && !tenu} contentContainerStyle={styles.contenu} stickyHeaderIndices={avecListe ? [1] : undefined}>
           <View style={[styles.colonne, styles.haut]}>
           <View style={styles.entete}>
-            <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre, { color: titre }]}>Mes quêtes</Text>
+            <View style={styles.titre}>
+              <Text accessibilityRole="header" style={[text(25, berryFonts.titre), { color: titre }]}>Mes quêtes</Text>
+              <View style={styles.refaire}><LienDiscret taille={15} label="Refaire le questionnaire" onPress={p.refaireLeTest} couleur={titre} /></View>
+            </View>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
           </View>
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
-          <LienDiscret taille={15} label="Refaire le questionnaire" onPress={p.refaireLeTest} couleur={titre} />
           <BandeBonbons onTenir={setTenu} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
@@ -125,6 +127,7 @@ const styles = StyleSheet.create({
   haut: { paddingBottom: 14 },
   entete: { minHeight: 50, marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 12, paddingLeft: 5 },
   titre: { flex: 1 },
+  refaire: { alignSelf: 'flex-start', marginTop: -6, marginBottom: -6 },
   message: { textAlign: 'center' },
   ajouter: { minHeight: 72, marginTop: 6 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
