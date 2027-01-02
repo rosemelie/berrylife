@@ -181,7 +181,7 @@ export function SettingsScreen() {
     quotidien: () => (
       <>
         <Carte titre="Mon énergie">
-          <Bloc titre="Je compte en…" aide="C’est l’idée des « cuillères » : chaque chose prend un peu d’énergie, et on n’en a pas à l’infini. Ici, chaque bonbon ou étoile est une petite part de ton énergie.">
+          {!store.tcaModeDepuis && <Bloc titre="Je compte en…" aide="C’est l’idée des « cuillères » : chaque chose prend un peu d’énergie, et on n’en a pas à l’infini. Ici, chaque bonbon ou étoile est une petite part de ton énergie.">
             <View accessibilityRole="radiogroup" accessibilityLabel="Je compte en" style={styles.choix}>
               {([['bonbons', 'Bonbons', BONBONS.rose], ['etoiles', 'Étoiles', BONBONS.jaune]] as const).map(([cle, label, image]) => {
                 const coche = store.bonbonVocabulary === cle;
@@ -195,7 +195,7 @@ export function SettingsScreen() {
                 );
               })}
             </View>
-          </Bloc>
+          </Bloc>}
           <Bloc titre="Taille du bocal" aide={`Ton énergie d’une journée ordinaire : ${store.bonbonsReference} ${unite}. Chaque quête en prend, le repos en rend. Souvent vite à plat ? Choisis Petit. Le matin, tes ressentis peuvent le rétrécir ou l’agrandir pour la journée.`}>
             <View accessibilityRole="radiogroup" accessibilityLabel="Taille du bocal" style={styles.choix}>
               {BOCAUX.map((label, i) => <ReponseSecondaire key={label} compact label={label} selected={bocal === i} onPress={avec(() => store.reglerBocal(i))} style={styles.unChoix} />)}
@@ -209,6 +209,9 @@ export function SettingsScreen() {
           {interrupteur('morningQuiz', 'Le point du matin', 'Des questions sur ta nuit et ton ressenti, avant tes quêtes. Éteint : ton bocal garde sa taille habituelle.')}
           {interrupteur('alertAt75', 'Me dire de lever le pied', 'Quand j’ai utilisé 75 % de mon énergie.')}
           {interrupteur('hideIfLow', 'Cacher mon bocal s’il est bas', 'Sous 25 %, un mot doux le remplace.')}
+        </Carte>
+        <Carte titre="Sujets sensibles">
+          <Ligne label="Cacher la nourriture" aide="Des mots à la place des aliments, des étoiles à la place des bonbons." actif={!!store.tcaModeDepuis} onChange={avec(store.tcaModeDepuis ? store.desactiverModeTca : store.activerModeTca)} />
         </Carte>
         <Carte titre="Mon suivi">
           {interrupteur('tracksPeriods', 'J’ai des menstruations', 'Pour adapter tes questions du matin.')}

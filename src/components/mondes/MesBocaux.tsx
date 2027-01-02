@@ -1,3 +1,4 @@
+import { useTexteEnMots } from '../quetes/bonbons';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, ScrollView, Text, View } from '../../nuit/rn';
@@ -28,6 +29,7 @@ interface Props {
 
 /** Écran 6. Ce qui a été rangé. */
 export function MesBocaux({ rangement, bocal, setBocal, changer, garder, fermer }: Props) {
+  const dire = useTexteEnMots();
   const { text, calm } = useBerryStyle();
   const { k, haut } = useMesures();
 
@@ -56,7 +58,7 @@ export function MesBocaux({ rangement, bocal, setBocal, changer, garder, fermer 
           return (
             <View key={t.id} style={[s.colonne, styles.rangee]}>
               <Nappe haut={62} />
-              <View accessible accessibilityRole="image" accessibilityLabel={`${t.nom} : ${dedans.length} bonbon${dedans.length > 1 ? 's' : ''}`} style={{ marginTop: 4 }}>
+              <View accessible accessibilityRole="image" accessibilityLabel={dire(`${t.nom} : ${dedans.length} bonbon${dedans.length > 1 ? 's' : ''}`)} style={{ marginTop: 4 }}>
                 <BocalBonbons gros largeur={110 * k} couleurs={dedans.map(d => d.couleur)} />
               </View>
               <View style={styles.droite}>

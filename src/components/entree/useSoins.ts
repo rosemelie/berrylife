@@ -20,6 +20,8 @@ interface Options {
   enBoucle?: boolean;
   /** Sans animation, montrer quand même la cuillère à la bouche un instant. */
   montrerCuillere?: boolean;
+  /** Rien à lui donner à manger : elle ne le demande pas. */
+  sansDemande?: boolean;
   /** De 0 à 3, à mesure que Chérie est choyée. */
   onNiveau?: (niveau: number) => void;
   onCaresse?: (numero: number) => void;
@@ -27,7 +29,7 @@ interface Options {
 }
 
 /** S'occuper de Chérie : la nourrir, lui donner à boire, la caresser. Même jeu dans les deux modes. */
-export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, enBoucle, montrerCuillere, onNiveau, onCaresse, onFete }: Options) {
+export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, enBoucle, montrerCuillere, sansDemande, onNiveau, onCaresse, onFete }: Options) {
   const plat = BOLS[bol];
   const [humeur, setHumeur] = useState<Humeur>('normal');
   const { cherie } = useTexteEntree();
@@ -65,10 +67,10 @@ export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, en
 
   const intacte = niveau === 0 && !occupe;
   useEffect(() => {
-    if (!intacte) return;
+    if (!intacte || sansDemande) return;
     const m = setTimeout(() => { setDite({ phrase: 'demande' }); setInvite(true); }, 4200);
     return () => { clearTimeout(m); setInvite(false); };
-  }, [intacte, bol]);
+  }, [intacte, bol, sansDemande]);
 
   const bouger = (objet: Animated.ValueXY, toValue: { x: number; y: number }, duree: number, fini?: () => void) =>
     Animated.timing(objet, {

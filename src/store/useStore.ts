@@ -14,7 +14,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { findSpecies, getInstanceStage, WATER_COST } from '../data/gardenPlants';
 import { computeDailyBocal, detteMax, SleepAnswer, CORPS_MAX, DOULEUR_MAX, JAUGES_DEPART } from '../data/chips';
 import { shouldAutoDeactivate } from '../data/accalmie';
-import { ALL_QUESTS, MINI, withPriority } from '../data/quetes';
+import { adapterQuete, ALL_QUESTS, MINI, withPriority } from '../data/quetes';
 import { StatKey, STAT_KEYS, PalierKey, PALIERS, palierFromCost, guessStat } from '../data/stats';
 
 export type CompanionKey = 'cherry' | 'memelou' | 'berry' | 'mure' | 'malika' | 'olive' | 'aline' | 'aki';
@@ -541,7 +541,12 @@ export const useStore = create<BerryState>()(
         return { accalmieOverride, accalmieModeActive };
       }),
       // Étoiles à la place des bonbons, et pas de jeûne. Les repas ne sont jamais retirés.
-      activerModeTca: () => set((s) => ({ tcaModeDepuis: s.tcaModeDepuis || today(), bonbonVocabulary: 'etoiles', jeuneModeActive: false })),
+      activerModeTca: () => set((s) => ({
+        tcaModeDepuis: s.tcaModeDepuis || today(), bonbonVocabulary: 'etoiles', jeuneModeActive: false,
+        // La liste du jour et celles de demain suivent tout de suite. Ce qui est fait ne bouge pas.
+        todayBasket: s.todayBasket.map(q => s.todayDoneIds.includes(q.id) ? q : adapterQuete(q, true)),
+        preparations: s.preparations.map(p => ({ ...p, quetes: p.quetes.map(q => adapterQuete(q, true)) })),
+      })),
       desactiverModeTca: () => set({ tcaModeDepuis: '', bonbonVocabulary: 'bonbons' }),
       recordAccalmieVariationDetected: () => set({ accalmieLastVariationDate: today() }),
       setJeunePractice: (jeunePracticeId, jeuneStartDate, jeuneEndDate, jeuneWakeTime, jeuneBreakTime) =>
@@ -841,7 +846,7 @@ export const useStore = create<BerryState>()(
         const ids = mesRoutines ?? [];
         const restent = s.todayBasket.filter(q => estPerso(q) || q.type !== 'routine' || ids.includes(q.id) || s.todayDoneIds.includes(q.id));
         const nouvelles = ALL_QUESTS.filter(q => ids.includes(q.id) && !restent.some(b => b.id === q.id))
-          .map(q => withPriority({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }));
+          .map(q => withPriority(adapterQuete({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }, !!s.tcaModeDepuis)));
         return { mesRoutines, todayBasket: pointFait(s) ? [...restent, ...nouvelles] : restent };
       }),
       // La routine déjà dans la liste du jour change aussi.
@@ -856,7 +861,7 @@ export const useStore = create<BerryState>()(
         todayBasket: s.todayBasket.map(q => {
           if (q.id !== id) return q;
           if (q.entiere) return { ...q, ...q.entiere, entiere: undefined };
-          return MINI[id] ? { ...q, ...MINI[id], entiere: { label: q.label, cost: q.cost } } : q;
+          return MINI[id] ? adapterQuete({ ...q, ...MINI[id], entiere: { label: q.label, cost: q.cost } }, !!s.tcaModeDepuis) : q;
         }),
       })),
       updateQuestType: (id, type) => set((s) => ({

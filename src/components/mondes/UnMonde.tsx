@@ -1,3 +1,4 @@
+import { useTexteEnMots } from '../quetes/bonbons';
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Pressable, ScrollView, Text, View } from '../../nuit/rn';
@@ -43,6 +44,7 @@ export function EcranMonde() {
 }
 
 function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
+  const dire = useTexteEnMots();
   const finies = useStore(s => s.lecons.finies);
   const { text } = useBerryStyle();
   const { k, l, haut } = useMesures();
@@ -77,7 +79,7 @@ function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
                   const faite = finies.includes(lecon.id);
                   return (
                     <Pressable
-                      key={lecon.id} accessibilityRole="radio" accessibilityLabel={`${lecon.nom}${faite ? ', finie' : ''}`}
+                      key={lecon.id} accessibilityRole="radio" accessibilityLabel={`${dire(lecon.nom)}${faite ? ', finie' : ''}`}
                       accessibilityState={{ selected: choisi, checked: choisi }} aria-checked={choisi} onPress={() => choisir(lecon)}
                     >
                       <CarteLecon lecon={lecon} largeur={largeur} faite={faite} />
@@ -88,7 +90,7 @@ function Normale({ monde, lecons, choisie, choisir, commencer, retour }: Page) {
               </View>
             ))}
           </View>
-          <View style={[styles.colonne, styles.bas]}><BoutonPrincipal taille={16.5} label={`Commencer «\u00A0${choisie!.nom.replace(' ?', '\u00A0?')}\u00A0»`} onPress={commencer} /></View>
+          <View style={[styles.colonne, styles.bas]}><BoutonPrincipal taille={16.5} label={`Commencer «\u00A0${dire(choisie!.nom).replace(' ?', '\u00A0?')}\u00A0»`} onPress={commencer} /></View>
         </>
       ) : <PetitMessage type="info" style={styles.bientot}>{BIENTOT}</PetitMessage>}
     </ScrollView>

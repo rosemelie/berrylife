@@ -1,3 +1,4 @@
+import { useTexteEnMots } from '../../quetes/bonbons';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, View } from '../../../nuit/rn';
@@ -156,17 +157,18 @@ export function Jeu({ etape, choisies, toucher }: Props) {
 /** Deux bonbons à mettre de côté, un toucher chacun. */
 export function Reserve({ mis, mettre }: { mis: number; mettre: (n: number) => void }) {
   const { k } = useMesures();
+  const dire = useTexteEnMots();
   return (
     <>
       <View style={[st.rangee, { alignItems: 'flex-end', gap: 14 }]}>
-        <Papier label={`Mon bocal. Mettre un bonbon de côté, ${mis} sur 2`} onPress={() => mettre(Math.min(2, mis + 1))} style={st.pile}>
+        <Papier label={dire(`Mon bocal. Mettre un bonbon de côté, ${mis} sur 2`)} onPress={() => mettre(Math.min(2, mis + 1))} style={st.pile}>
           <BocalBonbons largeur={170 * k} couleurs={couleursDuNiveau(8 - mis)} /><T v="Mon bocal" />
         </Papier>
-        <Papier label="Ma réserve. Reprendre un bonbon" choisi={mis === 2} onPress={() => mettre(Math.max(0, mis - 1))} style={st.pile}>
+        <Papier label={dire('Ma réserve. Reprendre un bonbon')} choisi={mis === 2} onPress={() => mettre(Math.max(0, mis - 1))} style={st.pile}>
           <BocalBonbons gros largeur={112 * k} couleurs={couleursDuNiveau(mis)} /><T v="Ma réserve" />
         </Papier>
       </View>
-      <PetitMessage type="info">{mis === 2 ? 'C’est prêt, c’est pour toi.' : mis === 1 ? 'Encore un et c’est prêt.' : 'Touche ton bocal pour prendre un bonbon.'}</PetitMessage>
+      <PetitMessage type="info">{dire(mis === 2 ? 'C’est prêt, c’est pour toi.' : mis === 1 ? 'Encore un et c’est prêt.' : 'Touche ton bocal pour prendre un bonbon.')}</PetitMessage>
     </>
   );
 }
@@ -181,11 +183,12 @@ export const IDEES = ['Demain', 'Plus petit', 'Avec aide', 'L’enlever'];
 
 /** Une journée trop pleine : on choisit un légume, puis quoi en faire. */
 export function Legumes({ quete, idee, choisir }: { quete: string; idee: string; choisir: (quete: string, idee: string) => void }) {
+  const dire = useTexteEnMots();
   return (
     <>
       <View style={st.grille}>
         {QUETES.map(q => (
-          <Papier key={q.id} label={`${q.nom}, ${q.cout} bonbons`} choisi={quete === q.id} onPress={() => choisir(q.id, idee)} style={{ width: '46%' }}>
+          <Papier key={q.id} label={dire(`${q.nom}, ${q.cout} bonbons`)} choisi={quete === q.id} onPress={() => choisir(q.id, idee)} style={{ width: '46%' }}>
             <Image source={q.image} accessible={false} style={{ width: 92, height: 92, opacity: quete === q.id && idee ? 0.45 : 1 }} />
             <View style={st.prix}><T v={`${q.nom}  -${q.cout}`} t={14} /><Image source={BONBONS.rose} accessible={false} style={{ width: 18, height: 18 }} /></View>
           </Papier>

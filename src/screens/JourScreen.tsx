@@ -20,7 +20,9 @@ export function JourScreen() {
   const t = useTexteEntree();
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
-  const [bol, setBol] = useState<ContenuBol>('soupe');
+  const [bolChoisi, setBol] = useState<ContenuBol>('soupe');
+  const discret = useStore(s => !!s.tcaModeDepuis);
+  const bol: ContenuBol = discret ? 'etoiles' : bolChoisi;
   const [ouverte, setOuverte] = useState<'langue' | 'reglages' | null>(null);
   const fermer = () => setOuverte(null);
 
@@ -48,7 +50,7 @@ export function JourScreen() {
       <BoutonRond petit texte={store.appLanguage.toUpperCase()} label={t.langueActuelle} onPress={() => setOuverte('langue')} style={[styles.coin, { left: 14, top: insets.top + 14 }]} />
       <BoutonRond petit icone="reglages" label={t.reglages} onPress={() => setOuverte('reglages')} style={[styles.coin, { right: 14, top: insets.top + 14 }]} />
       <FenetreLangue visible={ouverte === 'langue'} onFermer={fermer} />
-      <FenetreReglages visible={ouverte === 'reglages'} onFermer={fermer} bol={bol} onBol={simple ? undefined : setBol} />
+      <FenetreReglages visible={ouverte === 'reglages'} onFermer={fermer} bol={bol} onBol={simple || discret ? undefined : setBol} />
     </View>
   );
 }

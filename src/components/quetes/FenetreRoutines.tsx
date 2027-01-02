@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Text, View } from '../../nuit/rn';
-import { ALL_QUESTS, PETIT_REPAS } from '../../data/quetes';
+import { adapterQuete, ALL_QUESTS, PETIT_REPAS } from '../../data/quetes';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -17,7 +17,7 @@ const ROUTINES = ALL_QUESTS.filter(q => q.type === 'routine' && q.id !== PETIT_R
 export function FenetreRoutines({ onFermer }: { onFermer: () => void }) {
   const { calm, text } = useBerryStyle();
   const Bouton = calm ? BoutonLavande : BoutonPrincipal;
-  const { mesRoutines, setMesRoutines, coutsRoutines, setCoutRoutine } = useStore();
+  const { mesRoutines, setMesRoutines, coutsRoutines, setCoutRoutine, tcaModeDepuis } = useStore();
   const [choix, setChoix] = useState<number[]>(mesRoutines ?? []);
   const basculer = (id: number) => setChoix(avant => (avant.includes(id) ? avant.filter(x => x !== id) : [...avant, id]));
   return (
@@ -26,11 +26,13 @@ export function FenetreRoutines({ onFermer }: { onFermer: () => void }) {
         Coche celles que tu veux voir chaque jour. Glisse le curseur pour dire ce qu’elle te prend.
       </Text>
       <>{ROUTINES.map(q => {
-        const cout = coutsRoutines[q.id] ?? q.cost;
+        const adaptee = adapterQuete(q, !!tcaModeDepuis);
+        const fixe = adaptee.cost !== q.cost;
+        const cout = fixe ? adaptee.cost : coutsRoutines[q.id] ?? q.cost;
         return (
           <View key={q.id} style={styles.routine}>
             <Ligne label={q.label} actif={choix.includes(q.id)} onChange={() => basculer(q.id)} sansCouture />
-            {choix.includes(q.id) && (
+            {choix.includes(q.id) && !fixe && (
               <View style={styles.cout}>
                 <Echelle valeur={cout} onChange={n => setCoutRoutine(q.id, n)} question={`Énergie demandée : ${q.label}`} gauche="Rien" droite="Beaucoup" />
               </View>

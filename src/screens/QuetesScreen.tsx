@@ -22,7 +22,7 @@ import {
 import { Taches } from '../components/matin/Taches';
 import { cle, etapesDe, ordonner, Tache } from '../data/taches';
 import { choixDuJour } from '../data/ressentisDuJour';
-import { ALL_QUESTS, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
+import { adapterQuete, ALL_QUESTS, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
 // Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
@@ -82,24 +82,25 @@ function getLevel(score: number) {
 // bonbons : ce qui reste ; les propositions n'en demandent jamais plus. prix : le coût du jour d'une quête.
 type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean; entiere?: { label: string; cost: number }; pourquoi?: string };
 // ressentis : ceux du matin ; ils choisissent ce qui passe devant et ce qu'on laisse de côté (data/ressentisDuJour.ts).
-interface Contexte { ressentis: string[]; couts: Record<number, number>; mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
+interface Contexte { ressentis: string[]; couts: Record<number, number>; mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; discret: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
 
 const melanger = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 
 /** Ce que l'application a le droit de proposer aujourd'hui. */
-function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase, mesRoutines }: Contexte): Modele[] {
+function quetesPermises({ score, gentleMode, discret, sansRepas, accalmiePhase, mesRoutines }: Contexte): Modele[] {
   const noms = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
   const types = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
   const liste: Modele[] = gentleMode ? REGLES_QUESTS : ALL_QUESTS.filter(q => getLevel(score).types.includes(q.type));
   // Aucune routine sans l'avoir choisie (« Mes routines »).
-  return liste.filter(q => (q.type !== 'routine' || !!mesRoutines?.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
+  return liste.filter(q => (q.type !== 'routine' || !!mesRoutines?.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type))
+    .map(q => adapterQuete(q, discret));
 }
 
 /** Ce qu'on peut proposer, moins ce que les ressentis écartent. Un jour qui pèse, les versions mini. */
 function quetesDuJour(contexte: Contexte): Modele[] {
   const { sauf, mini } = choixDuJour(contexte.ressentis);
   return quetesPermises(contexte).filter(q => !sauf.includes(q.id)).map(q => (
-    mini && q.id !== VRAI_REPAS && MINI[q.id] ? { ...q, ...MINI[q.id], entiere: { label: q.label, cost: q.cost } } : q
+    mini && q.id !== VRAI_REPAS && MINI[q.id] ? adapterQuete({ ...q, ...MINI[q.id], entiere: { label: q.label, cost: q.cost } }, contexte.discret) : q
   ));
 }
 
@@ -108,8 +109,8 @@ const proposable = (q: { type: string; cost: number }) => q.type === 'repos' || 
 
 /** Les quêtes que les ressentis mettent devant, avec la raison. Celles qui ne coûtent rien passent à tous les niveaux d'énergie. */
 function quetesDevant(contexte: Contexte, pool: Modele[]): Modele[] {
-  const { sansRepas, mesRoutines } = contexte;
-  const gratuites: Modele[] = ALL_QUESTS.filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !!mesRoutines?.includes(q.id)));
+  const { sansRepas, mesRoutines, discret } = contexte;
+  const gratuites: Modele[] = ALL_QUESTS.map(q => adapterQuete(q, discret)).filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !!mesRoutines?.includes(q.id)));
   return choixDuJour(contexte.ressentis).devant.flatMap(({ id, pourquoi }) => {
     const q = pool.find(x => x.id === id) ?? gratuites.find(x => x.id === id);
     return q && proposable(q) ? [{ ...q, pourquoi }] : [];
@@ -133,7 +134,7 @@ function generateBasket(contexte: Contexte) {
   };
 
   // Les routines choisies d'abord. Le repas, s'il est choisi : le vrai si l'énergie le permet, sinon un petit quelque chose.
-  const modele = (id: number) => ALL_QUESTS.find(q => q.id === id)!;
+  const modele = (id: number) => adapterQuete(ALL_QUESTS.find(q => q.id === id)!, contexte.discret);
   const choisies = mesRoutines ?? [];
   choisies.filter(id => id !== VRAI_REPAS).map(modele).filter(q => q && q.cost === 0 && !(sansRepas && q.foodRelated)).forEach(q => ajouter(q, true));
   if (!sansRepas && choisies.includes(VRAI_REPAS)) {
@@ -155,7 +156,7 @@ function generateBasket(contexte: Contexte) {
   const devant = quetesDevant(contexte, pool).filter(q => !basket.some(b => b.id === q.id));
   devant.filter((q, i) => q.type !== 'mission' || !devant.slice(0, i).some(d => d.type === 'mission')).slice(0, 2).forEach((q, i) => ajouter(q, i === 0));
   if (!basket.some(q => q.type === 'repos')) ajouter(pool.find(q => q.type === 'repos'), true);
-  return basket.map(q => withPriority({ ...q, cost: contexte.couts[q.id] ?? q.cost }));
+  return basket.map(q => withPriority(adapterQuete({ ...q, cost: contexte.couts[q.id] ?? q.cost }, contexte.discret)));
 }
 
 /** « Des idées » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
@@ -397,7 +398,7 @@ export function QuetesScreen() {
   const contexteDe = (bonbons: number): Contexte => ({
     ressentis: ressentisDuMatin(),
     score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
-    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, couts: useStore.getState().coutsRoutines, bonbons, prix: cost => getCost({ cost }),
+    gentleMode, discret: !!useStore.getState().tcaModeDepuis, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, couts: useStore.getState().coutsRoutines, bonbons, prix: cost => getCost({ cost }),
   });
   const proposer = (bonbons: number) => {
     const contexte = contexteDe(bonbons);

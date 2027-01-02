@@ -1,6 +1,6 @@
 import { AccalmiePhase, ACCALMIE_BANNED_LABELS_DOWN, ACCALMIE_BANNED_LABELS_UP, ACCALMIE_BANNED_TYPES_DOWN, ACCALMIE_BANNED_TYPES_UP } from '../../data/accalmie';
 import { computeDailyBocal, SLEEP_DEFAULT_RECHARGE } from '../../data/chips';
-import { ALL_QUESTS, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../../data/quetes';
+import { adapterQuete, ALL_QUESTS, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../../data/quetes';
 import { Moment, QuetePreparee } from '../../store/useStore';
 import { Quete } from '../quetes/types';
 
@@ -15,12 +15,12 @@ export const variationDe = (q: Quete, regles: boolean, malade: boolean) =>
   (q.type === 'repos' ? (q.reward ?? REWARD_MAP.repos) * (malade ? 2 : 1) : -Math.round(q.cost * (regles ? 1.5 : 1)));
 
 /** Les quêtes de la personne d'abord, puis celles que l'application connaît. */
-export function quetesConnues(siennes: Quete[], phase: AccalmiePhase, sansRepas: boolean): Quete[] {
+export function quetesConnues(siennes: Quete[], phase: AccalmiePhase, sansRepas: boolean, discret: boolean): Quete[] {
   const noms = phase === 'up' ? ACCALMIE_BANNED_LABELS_UP : phase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
   const types = phase === 'up' ? ACCALMIE_BANNED_TYPES_UP : phase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
   const connues = ALL_QUESTS
     .filter(q => !noms.includes(q.label) && !types.includes(q.type) && !(sansRepas && q.foodRelated))
-    .map(q => withPriority(q) as Quete);
+    .map(q => withPriority(adapterQuete(q, discret)) as Quete);
   const vues = new Set<number>();
   return [...siennes, ...connues].filter(q => !vues.has(q.id) && !!vues.add(q.id));
 }

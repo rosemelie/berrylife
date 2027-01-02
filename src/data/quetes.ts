@@ -52,6 +52,22 @@ export const ALL_QUESTS = [
 export const INDISPENSABLES = [12, 14];
 export const PETIT_REPAS = 25;
 export const VRAI_REPAS = 13;
+/** 905 : le petit repas proposé pendant les règles. */
+const REPAS_QUI_COUTENT = [VRAI_REPAS, 905];
+
+/**
+ * Avec « Cacher la nourriture » : manger ne coûte rien, et l'application ne propose pas « Faire du sport ».
+ * Les quêtes écrites par la personne ne changent pas (elles ont d'autres identifiants).
+ */
+export function adapterQuete<T extends { id: number; label: string; cost: number; entiere?: { label: string; cost: number } }>(q: T, discret: boolean): T {
+  if (!discret) return q;
+  if (REPAS_QUI_COUTENT.includes(q.id)) return { ...q, cost: 0, ...(q.entiere && { entiere: { ...q.entiere, cost: 0 } }) };
+  if (q.id === 21 && (q.label === 'Faire du sport' || q.entiere?.label === 'Faire du sport')) {
+    const douce = { label: 'Bouger un peu, pour le plaisir', cost: 2 };
+    return q.entiere ? { ...q, entiere: douce } : { ...q, ...douce };
+  }
+  return q;
+}
 
 /** La version mini d'une quête, pour les jours où l'entière est trop dure. */
 export const MINI: Record<number, { label: string; cost: number }> = {
