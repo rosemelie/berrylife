@@ -5,6 +5,8 @@ export interface Visuel {
   l: number;
   h: number;
   source: ImageSourcePropType;
+  /** Image seule, déjà assez grande : pas de version @2x ni @3x à côté. */
+  entiere?: boolean;
 }
 
 // Chaque famille liste ses largeurs : on affiche la plus proche, légèrement étirée.

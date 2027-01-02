@@ -6,7 +6,8 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { Moment, useStore, CouleurQuete } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, MoinsPlus, ReponseSecondaire } from '../boutons';
+import { BoutonPrincipal, MoinsPlus } from '../boutons';
+import { BoutonImage } from '../boutons/BoutonImage';
 import { Visuel } from '../boutons/visuels';
 import { BoutonLavande, ReponseLavande } from '../quetes/BoutonsLavande';
 import { lavande } from '../quetes/bonbons';
@@ -49,7 +50,7 @@ export function useDessin() {
   return (cle?: string): ImageSourcePropType | undefined => (!cle ? undefined : miens[cle] ? { uri: miens[cle] } : DESSINS_QUETES[cle]?.source);
 }
 
-const tissu = (source: number): Visuel[] => [{ l: 236, h: 64, source }];
+const tissu = (source: number): Visuel[] => [{ l: 236, h: 64, source, entiere: true }];
 export const COULEURS: Record<CouleurQuete, { nom: string; ligne: Visuel[] }> = {
   rose: { nom: 'Rose', ligne: tissu(require('../../../assets/pages/cf-l-escargot.webp')) },
   bleu: { nom: 'Bleu', ligne: LIGNES.bleue },
@@ -85,10 +86,35 @@ export function Bouton({ label, onPress }: { label: string; onPress: () => void 
   const B = calm ? BoutonLavande : BoutonPrincipal;
   return <B label={label} onPress={onPress} />;
 }
-export function Choix({ label, coche, onPress, large }: { label: string; coche: boolean; onPress: () => void; large?: boolean }) {
-  const { calm } = useBerryStyle();
-  const R = calm ? ReponseLavande : ReponseSecondaire;
-  return <R compact label={label} selected={coche} onPress={onPress} style={{ flexGrow: 1, flexBasis: large ? '100%' : '45%' }} />;
+/** Les dessins des choix : un par réponse, pour les reconnaître sans tout lire. */
+export const DESSINS_CHOIX = {
+  soleil: require('../../../assets/mondes/icone-me-recharge.webp'),
+  nuage: require('../../../assets/mondes/icone-ca-depend.webp'),
+  lune: require('../../../assets/pages/cf-i-lune.webp'),
+  lit: require('../../../assets/mondes/icone-dormir.webp'),
+  coeurs: require('../../../assets/pages/cf-i-coeurs.webp'),
+  cible: require('../../../assets/pages/cf-i-focus.webp'),
+  calendrier: require('../../../assets/chambre/calendrier.webp'),
+  idee: require('../../../assets/pages/cf-i-idee.webp'),
+  escargot: require('../../../assets/pages/cf-i-escargot.webp'),
+};
+
+/** Une réponse sur son tissu de couleur, avec son dessin. Choisie : cerclée et cochée. */
+export function Choix({ label, coche, onPress, dessin, couleur = 'rose', chiffre }: { label: string; coche: boolean; onPress: () => void; dessin?: keyof typeof DESSINS_CHOIX; couleur?: CouleurQuete; chiffre?: string }) {
+  const { calm, text } = useBerryStyle();
+  if (calm) return <ReponseLavande compact label={label} selected={coche} onPress={onPress} style={{ width: '100%' }} />;
+  return (
+    <View style={[styles.cercle, coche && styles.cercleChoisi]}>
+      <BoutonImage label={label} role="radio" selected={coche} onPress={onPress} visuels={COULEURS[couleur].ligne} style={styles.choix}>
+        <View style={styles.dessin}>
+          {!!dessin && <Dessin source={DESSINS_CHOIX[dessin]} taille={34} />}
+          {!!chiffre && <Text style={[text(13, berryFonts.titre), styles.chiffre]}>{chiffre}</Text>}
+        </View>
+        <Text style={[text(16.5, berryFonts.bouton), styles.mot]}>{label}</Text>
+        <Text style={[text(20, berryFonts.titre), styles.coche, !coche && styles.cachee]}>✓</Text>
+      </BoutonImage>
+    </View>
+  );
 }
 export const Rangee = ({ children, label }: { children: React.ReactNode; label?: string }) => <View style={styles.rangee} accessibilityRole="radiogroup" accessibilityLabel={label}>{children}</View>;
 
@@ -100,11 +126,11 @@ export function ChoixMoment({ moment, heure, onChange }: { moment?: Moment; heur
   return (
     <>
       <Rangee label="À quel moment ?">
-        <Choix label="Matin" coche={!heure && moment === 'matin'} onPress={() => onChange('matin')} />
-        <Choix label="Après-midi" coche={!heure && moment === 'apresMidi'} onPress={() => onChange('apresMidi')} />
-        <Choix label="Soir" coche={!heure && moment === 'soir'} onPress={() => onChange('soir')} />
-        <Choix label="Peu importe" coche={!heure && !moment} onPress={() => onChange()} />
-        <Choix large label="À une heure précise" coche={!!heure} onPress={() => onChange(moment ?? 'matin', heure ?? '09:00')} />
+        <Choix dessin="soleil" couleur="jaune" label="Matin" coche={!heure && moment === 'matin'} onPress={() => onChange('matin')} />
+        <Choix dessin="nuage" couleur="bleu" label="Après-midi" coche={!heure && moment === 'apresMidi'} onPress={() => onChange('apresMidi')} />
+        <Choix dessin="lune" couleur="lilas" label="Soir" coche={!heure && moment === 'soir'} onPress={() => onChange('soir')} />
+        <Choix dessin="coeurs" couleur="vert" label="Peu importe" coche={!heure && !moment} onPress={() => onChange()} />
+        <Choix dessin="cible" couleur="peche" label="À une heure précise" coche={!!heure} onPress={() => onChange(moment ?? 'matin', heure ?? '09:00')} />
       </Rangee>
       {!!heure && <MoinsPlus nom="Heure" valeur={minutes} min={0} max={23 * 60 + 30} affichage={nomHeure(heure)} onChange={v => { const m = Math.max(0, Math.min(1410, minutes + Math.sign(v - minutes) * 30)); onChange(deMoment(m), ecrire(m)); }} />}
     </>
@@ -143,7 +169,15 @@ export function EnTete({ titre, retour }: { titre: string; retour: () => void })
 
 const styles = StyleSheet.create({
   cout: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  rangee: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  rangee: { gap: 6 },
+  cercle: { borderWidth: 3, borderColor: 'transparent', borderRadius: 22 },
+  cercleChoisi: { borderColor: c.titre },
+  choix: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 6 },
+  dessin: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
+  chiffre: { position: 'absolute', right: -4, bottom: -2, minWidth: 18, textAlign: 'center', borderRadius: 9, overflow: 'hidden', backgroundColor: c.titre, color: '#FFFFFF' },
+  mot: { flex: 1, color: c.texte },
+  coche: { width: 28, height: 28, lineHeight: 28, textAlign: 'center', borderRadius: 14, overflow: 'hidden', backgroundColor: c.titre, color: '#FFFFFF' },
+  cachee: { opacity: 0 },
   page: { flex: 1 },
   contenu: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 30, gap: 12 },
   entete: { flexDirection: 'row', alignItems: 'center', minHeight: 54 },

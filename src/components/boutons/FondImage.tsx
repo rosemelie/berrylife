@@ -21,7 +21,7 @@ export function FondImage({ visuels, taille, visible = true }: Props) {
   const proche = visuels.reduce((a, b) => (ecart(b, taille) < ecart(a, taille) ? b : a));
   return (
     <View style={[StyleSheet.absoluteFill, styles.fond, { opacity: visible ? 1 : 0 }]}>
-      <Image source={imageNette(proche.source)} style={styles.image} resizeMode="stretch" accessible={false} />
+      <Image source={proche.entiere ? proche.source : imageNette(proche.source)} style={styles.image} resizeMode="stretch" accessible={false} />
     </View>
   );
 }

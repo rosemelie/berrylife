@@ -15,6 +15,9 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 interface Ligne { id: number; nom: string; date: string; heure?: string; note?: string; sorte: Sorte; evenement: boolean }
 
 /** Les rendez-vous, ce qu'il faut rendre, les proches. Les routines de tous les jours n'y sont pas. */
+/** Les mêmes couleurs que les points du calendrier. */
+const HABITS = { rdv: { dessin: 'calendrier', couleur: 'jaune' }, rendre: { dessin: 'cible', couleur: 'vert' }, proches: { dessin: 'coeurs', couleur: 'lilas' } } as const;
+
 export function CalendrierScreen() {
   const nav = useNavigation() as any;
   const e = useEncre();
@@ -108,7 +111,7 @@ function NouvelEvenement({ date, onFermer }: { date: string; onFermer: () => voi
     <Fenetre enBas titre={majuscule(nomJour(date))} visible onFermer={onFermer} pied={<><Bouton label="Ajouter" onPress={valider} /><LienDiscret label="Annuler" onPress={onFermer} /></>}>
       <TextInput accessibilityLabel="Nom" placeholder="Médecin, anniversaire…" value={nom} onChangeText={v => { setNom(v); setVide(false); }} maxLength={60} style={[...e.t(18), styles.champ]} />
       {vide && <Text style={e.t(15, berryFonts.bouton, e.titre)}>Écris d’abord un nom.</Text>}
-      <Rangee label="Quelle sorte ?">{(Object.keys(SORTES) as Sorte[]).map(k => <Choix key={k} label={SORTES[k].nom} coche={sorte === k} onPress={() => setSorte(k)} />)}</Rangee>
+      <Rangee label="Quelle sorte ?">{(Object.keys(SORTES) as Sorte[]).map(k => <Choix key={k} {...HABITS[k]} label={SORTES[k].nom} coche={sorte === k} onPress={() => setSorte(k)} />)}</Rangee>
       <Partie titre="À quel moment ?"><ChoixMoment {...quand} onChange={(moment, heure) => setQuand({ moment, heure })} /></Partie>
       <Partie titre="Ce que ça va te prendre"><Echelle valeur={cout} onChange={setCout} question="Énergie demandée" gauche="Rien" droite="Beaucoup" /></Partie>
       <Partie titre="Quoi prévoir ?">

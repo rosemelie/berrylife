@@ -23,7 +23,7 @@ const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lG
 /** La case choisie prend la couleur de son tissu. */
 const TISSU: Record<Onglet, Visuel[]> = {
   faire: LIGNES.jaune,
-  coince: [{ l: 200, h: 54, source: require('../../../assets/pages/cf-l-livre.webp') }],
+  coince: [{ l: 200, h: 54, source: require('../../../assets/pages/cf-l-livre.webp'), entiere: true }],
   finies: LIGNES.verte,
 };
 const VIDE: Record<Onglet, string> = {

@@ -11,7 +11,13 @@ import { Partie } from '../quetes/Formulaire';
 import { Bouton, Choix, ChoixMoment, PageModale, Rangee, useEncre } from './commun';
 
 /** « Autre rythme » reste en dernier : ses boutons − et + s'ouvrent juste dessous. */
-const RYTHMES: [Rythme, string][] = [['jours', 'Tous les jours'], ['certains', 'Certains jours'], ['deux', 'Toutes les 2 semaines'], ['mois', 'Tous les mois'], ['autre', 'Autre rythme']];
+const RYTHMES = [
+  { v: 'jours', label: 'Tous les jours', dessin: 'soleil', couleur: 'jaune' },
+  { v: 'certains', label: 'Certains jours', dessin: 'calendrier', couleur: 'vert' },
+  { v: 'deux', label: 'Toutes les 2 semaines', dessin: 'calendrier', couleur: 'bleu', chiffre: '2' },
+  { v: 'mois', label: 'Tous les mois', dessin: 'lune', couleur: 'lilas' },
+  { v: 'autre', label: 'Autre rythme', dessin: 'idee', couleur: 'peche' },
+] as const;
 const ONGLETS = [{ id: 'rythme', label: 'Rythme' }, { id: 'moment', label: 'Moment' }, { id: 'energie', label: 'Énergie' }, { id: 'etapes', label: 'Étapes' }] as const;
 const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -40,7 +46,7 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
       {onglet === 'rythme' && <>
       <Partie premiere titre="Tous les combien ?">
         <Rangee label="Tous les combien ?">
-          {RYTHMES.map(([v, label]) => <Choix key={v} large={v === 'deux'} label={label} coche={r.rythme === v} onPress={() => choisirRythme(v)} />)}
+          {RYTHMES.map(({ v, ...choix }) => <Choix key={v} {...choix} coche={r.rythme === v} onPress={() => choisirRythme(v)} />)}
         </Rangee>
         {(r.rythme === 'certains' || r.rythme === 'deux') && (
           <View style={styles.semaine}>
@@ -62,8 +68,8 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
       {r.rythme !== 'jours' && (
         <Partie titre="Si ce n’est pas fait ce jour-là">
           <Rangee>
-            <Choix large label="La garder pour demain" coche={r.siRatee === 'demain'} onPress={() => changer({ siRatee: 'demain' })} />
-            <Choix large label="Attendre la prochaine fois" coche={r.siRatee !== 'demain'} onPress={() => changer({ siRatee: 'attendre' })} />
+            <Choix dessin="lit" couleur="bleu" label="La garder pour demain" coche={r.siRatee === 'demain'} onPress={() => changer({ siRatee: 'demain' })} />
+            <Choix dessin="escargot" couleur="peche" label="Attendre la prochaine fois" coche={r.siRatee !== 'demain'} onPress={() => changer({ siRatee: 'attendre' })} />
           </Rangee>
         </Partie>
       )}
