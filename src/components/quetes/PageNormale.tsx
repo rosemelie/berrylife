@@ -73,7 +73,7 @@ export function PageNormale(p: ProprietesPage) {
           <View style={[styles.colonne, styles.haut]}>
           <View style={styles.entete}>
             <View style={styles.titre}>
-              <Text accessibilityRole="header" style={[text(25, berryFonts.titre), { color: titre }]}>Mes quêtes</Text>
+              <Text accessibilityRole="header" style={[text(25, berryFonts.titre), { color: titre }]}>Mes quêtes du jour</Text>
               <View style={styles.refaire}><LienDiscret taille={15} label="Refaire le questionnaire" onPress={p.refaireLeTest} couleur={titre} /></View>
             </View>
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />

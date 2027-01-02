@@ -4,6 +4,7 @@ import { estBas } from '../../data/bonbonStades';
 import { ImageSourcePropType, StyleSheet } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { useProchaine } from '../../hooks/useProchaine';
 import { useTexteCommode } from '../../i18n/commode';
 import { effectiveDateStr, Moment, pointFait, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -14,8 +15,7 @@ import { Conseils } from '../commode/Conseils';
 import { Demain } from '../commode/Demain';
 import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
-import { MOMENTS, variationDe } from '../commode/preparation';
-import { parOuCommencer, ranger } from '../quetes/types';
+import { MOMENTS } from '../commode/preparation';
 import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
@@ -41,7 +41,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
   const pour = effectiveDateStr(bonbonResetHour, 1);
   const posees = preparations.find(p => p.pour === pour)?.quetes ?? [];
   const s = useStore();
-  const prochaine = !fait ? undefined : parOuCommencer(ranger(s.todayBasket, s.todayDoneIds, s.todaySkippedIds).faire, reste, q => variationDe(q, s.reglesModeActive, s.sickModeActive));
+  const prochaine = useProchaine();
   const cache = hideIfLow && estBas(reste, bonbonsMax);
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);

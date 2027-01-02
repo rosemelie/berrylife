@@ -8,6 +8,7 @@ import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimati
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { majuscule, nomJour } from '../../data/planning';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
+import { BoutonPrincipal } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
 import { VISUELS } from '../boutons/visuels';
 import { ZoneCaresse } from '../entree/objets';
@@ -31,10 +32,12 @@ interface Props {
   parler: () => void;
   descendre: () => void;
   calendrier: () => void;
+  /** Le grand bouton : ce qu'il y a à faire maintenant. */
+  maintenant?: { label: string; onPress: () => void };
 }
 
 /** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
-export function Haut({ page, k, parler, descendre, calendrier }: Props) {
+export function Haut({ page, k, parler, descendre, calendrier, maintenant }: Props) {
   const evenements = useStore(s => s.evenements);
   const jour = effectiveDateStr(useStore(s => s.bonbonResetHour));
   const prochain = [...evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
@@ -154,16 +157,17 @@ export function Haut({ page, k, parler, descendre, calendrier }: Props) {
       {/* En bas au milieu ; la largeur est limitée pour ne pas toucher l'icône. */}
       <View
         accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, { alignSelf: 'center', maxWidth: 196 * k, bottom: (calm ? 74 : 88) * k }]}
+        style={[styles.bulle, { alignSelf: 'center', maxWidth: 196 * k, bottom: (calm ? 74 : 88) * k + (maintenant ? 62 : 0) }]}
       >
         <FondImage visuels={VISUELS.bulle} taille={taille} />
-        <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
+        <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom}\u00A0!` : 'Coucou\u00A0!')}</Text>
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={({ pressed }) => [cadre(296, 78, 84, 80), pressed && styles.appui]}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={({ pressed }) => [cadre(296, maintenant ? 78 + 72 / k : 78, 84, 80), pressed && styles.appui]}>
         <Image source={PENSER} accessible={false} resizeMode="stretch" style={styles.plein} />
       </Pressable>
 
+      {maintenant && <BoutonPrincipal label={maintenant.label} onPress={maintenant.onPress} style={[styles.maintenant, { bottom: (calm ? 14 : 28) * k + 56 }]} />}
       <View style={[styles.boutons, { bottom: (calm ? 14 : 28) * k }]}>
         <Animated.View style={{ transform: [{ translateY: fleche.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Descendre à la commode" onPress={descendre} style={styles.fleche}>
@@ -201,6 +205,7 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
   calendrier: { alignItems: 'center' },
+  maintenant: { position: 'absolute', alignSelf: 'center', minWidth: 236, minHeight: 62, zIndex: 2 },
   prochain: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 2.5, borderColor: '#562618', backgroundColor: c.papier, alignItems: 'center' },
   decor: { position: 'absolute', pointerEvents: 'none' },
   dessin: { pointerEvents: 'none' },

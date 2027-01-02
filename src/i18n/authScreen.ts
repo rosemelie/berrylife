@@ -8,7 +8,7 @@ const fr = {
   guestCourt: 'Sans compte',
   donnerEtoile: 'Donner une étoile à Chérie',
   cherie: {
-    coucou: 'Coucou\u00A0! Contente de te voir\u00A0!',
+    coucou: 'Coucou\u00A0! Je t’aide à faire ta journée selon ton énergie.',
     demande: { soupe: 'Tu veux me faire goûter\u00A0?', etoiles: 'Tu veux m’offrir une étoile\u00A0?' },
     manger: { soupe: 'Miam\u00A0!', etoiles: 'Ça brille\u00A0!' },
     fin: { soupe: 'Quand je mange, j’ai plein d’énergie\u00A0!', etoiles: 'Quand on prend soin de moi, j’ai plein d’énergie\u00A0!' },
@@ -56,7 +56,7 @@ export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
     guestCourt: 'No account',
     donnerEtoile: 'Give Chérie a star',
     cherie: {
-      coucou: 'Hi! So happy to see you!',
+      coucou: 'Hi! I help you plan your day around your energy.',
       demande: { soupe: 'Want to give me a taste?', etoiles: 'Want to give me a star?' },
       manger: { soupe: 'Yum!', etoiles: 'It’s shining!' },
       fin: { soupe: 'When I eat, I’m full of energy!', etoiles: 'When someone cares for me, I’m full of energy!' },
@@ -101,7 +101,7 @@ export const AUTH_TEXT: Record<AppLanguage, typeof fr> = {
     guestCourt: 'Sin cuenta',
     donnerEtoile: 'Dar una estrella a Chérie',
     cherie: {
-      coucou: '¡Hola! ¡Qué alegría verte!',
+      coucou: '¡Hola! Te ayudo a organizar el día según tu energía.',
       demande: { soupe: '¿Me das a probar?', etoiles: '¿Me regalas una estrella?' },
       manger: { soupe: '¡Ñam!', etoiles: '¡Cómo brilla!' },
       fin: { soupe: '¡Cuando como, tengo mucha energía!', etoiles: '¡Cuando me cuidan, tengo mucha energía!' },

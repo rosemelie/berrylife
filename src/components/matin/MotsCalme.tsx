@@ -24,7 +24,7 @@ export function MotsCalme({ haut, questions, choisis, avis, toucher, finir, pass
   return (
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.colonne, { paddingTop: haut + 62 }]}>
-        <Text accessibilityRole="header" style={[text(25, berryFonts.titre), { color: c.titre }]}>Et là, tu te sens…</Text>
+        <Text accessibilityRole="header" style={[text(25, berryFonts.titre), { color: c.titre }]}>Comment te sens-tu ?</Text>
         {questions.map(q => (
           <View key={q.id} accessibilityLabel={q.question} style={styles.groupe}>
             <Text accessibilityRole="header" style={[text(18, berryFonts.titre), { color: q.couleur }]}>{q.court}</Text>

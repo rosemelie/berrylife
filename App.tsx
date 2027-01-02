@@ -1,3 +1,4 @@
+import { GuideScreen } from './src/screens/GuideScreen';
 import { PlanningScreen } from './src/screens/PlanningScreen';
 import { useNuit } from './src/nuit/useNuit';
 import { StatusBar } from 'expo-status-bar';
@@ -76,12 +77,12 @@ function MainTabs() {
 
 const DOUX = {
   AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
-  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen), PremiumScreen: enDouceur(PremiumScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), GuideScreen: enDouceur(GuideScreen), SettingsScreen: enDouceur(SettingsScreen), PremiumScreen: enDouceur(PremiumScreen),
   JournalEntryScreen: enDouceur(JournalEntryScreen),
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice', 'Planning'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice', 'Planning', 'Guide'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
@@ -120,6 +121,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
             <Stack.Screen name="Jour" component={DOUX.JourScreen} />
             <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Premium" component={DOUX.PremiumScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Guide" component={DOUX.GuideScreen} />
             <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
           </>
         )}

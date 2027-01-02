@@ -8,6 +8,7 @@ import { BandesConfort, CadreConfort } from '../components/parcours/Confort';
 import { PageParcours } from '../components/parcours/PageParcours';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useConforts } from '../hooks/useConforts';
+import { Guide } from '../components/guide/Guide';
 import type { Confort } from '../data/questionnaire';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { useStore } from '../store/useStore';
@@ -29,13 +30,15 @@ export function AdaptationSuggestionsScreen() {
   const conforts = { actif, changer: (cle: Confort) => (cle === 'lune' ? changerMode() : changer(cle)) };
   const grandes = useGrandesLettres();
   const { height } = useTaillePage();
-  const [securite, setSecurite] = useState(false);
+  /** Les conforts, puis « Comment ça marche », puis les numéros d'aide. */
+  const [etape, setEtape] = useState<'conforts' | 'guide' | 'securite'>('conforts');
   const t = QUESTIONNAIRE[store.appLanguage] ?? QUESTIONNAIRE.fr;
 
   // À lire avant le premier message à un compagnon, pas seulement dans les CGU. Texte à faire relire avant la mise en ligne publique.
-  if (securite) {
+  if (etape === 'guide') return <Guide quitter={() => setEtape('conforts')} fini={() => setEtape('securite')} />;
+  if (etape === 'securite') {
     return (
-      <PageParcours cle="securite" titre={t.securite} papier="rien" retour={{ label: t.retour, onPress: () => setSecurite(false) }} suivant={{ label: t.compris, onPress: () => store.setHasSeenAdaptationSuggestions(true) }}>
+      <PageParcours cle="securite" titre={t.securite} papier="rien" retour={{ label: t.retour, onPress: () => setEtape('guide') }} suivant={{ label: t.compris, onPress: () => store.setHasSeenAdaptationSuggestions(true) }}>
         <View style={styles.securite}>
           <Text accessibilityRole="header" style={[text(20, berryFonts.titre), styles.centre]}>{t.securite}</Text>
           {t.securiteTexte.map(l => <Text key={l} style={[text(15.5, berryFonts.bouton), styles.centre]}>{l}</Text>)}
@@ -53,7 +56,7 @@ export function AdaptationSuggestionsScreen() {
   const cadre = !calm && !grandes && height >= 720;
   const note = <Text style={[text(15, berryFonts.bouton), styles.centre, styles.note]}>{t.changer}</Text>;
   return (
-    <PageParcours cle="confort" titre={t.confort} aide={t.confortAide} titreRouge papier={cadre ? 'carte' : 'grand'} trajet="bandes" dessin={<View style={styles.vide} />} suivant={{ label: t.continuer, onPress: () => setSecurite(true) }}>
+    <PageParcours cle="confort" titre={t.confort} aide={t.confortAide} titreRouge papier={cadre ? 'carte' : 'grand'} trajet="bandes" dessin={<View style={styles.vide} />} suivant={{ label: t.continuer, onPress: () => setEtape('guide') }}>
       {cadre ? <><View style={styles.cadre}><CadreConfort textes={t.conforts} {...conforts} /></View><View style={styles.papier}>{note}</View></> : <><BandesConfort textes={t.conforts} groupes={t.groupes} {...conforts} />{note}</>}
     </PageParcours>
   );

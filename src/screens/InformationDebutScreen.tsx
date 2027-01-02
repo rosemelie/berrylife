@@ -168,7 +168,7 @@ export function InformationDebutScreen() {
 
   const pages: Record<Etape, Partial<React.ComponentProps<typeof PageParcours>> & { titre: string }> = {
     decor: {
-      titre: t.doucement, aide: calm ? t.vide : t.trop, stable: true, dessinHaut: true, children: <SoleilNuage avecDecor={t.decor} />,
+      titre: t.doucement, aide: calm ? t.vide : t.trop, stable: true, dessinHaut: true, children: <SoleilNuage avecDecor={t.decor} sansDecor={t.sansDecor} />,
       dessin: <Ajuste forme={1110 / 1152}>{(l, h) => <Image source={CADRE} accessible={false} resizeMode="stretch" style={{ width: l, height: h }} />}</Ajuste>,
     },
     nom: {

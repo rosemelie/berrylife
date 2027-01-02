@@ -47,7 +47,7 @@ export function NuitNormale({ page, haut, nuit, choisir, suite, passer }: Props)
     <View style={styles.plein}>
       <DecorPiqueNique page={page} nuit />
       <ScrollView contentContainerStyle={[styles.contenu, { paddingTop: haut + 78, paddingBottom: 8 }]}>
-        <Bulle titre="Ta nuit" texte={nom(nuit) ?? 'Touche une lanterne'} />
+        <Bulle titre="Ta nuit" texte={nom(nuit) ?? 'Comment as-tu dormi ?'} petit={nuit ? undefined : 'Touche une lanterne.'} />
         <View style={[styles.espace, { maxHeight: page.h * 0.14 }]} />
         <View style={{ width: page.l, height: 166 * k }}>
           <Svg width={page.l} height={80 * k} viewBox="0 0 390 80" preserveAspectRatio="none" style={styles.fil}>
@@ -96,7 +96,7 @@ export function NuitCalme({ page, haut, nuit, choisir, suite, passer }: Props) {
     <View style={styles.plein}>
       <ScrollView style={styles.plein} contentContainerStyle={[styles.contenu, styles.colonne, { paddingTop: haut + 62, paddingBottom: 8 }]}>
         <ImageFixe sources={NUITS.map(n => LUNES[n.id])} montre={NUITS.findIndex(n => n.id === (nuit ?? 'correct'))} resizeMode="cover" style={[styles.lune, { width: grande, height: grande }]} />
-        <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>Ta nuit était…</Text>
+        <Text accessibilityRole="header" style={[text(25, berryFonts.titre), styles.titre]}>Comment as-tu dormi ?</Text>
         <Text accessibilityLiveRegion="polite" style={[text(22, berryFonts.bouton), styles.reponse]}>{nom(nuit) ?? 'Touche une lune.'}</Text>
         <View accessibilityRole="radiogroup" accessibilityLabel="Ta nuit" style={styles.lunes}>
           {NUITS.map(({ id, mot }, i) => (

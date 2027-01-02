@@ -56,7 +56,7 @@ const PISTE = require('../../../assets/pages/piste.webp');
 const SOLEIL = require('../../../assets/pages/bsoleil.webp');
 const NUAGE = require('../../../assets/pages/bnuage.webp');
 const TRAJET = 158;
-export function SoleilNuage({ avecDecor }: { avecDecor: string }) {
+export function SoleilNuage({ avecDecor, sansDecor }: { avecDecor: string; sansDecor: string }) {
   const { calm, text } = useBerryStyle();
   const immobile = useMouvementReduit();
   const basculer = useStore(s => s.toggleOverstimulated);
@@ -99,7 +99,7 @@ export function SoleilNuage({ avecDecor }: { avecDecor: string }) {
       </View>
       <View accessibilityRole="radiogroup" style={styles.mots}>
         {mot(avecDecor, !calm)}
-        {mot('Overstimulated', calm)}
+        {mot(sansDecor, calm)}
       </View>
     </View>
   );
