@@ -6,17 +6,34 @@ import { ETAPES_ROUTINES, MINI } from '../../data/quetes';
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Echelle, LienDiscret, MoinsPlus } from '../boutons';
+import { Pastille } from '../boutons/Onglets';
 import { Fenetre } from '../entree/Fenetre';
 import { BONBONS } from '../quetes/dessins';
-import { Bouton, ChoixMoment, PageModale, Rangee, Tuile, useEncre } from './commun';
+import { Bouton, ChoixMoment, PageModale, useEncre } from './commun';
 
 /** « Autre rythme » reste en dernier : ses boutons − et + s'ouvrent juste dessous. */
 const RYTHMES = [
-  { v: 'certains', label: 'Chaque semaine', dessin: 'calendrier' },
-  { v: 'deux', label: 'Une semaine sur deux', dessin: 'calendrier', chiffre: '2' },
-  { v: 'mois', label: 'Une fois par mois', dessin: 'lune' },
-  { v: 'autre', label: 'Tous les X jours', dessin: 'idee' },
+  { v: 'certains', label: 'Chaque semaine' },
+  { v: 'deux', label: 'Une semaine sur deux' },
+  { v: 'mois', label: 'Une fois par mois' },
+  { v: 'autre', label: 'Tous les quelques jours' },
 ] as const;
+
+/** Le rythme dessiné : un bonbon allumé quand la routine revient. */
+const Frise = ({ allumes, legende }: { allumes: boolean[]; legende?: string[] }) => {
+  const e = useEncre();
+  return (
+    <View style={styles.frise}>
+      {allumes.map((on, i) => (
+        <View key={i} style={styles.pas}>
+          <Image source={BONBONS.rose} accessible={false} resizeMode="contain" style={[legende ? styles.moyen : styles.petit, !on && styles.eteint]} />
+          {legende && <Text style={e.t(12.5, berryFonts.bouton, e.doux)}>{legende[i]}</Text>}
+        </View>
+      ))}
+    </View>
+  );
+};
+const RATEE = [{ id: 'demain', label: 'Demain' }, { id: 'attendre', label: 'La fois d’après' }] as const;
 const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const TOUS = [0, 1, 2, 3, 4, 5, 6];
@@ -65,6 +82,12 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
         {r.rythme !== 'jours' && r.rythme !== 'certains' && <Text style={[...e.t(15.5, berryFonts.titre, e.titre), styles.centre]}>{nomRythme(r)}</Text>}
         {r.rythme !== 'jours' && suivante < '9999' && <Text style={[...e.t(14.5, berryFonts.bouton, e.doux), styles.centre]}>La prochaine : {suivante === jour ? 'aujourd’hui' : nomJour(suivante)}.</Text>}
         <LienDiscret taille={15} label="Une semaine sur deux, une fois par mois…" onPress={() => setAutres(true)} />
+        {r.rythme !== 'jours' && (
+          <>
+            <Text style={[...e.t(15.5, berryFonts.titre, e.titre), styles.centre]}>Si je la rate, elle revient</Text>
+            <Pastille label="Si je la rate" egales options={RATEE} actif={r.siRatee ?? 'attendre'} onChange={siRatee => changer({ siRatee })} />
+          </>
+        )}
       </View>
 
       <View style={styles.moment}>
@@ -98,20 +121,24 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
 
       {autres && (
         <Fenetre enBas titre="Tous les combien ?" visible onFermer={() => setAutres(false)} pied={<Bouton label="C’est bon" onPress={() => setAutres(false)} />}>
-          <Rangee label="Tous les combien ?">
-            {RYTHMES.map(({ v, ...choix }) => <Tuile key={v} deux {...choix} coche={r.rythme === v || (v === 'certains' && r.rythme === 'jours')} onPress={() => choisirRythme(v)} />)}
-          </Rangee>
-          {r.rythme === 'mois' && <MoinsPlus nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} affichage={`Le ${enDate(r.depuis).getDate()}`} onChange={n => changer({ depuis: `2027-01-${String(n).padStart(2, '0')}` })} />}
-          {r.rythme === 'autre' && <MoinsPlus nom="Nombre de jours" valeur={r.tous ?? 3} min={2} max={90} affichage={`Tous les ${r.tous ?? 3} jours`} onChange={n => changer({ tous: n, depuis: jour })} />}
-          {r.rythme !== 'jours' && (
-            <>
-              <Text style={[...e.t(17, berryFonts.titre, e.titre), styles.centre]}>Si ce n’est pas fait ce jour-là</Text>
-              <Rangee>
-                <Tuile dessin="lit" label="Demain" coche={r.siRatee === 'demain'} onPress={() => changer({ siRatee: 'demain' })} />
-                <Tuile dessin="escargot" label="La prochaine fois" coche={r.siRatee !== 'demain'} onPress={() => changer({ siRatee: 'attendre' })} />
-              </Rangee>
-            </>
-          )}
+          <View accessibilityRole="radiogroup" accessibilityLabel="Tous les combien ?" style={styles.rythmes}>
+            {RYTHMES.map(({ v, label }) => {
+              const on = r.rythme === v || (v === 'certains' && r.rythme === 'jours');
+              const tous = r.tous ?? 3;
+              return (
+                <View key={v} style={[styles.rythme, on && { backgroundColor: e.calm ? '#E9DDF6' : '#FBDCE6' }]}>
+                  <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { if (!on) choisirRythme(v); }} style={styles.choixRythme}>
+                    <Text style={e.t(16.5, on ? berryFonts.titre : berryFonts.bouton, on ? e.titre : undefined)}>{label}</Text>
+                    {v === 'autre'
+                      ? <Frise allumes={Array.from({ length: 12 }, (_, i) => i % Math.min(tous, 12) === 0)} />
+                      : <Frise legende={['sem. 1', 'sem. 2', 'sem. 3', 'sem. 4']} allumes={[0, 1, 2, 3].map(i => v === 'certains' || (v === 'deux' ? i % 2 === 0 : i === 0))} />}
+                  </Pressable>
+                  {on && v === 'mois' && <MoinsPlus nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} affichage={`Le ${enDate(r.depuis).getDate()}`} onChange={n => changer({ depuis: `2027-01-${String(n).padStart(2, '0')}` })} />}
+                  {on && v === 'autre' && <MoinsPlus nom="Nombre de jours" valeur={tous} min={2} max={90} affichage={`Tous les ${tous} jours`} onChange={n => changer({ tous: n, depuis: jour })} />}
+                </View>
+              );
+            })}
+          </View>
         </Fenetre>
       )}
     </PageModale>
@@ -126,6 +153,13 @@ const styles = StyleSheet.create({
   jour: { flex: 1, alignItems: 'center', gap: 2, minHeight: 66 },
   bonbon: { width: 42, height: 42, maxWidth: '100%' },
   eteint: { opacity: 0.22 },
+  rythmes: { gap: 6 },
+  rythme: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
+  choixRythme: { gap: 4 },
+  frise: { flexDirection: 'row', justifyContent: 'space-between' },
+  pas: { alignItems: 'center' },
+  moyen: { width: 34, height: 34 },
+  petit: { width: 22, height: 22 },
   etape: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   champ: { flex: 1, minHeight: 44, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#EFB3CB' },
   retirer: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
