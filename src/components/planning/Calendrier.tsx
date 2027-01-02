@@ -16,7 +16,7 @@ interface Ligne { id: number; nom: string; date: string; heure?: string; note?: 
 const HABITS = { rdv: { dessin: 'calendrier' }, rendre: { dessin: 'cible' }, proches: { dessin: 'coeurs' } } as const;
 
 /** Les rendez-vous, ce qu'il faut rendre, les proches. Les routines de tous les jours n'y sont pas. */
-/** `court` : sur l'accueil, sans la légende ni les jours à venir. */
+/** `court` : sur l'accueil, les sept jours qui viennent ; « Voir le mois » ouvre le mois, sans légende ni jours à venir. */
 export function Calendrier({ court }: { court?: boolean }) {
   const e = useEncre();
   const s = useStore();
@@ -24,6 +24,7 @@ export function Calendrier({ court }: { court?: boolean }) {
   const [mois, setMois] = useState(() => jour.slice(0, 7));
   const [choisi, setChoisi] = useState(jour);
   const [ajout, setAjout] = useState(false);
+  const [enMois, setEnMois] = useState(false);
 
   // Les rendez-vous, plus les quêtes qui ont une date.
   const lignes: Ligne[] = [
@@ -54,6 +55,34 @@ export function Calendrier({ court }: { court?: boolean }) {
     </View>
   );
 
+  if (court && !enMois) {
+    const semaine = Array.from({ length: 7 }, (_, i) => plusJours(jour, i));
+    // Le jour touché, ou sinon le prochain rendez-vous.
+    const montrees = duJour.length ? duJour : aVenir.slice(0, 1);
+    return (
+      <>
+        <View style={styles.semaine}>
+          {semaine.map(date => {
+            const pris = date === choisi;
+            return (
+              <Pressable key={date} accessibilityRole="button" accessibilityLabel={nomJour(date)} accessibilityState={{ selected: pris }} onPress={() => setChoisi(date)} style={[styles.jour, date === jour && styles.auj, pris && styles.choisie]}>
+                <Text style={e.t(13, berryFonts.titre, pris ? '#FFFFFF' : e.doux)}>{nomJour(date).slice(0, 3)}</Text>
+                <Text style={e.t(21, berryFonts.titre, pris ? '#FFFFFF' : undefined)}>{Number(date.slice(8))}</Text>
+                <View style={styles.points}>{lignes.filter(l => l.date === date).slice(0, 2).map(l => <Dessin key={l.id} source={BONBONS[SORTES[l.sorte].bonbon]} taille={14} />)}</View>
+              </Pressable>
+            );
+          })}
+        </View>
+        {montrees.length ? montrees.map(ligne) : <Text style={e.t(15, berryFonts.bouton, e.doux)}>Rien de prévu pour le moment.</Text>}
+        <View style={styles.liensCourts}>
+          <LienDiscret label="Voir le mois" onPress={() => setEnMois(true)} />
+          <LienDiscret label="+ Ajouter" onPress={() => setAjout(true)} />
+        </View>
+        {ajout && <NouvelEvenement date={choisi} onFermer={() => setAjout(false)} />}
+      </>
+    );
+  }
+
   return (
     <>
         <View style={styles.partie}>
@@ -82,6 +111,7 @@ export function Calendrier({ court }: { court?: boolean }) {
         </View>
 
         <Bouton label="+ Ajouter ce jour-là" onPress={() => setAjout(true)} />
+        {court && <View style={styles.liensCourts}><LienDiscret label="Voir la semaine" onPress={() => setEnMois(false)} /></View>}
       {ajout && <NouvelEvenement date={choisi} onFermer={() => setAjout(false)} />}
     </>
   );
@@ -117,6 +147,9 @@ function NouvelEvenement({ date, onFermer }: { date: string; onFermer: () => voi
 
 const styles = StyleSheet.create({
   partie: { gap: 8 },
+  semaine: { flexDirection: 'row', gap: 3 },
+  jour: { flex: 1, alignItems: 'center', minHeight: 72, paddingVertical: 5, borderRadius: 14, gap: 1 },
+  liensCourts: { flexDirection: 'row', justifyContent: 'space-evenly' },
   couture: { paddingTop: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
   mois: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fleche: { width: 48, height: 40, alignItems: 'center', justifyContent: 'center' },
