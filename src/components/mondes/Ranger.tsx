@@ -1,3 +1,4 @@
+import { useTexteEnMots } from '../quetes/bonbons';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, ScrollView, Text, View } from '../../nuit/rn';
@@ -34,6 +35,7 @@ interface Props {
 
 /** Écran 5. Une chose à la fois, dans un des trois bocaux. */
 export function Ranger({ rang, rangement, choix, choisir, ranger, arreter, fermer }: Props) {
+  const dire = useTexteEnMots();
   const { text, calm } = useBerryStyle();
   const { bientot } = usePage();
   const { k, haut } = useMesures();
@@ -76,7 +78,7 @@ export function Ranger({ rang, rangement, choix, choisir, ranger, arreter, ferme
         {TRIS.map(t => {
           const dedans = dansLeBocal(rangement, t.id);
           return (
-            <ChoixBocal key={t.id} nom={t.nom} icone={t.id} label={`${t.nom}, ${dedans.length} bonbon${dedans.length > 1 ? 's' : ''}`} choisi={choix === t.id} onPress={() => choisir(t.id)} style={s.bocal}>
+            <ChoixBocal key={t.id} nom={t.nom} icone={t.id} label={dire(`${t.nom}, ${dedans.length} bonbon${dedans.length > 1 ? 's' : ''}`)} choisi={choix === t.id} onPress={() => choisir(t.id)} style={s.bocal}>
               <BocalBonbons gros largeur={105.8 * k} couleurs={dedans.map(d => d.couleur)} />
             </ChoixBocal>
           );

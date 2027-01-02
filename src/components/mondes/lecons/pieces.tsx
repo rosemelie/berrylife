@@ -4,6 +4,7 @@ import { Image, ImageBackground, Pressable, ScrollView, Text, TextInput, View } 
 import { useBerryStyle } from '../../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../../theme/berry';
 import { BoutonPrincipal } from '../../boutons';
+import { useTexteEnMots } from '../../quetes/bonbons';
 import { LARGEUR_MAX, useMesures } from '../Cadre';
 import { DECOR } from '../dessins';
 import { BoutonReglages, Bulle, Croix } from '../Tetes';
@@ -18,7 +19,8 @@ const FONDS: Record<Fond, { couleur: string; image?: number }> = {
 
 export function T({ v, t = 15, couleur = c.texte, titre, style }: { v: string; t?: number; couleur?: string; titre?: boolean; style?: object }) {
   const { text } = useBerryStyle();
-  return <Text style={[text(t, titre ? berryFonts.titre : berryFonts.bouton), { color: couleur, textAlign: 'center' }, style]}>{v}</Text>;
+  const dire = useTexteEnMots();
+  return <Text style={[text(t, titre ? berryFonts.titre : berryFonts.bouton), { color: couleur, textAlign: 'center' }, style]}>{dire(v)}</Text>;
 }
 
 /** Une réponse sur son bout de papier. Entourée de rouge quand elle est choisie. */

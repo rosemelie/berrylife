@@ -6,7 +6,7 @@ import { Pressable, ScrollView, Text, View } from '../nuit/rn';
 import { LienDiscret } from '../components/boutons';
 import { Bouton, Cout, Dessin, DESSIN_ROUTINE, EnTete, useDessin, useEncre } from '../components/planning/commun';
 import { ASemainer, estDue, JourSemaine, majuscule, nomHeure, nomJour, plusJours, reglageDe, repartir } from '../data/planning';
-import { ALL_QUESTS } from '../data/quetes';
+import { adapterQuete, ALL_QUESTS } from '../data/quetes';
 import { effectiveDateStr, estPerso, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
@@ -25,7 +25,7 @@ export function SemaineScreen() {
 
   const toutes = [...s.todayBasket, ...s.enAttente.map(a => a.quete)].filter((q, i, l) => l.findIndex(x => x.id === q.id) === i);
   const routinesDe = (d: string) => [
-    ...ALL_QUESTS.filter(q => q.type === 'routine' && s.mesRoutines?.includes(q.id)).map(q => ({ id: q.id, nom: q.label, cout: s.coutsRoutines[q.id] ?? q.cost })),
+    ...ALL_QUESTS.filter(q => q.type === 'routine' && s.mesRoutines?.includes(q.id)).map(q => ({ id: q.id, nom: q.label, cout: adapterQuete({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }, !!s.tcaModeDepuis).cost })),
     ...toutes.filter(q => estPerso(q) && q.type === 'routine').map(q => ({ id: q.id, nom: q.label, cout: q.cost })),
   ]
     // Celles de tous les jours ne sont pas redites : on ne montre que les espacées.

@@ -7,7 +7,7 @@ import { berryFonts } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
 import { BoutonImage } from '../boutons/BoutonImage';
 import { imageNette } from '../boutons/imageNette';
-import { lavande } from '../quetes/bonbons';
+import { lavande, useTexteEnMots } from '../quetes/bonbons';
 import { CALME, DESSINS, LIGNES } from '../quetes/dessins';
 import { LARGEUR_MAX, useMesures, useRetour } from './Cadre';
 import { BoutonReglages, Croix, EnTete } from './Tetes';
@@ -33,6 +33,7 @@ interface Props {
 export function GabaritCalme({ entete, retour, fermer, dessin, bas, titre, phrase, children, liens = [] }: Props) {
   const { text } = useBerryStyle();
   const { haut, width } = useMesures();
+  const dire = useTexteEnMots();
   const moities = liens.length === 2 || liens.length === 3;
   const large = Math.max(NAPPE.l, width);
   // Un titre sur deux lignes : la nappe et le dessin descendent d'autant.
@@ -48,8 +49,8 @@ export function GabaritCalme({ entete, retour, fermer, dessin, bas, titre, phras
         </View>
       </View>
       <View style={styles.bloc}>
-        <Text accessibilityRole={entete ? undefined : 'header'} accessibilityLiveRegion="polite" style={[text(27, berryFonts.titre), styles.titre]}>{titre}</Text>
-        {!!phrase && <Text style={[text(16, berryFonts.bouton), styles.phrase]}>{phrase}</Text>}
+        <Text accessibilityRole={entete ? undefined : 'header'} accessibilityLiveRegion="polite" style={[text(27, berryFonts.titre), styles.titre]}>{dire(titre)}</Text>
+        {!!phrase && <Text style={[text(16, berryFonts.bouton), styles.phrase]}>{dire(phrase)}</Text>}
         {children}
         {!!liens.length && (
           <View style={styles.liens}>
@@ -71,6 +72,7 @@ export function ListeCalme<T extends { id: string; nom: string }>({ titre, ligne
 }) {
   const { text } = useBerryStyle();
   const { haut } = useMesures();
+  const dire = useTexteEnMots();
   useRetour(retour);
   return (
     <ScrollView style={styles.page} contentContainerStyle={[styles.liste, { paddingTop: haut }]}>
@@ -82,8 +84,8 @@ export function ListeCalme<T extends { id: string; nom: string }>({ titre, ligne
         <BoutonReglages />
       </View>
       {lignes.map(l => (
-        <BoutonImage key={l.id} label={l.nom} selected={l.id === choisie} onPress={() => { choisir(l); retour(); }} visuels={LIGNES.calme} style={styles.ligne}>
-          <Text style={[text(17, berryFonts.bouton), styles.nomLigne]}>{l.nom}</Text>
+        <BoutonImage key={l.id} label={dire(l.nom)} selected={l.id === choisie} onPress={() => { choisir(l); retour(); }} visuels={LIGNES.calme} style={styles.ligne}>
+          <Text style={[text(17, berryFonts.bouton), styles.nomLigne]}>{dire(l.nom)}</Text>
         </BoutonImage>
       ))}
     </ScrollView>

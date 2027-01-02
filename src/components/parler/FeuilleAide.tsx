@@ -10,6 +10,7 @@ const NUMEROS = [
   { numero: '3114', quand: 'Si tu as des idées suicidaires ou que tu souffres trop. Gratuit, jour et nuit.', lien: 'tel:3114' },
   { numero: '15 ou 112', quand: 'Si tu es en danger ou blessé·e.', lien: 'tel:15' },
   { numero: '114', quand: 'Les urgences par SMS, si tu ne peux pas parler.', lien: 'sms:114' },
+  { numero: '09 69 32 59 00', lien: 'tel:0969325900', quand: 'Troubles alimentaires : Anorexie Boulimie Info Écoute. Lundi, mardi, jeudi et vendredi, de 16 h à 18 h.' },
 ];
 
 /** Qui appeler : ouverte par « Besoin d'aide ? », à tout moment. Ne remplace pas CrisisInterruptCard. */

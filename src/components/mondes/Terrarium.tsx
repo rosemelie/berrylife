@@ -1,3 +1,4 @@
+import { useTexteEnMots } from '../quetes/bonbons';
 import React, { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, RadialGradient, Stop } from 'react-native-svg';
@@ -55,13 +56,14 @@ export function EcranTerrarium() {
   const { calm } = useBerryStyle();
   const [choisi, setChoisi] = useState<IdMilieu>();
   const planete = usePlanete();
+  const dire = useTexteEnMots();
   const milieu = MILIEUX.find(m => m.id === choisi);
   const lecons = () => nav.navigate('Mondes');
   const page: Page = {
     choisi, lecons,
     nom: milieu?.nom ?? 'Ma planète',
     phrase: milieu ? `${milieu.etats[Math.floor(planete[milieu.id])]} ${milieu.regle}`
-      : planete.dort ? 'Elle se repose, jusqu’à un soir où il te restera des bonbons.'
+      : planete.dort ? dire('Elle se repose, jusqu’à un soir où il te restera des bonbons.')
       : 'Elle pousse doucement, avec tes journées.',
     toucher: id => setChoisi(id === choisi ? undefined : id),
     action: milieu?.action ?? 'Toutes mes leçons',

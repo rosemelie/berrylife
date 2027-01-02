@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { useStore } from '../../store/useStore';
 import { Animated, StyleSheet } from 'react-native';
 import { Image, View } from '../../nuit/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -54,6 +55,9 @@ interface Props {
  */
 export function AccueilCalme({ page, phrase, reserve, children }: Props) {
   const t = useTexteEntree();
+  // Avec « Cacher la nourriture » : pas de cuillère à donner. Le bol d'étoiles reste à dessiner.
+  const discret = useStore(s => !!s.tcaModeDepuis);
+  const bol = discret ? 'etoiles' : 'soupe';
   const mouvement = !useMouvementReduit();
   const insets = useSafeAreaInsets();
   const [contenu, setContenu] = useState(0);
@@ -89,7 +93,7 @@ export function AccueilCalme({ page, phrase, reserve, children }: Props) {
     return { x: bouche.x - p.x - bout.x * z, y: bouche.y - p.y - bout.y * z };
   };
   const soins = useSoins({
-    bol: 'soupe', sansAnimation: true, enBoucle: true, montrerCuillere: true,
+    bol, sansDemande: discret, sansAnimation: true, enBoucle: true, montrerCuillere: true,
     cuillereABouche: trajet(CUILLERE, BOUT_CUILLERE), verreABouche: trajet(VERRE, BOUT_VERRE),
   });
 
@@ -137,16 +141,18 @@ export function AccueilCalme({ page, phrase, reserve, children }: Props) {
             label={t.caresser} pas={0.2 * l} onCaresse={soins.caresser}
             style={{ position: 'absolute', left: milieu - 0.34 * l, top: haut, width: 0.68 * l, height: 0.4 * h }}
           />
-          <ObjetAGlisser
-            {...commun} label={t.donnerSoupe}
-            repos={place(CUILLERE)} taille={taille(CUILLERE)} bout={point(BOUT_CUILLERE)}
-            position={soins.cuillere} onDonner={soins.nourrir} onBouge={suivreCuillere} pret={() => pleine.current}
-          >
-            <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: ANGLE_CUILLERE }] }]}>
-              <Dessin source={imageNette(CUILLERE_VIDE)} visible={!cuilleree} />
-              <Dessin source={imageNette(CUILLERE_PLEINE)} visible={cuilleree} />
-            </View>
-          </ObjetAGlisser>
+          {!discret && (
+            <ObjetAGlisser
+              {...commun} label={t.donnerSoupe}
+              repos={place(CUILLERE)} taille={taille(CUILLERE)} bout={point(BOUT_CUILLERE)}
+              position={soins.cuillere} onDonner={soins.nourrir} onBouge={suivreCuillere} pret={() => pleine.current}
+            >
+              <View style={[StyleSheet.absoluteFill, { transform: [{ rotate: ANGLE_CUILLERE }] }]}>
+                <Dessin source={imageNette(CUILLERE_VIDE)} visible={!cuilleree} />
+                <Dessin source={imageNette(CUILLERE_PLEINE)} visible={cuilleree} />
+              </View>
+            </ObjetAGlisser>
+          )}
           <ObjetAGlisser
             {...commun} label={t.donnerABoire}
             repos={place(VERRE)} taille={taille(VERRE)} bout={point(BOUT_VERRE)}
@@ -161,7 +167,7 @@ export function AccueilCalme({ page, phrase, reserve, children }: Props) {
         onLayout={({ nativeEvent: { layout } }) => setContenu(layout.height)}
         style={[styles.contenu, { top: bord + ecart }]}
       >
-        <BulleCherie texte={phrase ?? soins.phrase} phrases={phrase ? undefined : phrasesDeCherie(t, 'soupe')} />
+        <BulleCherie texte={phrase ?? soins.phrase} phrases={phrase ? undefined : phrasesDeCherie(t, bol)} />
         {children}
       </View>
     </>

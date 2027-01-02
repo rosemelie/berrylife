@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Pressable, Text, TextInput, View } from '../../nuit/rn';
 import { momentDe, nomRythme, ongletDe, Onglet, reglageDe } from '../../data/planning';
-import { ALL_QUESTS, MINI, PETIT_REPAS } from '../../data/quetes';
+import { adapterQuete, ALL_QUESTS, MINI, PETIT_REPAS } from '../../data/quetes';
 import { effectiveDateStr, estPerso, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret, OngletsCarnet } from '../boutons';
@@ -31,7 +31,7 @@ export function FenetreRoutines({ onFermer }: { onFermer: () => void }) {
     .filter(q => estPerso(q) && q.type === 'routine' && !q.evenement)
     .filter((q, i, l) => l.findIndex(x => x.id === q.id) === i);
   const toutes = [
-    ...ROUTINES.map(q => ({ id: q.id, nom: q.label, cout: s.coutsRoutines[q.id] ?? q.cost, choisie: choix.includes(q.id), perso: false })),
+    ...ROUTINES.map(q => ({ id: q.id, nom: q.label, cout: adapterQuete({ ...q, cost: s.coutsRoutines[q.id] ?? q.cost }, !!s.tcaModeDepuis).cost, choisie: choix.includes(q.id), perso: false })),
     ...siennes.map(q => ({ id: q.id, nom: q.label, cout: q.cost, choisie: true, perso: true })),
   ];
   const visibles = toutes.filter(q => ongletDe(q.id, s.reglages[q.id]) === onglet);
@@ -88,6 +88,7 @@ export function FenetreRoutines({ onFermer }: { onFermer: () => void }) {
       {ouverte && (
         <FenetreReglage
           id={ouverte.id} nom={ouverte.nom} cout={ouverte.cout}
+          sansCout={!!s.tcaModeDepuis && !ouverte.perso && adapterQuete({ id: ouverte.id, label: ouverte.nom, cost: 1 }, true).cost === 0}
           onCout={n => (ouverte.perso ? s.updateQuestCost(ouverte.id, n) : s.setCoutRoutine(ouverte.id, n))}
           onSupprimer={ouverte.perso ? () => { s.retirerRoutine(ouverte.id); setReglee(null); } : undefined}
           onFermer={() => setReglee(null)}

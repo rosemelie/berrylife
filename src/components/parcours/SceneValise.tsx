@@ -7,12 +7,14 @@ import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Case, FORMES, Rangement, rangerPiece, toutRanger, viser } from './casesValise';
 import { Choix } from './Champs';
 import { A_GLISSER, auClavier, Eclats, Repere, Scene } from './Scene';
-import { Piece, VALISE } from './Valise';
+import { Piece, rangDe, VALISE } from './Valise';
 
 const CASE = 40;
 /** Le coin en haut à gauche de la grille, dans la valise. */
 const GRILLE = { x: 35, y: 178 };
 const PLANCHE = [[18, 496], [145, 496], [242, 496], [18, 578], [137, 578], [256, 578], [190, 678], [48, 660]];
+/** Avec le bloc TCA, la dernière rangée se serre pour lui faire une place. */
+const PLANCHE_TCA = [...PLANCHE.slice(0, 6), [232, 678], [112, 660], [24, 660]];
 const SUR_PLANCHE = 0.88;
 /** « Je préfère ne pas le dire » se range seul. */
 const SEUL = 7;
@@ -32,15 +34,18 @@ export function SceneValise({ titre, options, nom, choisis, range, onChange, t }
   const [tenue, setTenue] = useState<Tenue | null>(null);
   const [eclat, setEclat] = useState<{ n: number; x: number; y: number } | null>(null);
   // Des réponses données sans la valise (Overstimulated, grandes lettres) : on leur trouve une place.
+  // Les pièces sont comptées par leur dessin, pas par leur place dans la liste.
+  const noms = new Map(options.map(o => [rangDe(o.id), o]));
+  const planche = options.some(o => o.id === 'tca') ? PLANCHE_TCA : PLANCHE;
   const m = useMemo(() => {
-    const ids = options.map((o, i) => (choisis.includes(o.id) ? i : -1)).filter(i => i >= 0);
+    const ids = options.filter(o => choisis.includes(o.id)).map(o => rangDe(o.id));
     const mis: Rangement = {};
     ids.forEach(i => { if (range[i]) mis[i] = range[i]; });
     const manque = ids.filter(i => !mis[i]);
     return manque.length ? toutRanger(manque, mis) ?? toutRanger(ids, {}) ?? mis : mis;
   }, [options.length, choisis, range]);
 
-  const garder = (n: Rangement) => onChange(options.filter((_, i) => n[i]).map(o => o.id), n);
+  const garder = (n: Rangement) => onChange(options.filter(o => n[rangDe(o.id)]).map(o => o.id), n);
   const poser = (i: number, vise: Case | null) => {
     let avant = m;
     if (i === SEUL) avant = {}; else if (m[SEUL]) { avant = { ...m }; delete avant[SEUL]; }
@@ -81,8 +86,8 @@ export function SceneValise({ titre, options, nom, choisis, range, onChange, t }
             <View key={`${a}${b}`} style={[styles.ombre, ombre.pousse && styles.ombrePousse, { left: GRILLE.x + (ombre.ou![0] + a) * CASE, top: GRILLE.y + (ombre.ou![1] + b) * CASE }]} />
           ))}
           <View accessibilityLabel={titre} style={styles.toutes}>
-            {options.map((o, i) => (
-              <PieceAGlisser key={o.id} i={i} label={o.label} ou={m[i]} tenue={tenue?.i === i ? tenue : null} repere={repere} actions={actions} />
+            {[...noms].map(([i, o]) => (
+              <PieceAGlisser key={o.id} i={i} label={o.label} planche={planche[i]} ou={m[i]} tenue={tenue?.i === i ? tenue : null} repere={repere} actions={actions} />
             ))}
           </View>
           {eclat && <Eclats key={eclat.n} x={eclat.x} y={eclat.y} />}
@@ -100,11 +105,11 @@ interface Gestes {
   basculer: (i: number) => void;
 }
 
-function PieceAGlisser({ i, label, ou, tenue, repere, actions }: { i: number; label: string; ou?: Case; tenue: Tenue | null; repere: Repere; actions: React.RefObject<Gestes> }) {
+function PieceAGlisser({ i, label, planche, ou, tenue, repere, actions }: { i: number; label: string; planche: number[]; ou?: Case; tenue: Tenue | null; repere: Repere; actions: React.RefObject<Gestes> }) {
   const immobile = useMouvementReduit();
   const { l, h } = taille(i);
-  const x = ou ? GRILLE.x + ou[0] * CASE : PLANCHE[i][0];
-  const y = ou ? GRILLE.y + ou[1] * CASE : PLANCHE[i][1];
+  const x = ou ? GRILLE.x + ou[0] * CASE : planche[0];
+  const y = ou ? GRILLE.y + ou[1] * CASE : planche[1];
   const z = ou ? 1 : SUR_PLANCHE;
   const place = useRef({ x, y, z });
   place.current = { x, y, z };

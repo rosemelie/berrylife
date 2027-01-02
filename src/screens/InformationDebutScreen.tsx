@@ -17,6 +17,7 @@ import { INSCRIPTION } from '../i18n/inscription';
 import { useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
+import { NOURRITURE_VISIBLE } from '../data/questionnaire';
 const CADRE = require('../../assets/pages/cadre.webp');
 const CRAYON = require('../../assets/pages/crayon.webp');
 const MAISON = require('../../assets/pages/maison.webp');
@@ -95,6 +96,8 @@ export function InformationDebutScreen() {
     store.setUserGender(genre === 'autre' ? '' : genre);
     store.setUserPronouns(pronoms || 'iel');
     store.setUserNeurodivergences(parle.filter(id => id !== PASSE));
+    // « TCA » dans la valise : le mode sans nourriture s'allume sans le dire. Il s'éteint dans les Paramètres.
+    if (parle.includes('tca')) store.activerModeTca();
     // Dit seulement que le suivi l'intéresse : le Mode Règles, lui, s'allume quand les règles arrivent.
     if ((regles === 'oui') !== store.tracksPeriods) store.toggle('tracksPeriods');
     if ((regles !== 'non') !== store.pageCycle) store.toggle('pageCycle');
@@ -122,7 +125,9 @@ export function InformationDebutScreen() {
   const options = (ids: readonly string[], noms: Record<string, string>) => ids.map(id => ({ id, label: noms[id] }));
   const genres = options(GENRES, calm ? t.calme.genres : t.genres);
   const lesPronoms = options(PRONOMS, calm ? t.calme.lesPronoms : t.lesPronoms);
-  const fonctionnements = [...options(FONCTIONNEMENTS, t.fonctionnements), { id: PASSE, label: t.nePasDire }];
+  // Le bloc TCA attend la même relecture professionnelle que la case sur la nourriture : essai seulement d’ici là.
+  const ids = NOURRITURE_VISIBLE ? [...FONCTIONNEMENTS, 'tca'] : FONCTIONNEMENTS;
+  const fonctionnements = [...options(ids, t.fonctionnements), { id: PASSE, label: t.nePasDire }];
   const toucherParle = (id: string) => setParle(l => (l.includes(id) ? l.filter(x => x !== id) : id === PASSE ? [PASSE] : [...l.filter(x => x !== PASSE), id]));
 
   const jourDit = date.jour && date.mois ? `${date.jour} ${t.lesMois[date.mois - 1]}` : '';

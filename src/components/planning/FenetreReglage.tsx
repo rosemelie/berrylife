@@ -18,7 +18,7 @@ const SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'd
 const TOUS = [0, 1, 2, 3, 4, 5, 6];
 
 /** Le rythme, le moment, les étapes et le coût d'une routine. */
-export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }: { id: number; nom: string; cout: number; onCout: (n: number) => void; onSupprimer?: () => void; onFermer: () => void }) {
+export function FenetreReglage({ id, nom, cout, sansCout, onCout, onSupprimer, onFermer }: { id: number; nom: string; cout: number; /** Un repas avec « Cacher la nourriture » : il ne coûte rien. */ sansCout?: boolean; onCout: (n: number) => void; onSupprimer?: () => void; onFermer: () => void }) {
   const { reglages, etapes, setEtapes, reglerRoutine, bonbonResetHour } = useStore();
   const e = useEncre();
   const jour = effectiveDateStr(bonbonResetHour);
@@ -102,10 +102,12 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
         <ChoixMoment moment={r.moment} heure={r.heure} onChange={(moment, heure) => changer({ moment, heure })} />
       </View>
 
-      <View style={styles.carte}>
-        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Ça te prend combien d’énergie ?</Text>
-        <Echelle valeur={cout} onChange={onCout} question={`Énergie demandée : ${nom}`} gauche="Rien" droite="Beaucoup" />
-      </View>
+      {!sansCout && (
+        <View style={styles.carte}>
+          <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Ça te prend combien d’énergie ?</Text>
+          <Echelle valeur={cout} onChange={onCout} question={`Énergie demandée : ${nom}`} gauche="Rien" droite="Beaucoup" />
+        </View>
+      )}
 
       {plus ? (
         <View style={styles.carte}>

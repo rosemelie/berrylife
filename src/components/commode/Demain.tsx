@@ -44,6 +44,7 @@ export function Demain({ large, fermer }: { large: number; fermer: () => void })
     [...s.todayBasket, ...creees],
     s.accalmieModeActive ? getAccalmiePhase(s.scoreHistory) : null,
     s.jeuneModeActive && isJeuneDay(s.jeuneStartDate, s.jeuneEndDate, new Date(Date.now() + 86400000)),
+    !!s.tcaModeDepuis,
   );
   const poser = (quetes: QuetePreparee[]) => s.preparer(pour, quetes);
 

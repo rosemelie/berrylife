@@ -5,7 +5,7 @@ export type Case = [number, number];
 /** Où est rangée chaque pièce, par son rang. */
 export type Rangement = Record<number, Case>;
 
-export const FORMES: Case[][] = ['00 10 11 21', '00 10 01 11', '00 10 20 01', '00 10 20 01 11', '00 10 20 11', '00 10 01 11 21', '00 10 20 30', '00 10 20 01 11 21']
+export const FORMES: Case[][] = ['00 10 11 21', '00 10 01 11', '00 10 20 01', '00 10 20 01 11', '00 10 20 11', '00 10 01 11 21', '00 10 20 30', '00 10 20 01 11 21', '00 10 01 11']
   .map(f => f.split(' ').map(a => [Number(a[0]), Number(a[1])] as Case));
 
 export const occupees = (m: Rangement, sauf?: number) => {

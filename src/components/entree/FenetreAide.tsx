@@ -11,6 +11,7 @@ const NUMEROS = [
   { numero: '3114', lien: 'tel:3114', quand: 'Si tu as des idées suicidaires ou que tu souffres trop. Gratuit, jour et nuit.' },
   { numero: '15 ou 112', lien: 'tel:15', quand: 'Si tu es en danger ou blessé·e.' },
   { numero: '114', lien: 'sms:114', quand: 'Les urgences par SMS, si tu ne peux pas parler.' },
+  { numero: '09 69 32 59 00', lien: 'tel:0969325900', quand: 'Troubles alimentaires : Anorexie Boulimie Info Écoute. Lundi, mardi, jeudi et vendredi, de 16 h à 18 h.' },
 ];
 
 /** « Besoin de parler à quelqu'un ? » : les numéros, partout dans l'application. */

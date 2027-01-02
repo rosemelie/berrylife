@@ -32,7 +32,9 @@ export function AuthScreen() {
   const insets = useSafeAreaInsets();
   const [page, setPage] = useState({ l: 0, h: 0 });
   const [bas, setBas] = useState(0);
-  const [bol, setBol] = useState<ContenuBol>('soupe');
+  const [bolChoisi, setBol] = useState<ContenuBol>('soupe');
+  const discret = useStore(s => !!s.tcaModeDepuis);
+  const bol: ContenuBol = discret ? 'etoiles' : bolChoisi;
   const [ouverte, setOuverte] = useState<Ouverte>(null);
   const fermer = () => setOuverte(null);
 
@@ -114,7 +116,7 @@ export function AuthScreen() {
       )}
 
       <FenetreLangue visible={ouverte === 'langue'} onFermer={fermer} />
-      <FenetreReglages visible={ouverte === 'reglages'} onFermer={fermer} bol={bol} onBol={setBol} />
+      <FenetreReglages visible={ouverte === 'reglages'} onFermer={fermer} bol={bol} onBol={discret ? undefined : setBol} />
       <FenetreConnexion visible={ouverte === 'connexion'} onFermer={fermer} onConnexion={connecter} />
     </View>
   );

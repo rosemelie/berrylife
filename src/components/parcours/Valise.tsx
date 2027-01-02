@@ -17,7 +17,10 @@ const PIECES = [
   { source: require('../../../assets/pages/val-5.webp'), l: 444, h: 324, coin: true, mot: { left: '16%', right: '14%', top: '20%', height: '60%' } },
   { source: require('../../../assets/pages/val-6.webp'), l: 564, h: 204, mot: { left: '11%', right: '15%', top: '26%', height: '42%' } },
   { source: require('../../../assets/pages/val-7.webp'), l: 444, h: 324, mot: { left: '9%', right: '11%', top: '14%', height: '64%' } },
+  { source: require('../../../assets/pages/val-8.webp'), l: 324, h: 324, mot: { left: '14%', right: '16%', top: '36%', height: '28%' } },
 ] as const;
+/** Le dessin de chaque option. « Je préfère ne pas le dire » garde le sien, même quand la liste est plus courte. */
+export const rangDe = (id: string) => ({ tdah: 0, anxiete: 1, depression: 2, humeur: 3, autisme: 4, fatigue: 5, burnout: 6, tca: 8 }[id] ?? 7);
 
 export function Piece({ rang, label, echelle, police }: { rang: number; label: string; echelle: number; police: number }) {
   const p = PIECES[rang];
@@ -47,7 +50,7 @@ export function Valise({ options, choisis, titre, nom }: { options: Choix[]; cho
               <Text numberOfLines={1} style={[text(17, berryFonts.titre), { color: c.titre }]}>{nom}</Text>
             </View>
             <View style={[styles.dedans, { left: l * 0.06, right: l * 0.06, top: h * 0.44, height: h * 0.44 }]}>
-              {options.map((o, i) => choisis.includes(o.id) && <Piece key={o.id} rang={i} label={o.label} echelle={e} police={e * 42} />)}
+              {options.map(o => choisis.includes(o.id) && <Piece key={o.id} rang={rangDe(o.id)} label={o.label} echelle={e} police={e * 42} />)}
             </View>
           </>
         );
