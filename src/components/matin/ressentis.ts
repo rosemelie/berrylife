@@ -38,7 +38,7 @@ export const QUESTIONS: Question[] = [
   {
     id: 'autour', titre: 'Autour de toi', court: 'Autour', question: 'Et autour de toi ?', couleur: '#3B7327',
     mots: mots({
-      examen_deadline: 'examen ou deadline', conflit_relationnel: 'conflit', deuil_recent: 'deuil récent',
+      examen_deadline: 'examen ou date limite', conflit_relationnel: 'conflit', deuil_recent: 'deuil récent',
       surcharge_sensorielle: 'surcharge sensorielle', stress_financier: 'stress d’argent', proche_affecte: 'un proche va mal',
       reussite: 'réussite', bonne_routine: 'bonne routine', environnement_calme: 'environnement calme',
       soutien_recu: 'soutien reçu', vacance_reposante: 'vacances reposantes',

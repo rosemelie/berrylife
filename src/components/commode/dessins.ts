@@ -9,6 +9,8 @@ export const COULEURS = [BONBONS.bleu, BONBONS.rose, BONBONS.jaune, BONBONS.lila
 
 interface Dessins {
   loupe: ImageSourcePropType;
+  drapeau: ImageSourcePropType;
+  mot: ImageSourcePropType;
   cuillere: ImageSourcePropType;
   plus: ImageSourcePropType;
   etiquette: Visuel[];
@@ -23,6 +25,8 @@ interface Dessins {
 
 export const NORMAL: Dessins = {
   loupe: require('../../../assets/commode/loupe.webp'),
+  drapeau: require('../../../assets/commode/drapeau.webp'),
+  mot: require('../../../assets/commode/mot.webp'),
   cuillere: require('../../../assets/commode/cuillere.webp'),
   plus: require('../../../assets/commode/ajouter_rond.webp'),
   etiquette: [
@@ -40,6 +44,8 @@ export const NORMAL: Dessins = {
 
 export const CALME: Dessins = {
   loupe: require('../../../assets/commode/calme_loupe.webp'),
+  drapeau: require('../../../assets/commode/calme_drapeau.webp'),
+  mot: require('../../../assets/commode/calme_mot.webp'),
   cuillere: require('../../../assets/commode/calme_cuillere.webp'),
   plus: require('../../../assets/commode/calme_ajouter_rond.webp'),
   etiquette: [

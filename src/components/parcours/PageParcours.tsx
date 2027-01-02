@@ -57,6 +57,8 @@ interface Props {
    */
   papier?: 'carte' | 'bois' | 'ciel' | 'grand' | 'suite' | 'rien' | 'feuille';
   titreRouge?: boolean;
+  /** Le papier prend la hauteur de son texte, le dessin garde le reste. */
+  court?: boolean;
   fete?: boolean;
   // En Overstimulated seulement.
   trajet?: Trajet;
@@ -73,7 +75,7 @@ const LARGE = 560;
 /** Une page de l'inscription ou du questionnaire : un décor, une question, deux boutons. */
 export function PageParcours({
   cle, titre, aide, progres, retour, suivant, erreur, children, decor = 'pique', dessin, bulle, compagnon = 'cherry', humeur = 'normal', pose,
-  papier = 'grand', titreRouge, fete, trajet = 'libre', aideApres, lignes, stable, scene, dessinHaut,
+  papier = 'grand', titreRouge, court, fete, trajet = 'libre', aideApres, lignes, stable, scene, dessinHaut,
 }: Props) {
   const { calm, text } = useBerryStyle();
   const insets = useSafeAreaInsets();
@@ -127,7 +129,7 @@ export function PageParcours({
       {(papier === 'suite' || papier === 'rien') && <Text {...entete} style={styles.cache}>{titre}</Text>}
       {dessin ?? <CherieDebout humeur={humeur} pose={pose} />}
       {papier === 'rien' ? <>{children}{dire && <View style={styles.carte}>{dire}</View>}</> : (
-        <View style={[styles.papier, { minHeight: papier === 'suite' ? 132 : hautPapier }, pose === 'tient' && styles.papierTenu]}>
+        <View style={[styles.papier, { minHeight: papier === 'suite' || court ? 132 : hautPapier }, pose === 'tient' && styles.papierTenu]}>
           {papier !== 'suite' && <View style={[styles.question, champFixe && !grand && styles.questionFixe]}>{question}</View>}
           <View style={[styles.reponse, champFixe]}>{children}{dire}</View>
         </View>

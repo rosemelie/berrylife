@@ -68,7 +68,7 @@ export function useSoins({ bol, sansAnimation, cuillereABouche, verreABouche, en
   const intacte = niveau === 0 && !occupe;
   useEffect(() => {
     if (!intacte || sansDemande) return;
-    const m = setTimeout(() => { setDite({ phrase: 'demande' }); setInvite(true); }, 4200);
+    const m = setTimeout(() => { setDite({ phrase: 'demande' }); setInvite(true); }, 8000);
     return () => { clearTimeout(m); setInvite(false); };
   }, [intacte, bol, sansDemande]);
 

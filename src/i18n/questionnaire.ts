@@ -34,7 +34,7 @@ const fr = {
     escargot: ['Moins de mouvement', 'les images bougent moins'], coeurs: ['Tête et corps séparés', 'deux jauges d’énergie'],
     tel: ['Petites vibrations', 'quand tu touches l’écran'], livre: ['Lecture plus facile', 'des lettres plus lisibles'],
   },
-  securite: 'Avant de discuter', securiteTexte: ['Si tu écris que tu es en danger, l’application te montre des numéros d’aide.', 'Elle ne prévient jamais quelqu’un à ta place. C’est toujours toi qui décides d’appeler.'], compris: 'J’ai compris',
+  securite: 'Si un jour ça ne va pas', securiteTexte: ['Si tu écris à ton compagnon que tu es en danger, l’application te montre des numéros d’aide.', 'Elle ne prévient jamais quelqu’un à ta place. C’est toujours toi qui décides d’appeler.'], compris: 'J’ai compris',
 };
 export type TexteQuestionnaire = typeof fr;
 
@@ -72,7 +72,7 @@ const en: TexteQuestionnaire = {
     escargot: ['Less movement', 'pictures move less'], coeurs: ['Mind and body apart', 'two energy gauges'],
     tel: ['Little vibrations', 'when you touch the screen'], livre: ['Easier reading', 'clearer letters'],
   },
-  securite: 'Before you chat', securiteTexte: ['If you write that you are in danger, the app shows you helpline numbers.', 'It never contacts anyone for you. You always decide whether to call.'], compris: 'I understand',
+  securite: 'If one day you’re not okay', securiteTexte: ['If you tell your companion that you are in danger, the app shows you helpline numbers.', 'It never contacts anyone for you. You always decide whether to call.'], compris: 'I understand',
 };
 
 const es: TexteQuestionnaire = {
@@ -109,7 +109,7 @@ const es: TexteQuestionnaire = {
     escargot: ['Menos movimiento', 'las imágenes se mueven menos'], coeurs: ['Mente y cuerpo aparte', 'dos medidores de energía'],
     tel: ['Pequeñas vibraciones', 'cuando tocas la pantalla'], livre: ['Lectura más fácil', 'letras más legibles'],
   },
-  securite: 'Antes de charlar', securiteTexte: ['Si escribes que estás en peligro, la aplicación te muestra números de ayuda.', 'Nunca avisa a nadie por ti. Siempre decides tú si llamar.'], compris: 'Entendido',
+  securite: 'Si un día no estás bien', securiteTexte: ['Si le escribes a tu acompañante que estás en peligro, la aplicación te muestra números de ayuda.', 'Nunca avisa a nadie por ti. Siempre decides tú si llamar.'], compris: 'Entendido',
 };
 
 export const QUESTIONNAIRE: Record<AppLanguage, TexteQuestionnaire> = { fr, en, es };

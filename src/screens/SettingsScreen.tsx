@@ -1,3 +1,4 @@
+import { GUIDE } from '../i18n/guide';
 import React, { useEffect, useState } from 'react';
 import { Alert, Linking, Platform, Share, StyleSheet } from 'react-native';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from '../nuit/rn';
@@ -119,6 +120,7 @@ function Ouvrir({ label, aide, onPress }: { label: string; aide?: string; onPres
 
 export function SettingsScreen() {
   const store = useStore();
+  const guide = GUIDE[store.appLanguage] ?? GUIDE.fr;
   const { calm, text } = useBerryStyle();
   const grandes = useGrandesLettres();
   const nav = useNavigation<any>();
@@ -371,6 +373,7 @@ export function SettingsScreen() {
               </Carte>
             )}
             <Carte>
+              <Ouvrir label={guide.ouvrir} aide={guide.ouvrirAide} onPress={() => nav.navigate('Guide')} />
               <Ouvrir label="Nous écrire" aide={ADRESSE} onPress={ecrire} />
               <Note>Une idée, un bug ? On lit tout, mais pas tout de suite. Si c’est urgent pour toi, touche « Besoin d’aide ? » en haut.</Note>
             </Carte>

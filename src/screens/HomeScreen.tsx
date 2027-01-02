@@ -8,12 +8,19 @@ import { Haut } from '../components/chambre/Haut';
 import { ReglagesPage } from '../components/entree';
 import { hasSignificantVariation } from '../data/accalmie';
 import { useSansAnimation } from '../hooks/useSansAnimation';
-import { useStore } from '../store/useStore';
+import { useProchaine } from '../hooks/useProchaine';
+import { pointFait, useStore } from '../store/useStore';
 
-/** L'accueil : la chambre du compagnon, puis le bocal et la commode en descendant. */
+/** L'accueil : la chambre du compagnon, avec le bocal, puis le calendrier et la commode en descendant. */
 export function HomeScreen() {
   const nav = useNavigation() as any;
-  const { newDayRefill, accalmieModeActive, scoreHistory, recordAccalmieVariationDetected } = useStore();
+  const { newDayRefill, accalmieModeActive, scoreHistory, recordAccalmieVariationDetected, morningQuiz } = useStore();
+  const fait = useStore(pointFait);
+  const prochaine = useProchaine();
+  const voirQuete = (quete?: number) => nav.navigate('Quête', { quete });
+  // Une seule chose à faire, écrite en grand : d'abord le questionnaire, puis la prochaine quête.
+  const maintenant = !fait ? { label: 'Commencer ma journée', onPress: () => voirQuete() }
+    : prochaine ? { label: 'Ma prochaine quête', onPress: () => voirQuete(prochaine.id) } : undefined;
   const insets = useSafeAreaInsets();
   const sansAnimation = useSansAnimation();
   const defile = useRef<ScrollView>(null);
@@ -42,8 +49,8 @@ export function HomeScreen() {
     <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
         <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
-          <Haut page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Calendrier')} />
-          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} />
+          <Haut question={!fait ? (morningQuiz ? '5 petites questions, et je prépare ta journée.' : 'On prépare ta journée\u00A0?') : prochaine ? 'On continue\u00A0?' : 'On papote\u00A0?'} maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} onTenir={setTenu} />
+          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirQuete={voirQuete} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} />
         </ScrollView>
       )}
       <ReglagesPage />

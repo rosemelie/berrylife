@@ -1,6 +1,8 @@
 import { AppLanguage, BonbonVocabulary, Moment, useStore } from '../store/useStore';
 
 interface Textes {
+  /** Le titre, rien à faire, questionnaire pas encore rempli. */
+  prochaine: [string, string, string];
   compte: [string, string];
   demain: [string, string];
   conseils: [string, string];
@@ -55,6 +57,7 @@ interface Textes {
 /** Les tiroirs de la commode, sur l'accueil. */
 export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   fr: {
+    prochaine: ['Ma prochaine quête', 'Rien à faire pour le moment', 'D’abord, le questionnaire'],
     compte: ['D’où vient mon énergie', 'Ce qui a joué ce matin'], demain: ['Ma journée de demain', 'Ce que je veux faire'],
     conseils: ['Conseils', 'Bon à savoir'], unAutre: 'Un autre',
     faits: [
@@ -76,7 +79,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     bon: 'C’est bon', uneQuete: '+ Une quête',
     pourquoi: (r, d) => `Il t’en reste ${r}. La nuit devrait en rendre ${d - r}.`,
     ilRestera: q => `Après tes quêtes\u00A0: ${q}`,
-    pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le point', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
+    pasEncore: 'Pas encore de réponse ce matin', faireLePoint: 'Faire le questionnaire', maNuit: 'Ma nuit', jeCommence: 'Je commence avec', doucement: 'doucement',
     laPlace: 'La place dans mon bocal', dHabitude: 'D’habitude', mesRessentis: 'Mes ressentis', aujourdhui: 'Aujourd’hui', places: n => (n > 1 ? `${n} places` : `${n} place`),
     dedans: 'Ce que je mets dedans', restait: 'Reste de la dernière journée', tropPlein: (q, n) => `Ça fait ${q}, mais le bocal a ${n} ${n > 1 ? 'places' : 'place'} aujourd’hui.`,
     voirRessentis: 'Voir mes ressentis', cacherRessentis: 'Cacher mes ressentis', jamaisMoins: n => `Le bocal garde toujours au moins ${n} ${n > 1 ? 'places' : 'place'}.`, jamaisPlus: n => `Le bocal ne dépasse jamais ${n} places.`, virgule: ',',
@@ -84,6 +87,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     bonbons: { bonbons: ['bonbon', 'bonbons'], etoiles: ['étoile', 'étoiles'] },
   },
   en: {
+    prochaine: ['My next quest', 'Nothing to do for now', 'First, the check-in'],
     compte: ['Where my energy comes from', 'What counted this morning'], demain: ['My day tomorrow', 'What I want to do'],
     conseils: ['Tips', 'Good to know'], unAutre: 'Another one',
     faits: [
@@ -113,6 +117,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     bonbons: { bonbons: ['candy', 'candies'], etoiles: ['star', 'stars'] },
   },
   es: {
+    prochaine: ['Mi próxima misión', 'Nada que hacer por ahora', 'Primero, el balance'],
     compte: ['De dónde viene mi energía', 'Lo que influyó esta mañana'], demain: ['Mi día de mañana', 'Lo que quiero hacer'],
     conseils: ['Consejos', 'Es bueno saberlo'], unAutre: 'Otro',
     faits: [

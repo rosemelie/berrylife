@@ -95,21 +95,48 @@ export const reglageDe = (id: number, reglages: Record<number, Reglage>, jour: s
 export type EnAttente = { jour: string; quete: QuetePreparee | Omit<QuetePreparee, 'moment'> & { moment?: Moment } };
 
 export interface ASemainer { id: number; nom: string; cout: number; echeance?: string }
-export interface JourSemaine { jour: string; fixes: { nom: string; cout: number }[]; placees: ASemainer[]; rdv: boolean }
+export interface Fixe { id: number; nom: string; cout: number; sorte?: Sorte; quotidienne?: boolean }
+export interface JourSemaine { jour: string; fixes: Fixe[]; placees: ASemainer[]; rdv: boolean; soir: number }
+/** Une nuit ordinaire rend 3 bonbons sur 10, comme un point du matin passé. */
+export const NUIT = 0.3;
+
+/** Ce qui reste chaque soir : aujourd'hui part de ce qui est dans le bocal, puis chaque nuit en rend une part. */
+export function soirs(charges: number[], reste: number, taille: number): number[] {
+  let soir = reste;
+  return charges.map((charge, i) => (soir = (i ? Math.min(Math.round(soir + taille * NUIT), taille) : reste) - charge));
+}
+
 /**
- * Répartit ce qui n'a pas de jour fixe sur 7 jours : le plus pressé d'abord, sur le jour le moins chargé,
- * jamais après sa date, et loin des rendez-vous. `leger` : une seule par jour tant que c'est possible.
+ * Répartit les grosses quêtes, entières, sur 7 jours, sans jamais mettre le bocal en dette :
+ * le plus pressé d'abord, sur le jour le moins chargé, jamais après sa date, loin des rendez-vous.
+ * Ce qui ne tient pas reste dehors. `imposees` : les jours choisis à la main, respectés tels quels.
  */
-export function repartir(jours: JourSemaine[], aPlacer: ASemainer[], leger: boolean): JourSemaine[] {
-  const semaine = jours.map(j => ({ ...j, placees: [] as ASemainer[] }));
-  const charge = (j: JourSemaine) => j.fixes.reduce((s, q) => s + q.cout, 0) + j.placees.reduce((s, q) => s + q.cout, 0);
-  [...aPlacer].sort((a, b) => (a.echeance ?? '9').localeCompare(b.echeance ?? '9') || b.cout - a.cout).forEach(q => {
-    const possibles = semaine.filter((j, i) => i === 0 || !q.echeance || j.jour <= q.echeance);
+export function repartir(
+  jours: Omit<JourSemaine, 'placees' | 'soir'>[], aPlacer: ASemainer[], leger: boolean,
+  bocal: { reste: number; taille: number }, imposees: Record<number, string> = {},
+): { semaine: JourSemaine[]; dehors: ASemainer[] } {
+  const semaine: JourSemaine[] = jours.map(j => ({ ...j, placees: [], soir: 0 }));
+  const charge = (j: JourSemaine) => [...j.fixes, ...j.placees].reduce((s, q) => s + q.cout, 0);
+  const calcul = () => soirs(semaine.map(charge), bocal.reste, bocal.taille);
+  const dehors: ASemainer[] = [];
+  aPlacer.forEach(q => { if (imposees[q.id]) semaine.find(j => j.jour === imposees[q.id])?.placees.push(q); });
+  aPlacer.filter(q => !imposees[q.id]).sort((a, b) => (a.echeance ?? '9').localeCompare(b.echeance ?? '9') || b.cout - a.cout).forEach(q => {
+    const avant = calcul();
+    const possibles = semaine.filter((j, i) => {
+      if (q.echeance && j.jour > q.echeance && i > 0) return false;
+      j.placees.push(q);
+      // Aucun soir ne doit passer sous zéro à cause d'elle.
+      const tient = calcul().every((v, k) => v >= 0 || v === avant[k]);
+      j.placees.pop();
+      return tient;
+    });
+    if (!possibles.length) { dehors.push(q); return; }
     const note = (j: JourSemaine) => {
       const i = semaine.indexOf(j);
-      return charge(j) + (j.rdv ? 10 : 0) + (semaine[i + 1]?.rdv ? 2 : 0) + (leger ? j.placees.length * 20 : 0);
+      return charge(j) + (j.rdv ? 10 : 0) + (semaine[i + 1]?.rdv ? 2 : 0) + j.placees.length * (leger ? 20 : 4);
     };
     possibles.reduce((mieux, j) => (note(j) < note(mieux) ? j : mieux), possibles[0]).placees.push(q);
   });
-  return semaine;
+  calcul().forEach((v, i) => { semaine[i].soir = v; });
+  return { semaine, dehors };
 }

@@ -1,5 +1,5 @@
-import { CalendrierScreen } from './src/screens/CalendrierScreen';
-import { SemaineScreen } from './src/screens/SemaineScreen';
+import { GuideScreen } from './src/screens/GuideScreen';
+import { PlanningScreen } from './src/screens/PlanningScreen';
 import { useNuit } from './src/nuit/useNuit';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -47,7 +47,7 @@ function MainTabs() {
   const { todayBasket } = useStore();
   const immobile = useMouvementReduit();
   return (
-    <Tab.Navigator initialRouteName="Accueil" screenOptions={{ headerShown: false, animation: immobile ? 'none' : 'fade' }} tabBar={props => <MenuBas {...props} />}>
+    <Tab.Navigator initialRouteName="Accueil" backBehavior="history" screenOptions={{ headerShown: false, animation: immobile ? 'none' : 'fade' }} tabBar={props => <MenuBas {...props} />}>
       <Tab.Screen name="Safe Place" component={SafePlaceScreen} />
       {/* On parle au compagnon depuis la chambre. La page prend tout l'écran : son bouton retour ramène à l'Accueil. */}
       <Tab.Screen name="Compagnon" component={CompagnonChatScreen} options={{ tabBarStyle: { display: 'none' } }} />
@@ -68,8 +68,7 @@ function MainTabs() {
       <Tab.Screen name="Collection" component={EcranCollection} />
       <Tab.Screen name="Exercice" component={EcranExercice} options={{ tabBarStyle: { display: 'none' } }} />
       <Tab.Screen name="Journal" component={JournalScreen} />
-      <Tab.Screen name="Calendrier" component={CalendrierScreen} />
-      <Tab.Screen name="Semaine" component={SemaineScreen} />
+      <Tab.Screen name="Planning" component={PlanningScreen} />
       <Tab.Screen name="CycleTracking" component={CycleTrackingScreen} />
       <Tab.Screen name="GenderJourney" component={GenderJourneyScreen} />
     </Tab.Navigator>
@@ -78,12 +77,12 @@ function MainTabs() {
 
 const DOUX = {
   AuthScreen: enDouceur(AuthScreen), InformationDebutScreen: enDouceur(InformationDebutScreen), OnboardingScreen: enDouceur(OnboardingScreen),
-  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), SettingsScreen: enDouceur(SettingsScreen), PremiumScreen: enDouceur(PremiumScreen),
+  AdaptationSuggestionsScreen: enDouceur(AdaptationSuggestionsScreen), MainTabs: enDouceur(MainTabs), JourScreen: enDouceur(JourScreen), GuideScreen: enDouceur(GuideScreen), SettingsScreen: enDouceur(SettingsScreen), PremiumScreen: enDouceur(PremiumScreen),
   JournalEntryScreen: enDouceur(JournalEntryScreen),
 };
 
 // Les nouvelles pages ont leurs propres boutons en haut.
-const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice', 'Calendrier', 'Semaine'].includes(navRef.getCurrentRoute()?.name ?? '');
+const boutonsDansLaPage = () => ['Safe Place', 'Accueil', 'Compagnon', 'Quête', 'Journal', 'JournalEntry', 'CycleTracking', 'GenderJourney', 'Paramètres', 'Premium', 'SuggestionAdaptation', 'Jour', 'Jauges', 'Jardin', 'Mondes', 'Monde', 'Collection', 'Exercice', 'Planning', 'Guide'].includes(navRef.getCurrentRoute()?.name ?? '');
 
 function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => void }) {
   const { hasCompletedAuth, hasProfileSetup, hasOnboarded, hasSeenAdaptationSuggestions } = useStore();
@@ -122,6 +121,7 @@ function AppNavigator({ onRoute }: { onRoute: (boutonsDansLaPage: boolean) => vo
             <Stack.Screen name="Jour" component={DOUX.JourScreen} />
             <Stack.Screen name="Paramètres" component={DOUX.SettingsScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Premium" component={DOUX.PremiumScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Guide" component={DOUX.GuideScreen} />
             <Stack.Screen name="JournalEntry" component={DOUX.JournalEntryScreen} />
           </>
         )}

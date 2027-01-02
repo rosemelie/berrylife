@@ -5,24 +5,27 @@ import Svg, { Path } from 'react-native-svg';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
-import { effectiveDateStr, useStore } from '../../store/useStore';
-import { majuscule, nomJour } from '../../data/planning';
+import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { FondImage, Taille } from '../boutons/FondImage';
-import { VISUELS } from '../boutons/visuels';
+import { BoutonPrincipal, BulleCompagnon } from '../boutons';
+import type { Taille } from '../boutons/FondImage';
 import { ZoneCaresse } from '../entree/objets';
+import { estBas } from '../../data/bonbonStades';
+import { useMotBonbon } from '../quetes/bonbons';
+import { BocalBonbons } from '../quetes/BoiteBonbons';
 
 const MUR = require('../../../assets/chambre/mur.webp');
 const COLLINE = require('../../../assets/chambre/colline.webp');
 const ROND = require('../../../assets/chambre/des.webp');
-const PENSER = require('../../../assets/chambre/penser.webp');
-const CALENDRIER = require('../../../assets/chambre/calendrier.webp');
 const COEUR = 'M15 26Q-3 13 3 5Q9 -1 15 7Q21 -1 27 5Q33 13 15 26Z';
 const CHATOUILLES = ['Ça chatouille !', 'Hihi, arrête !', 'Haha !'];
 const MERCIS = ['Hihi !', 'Pat pat !', 'Encore !', 'Ça fait du bien…'];
 
-/** Le dessin fait 560 sur 1084. On en montre `h` de haut, en laissant `bas` sous l'écran. */
-const MUR_VU = { l: 560, h: 745, bas: 40 };
+/** Le dessin fait 560 sur 1084. On en montre `h` de haut. */
+const MUR_VU = { l: 560, h: 745 };
+
+/** Taille du bocal posé sur le tapis, par rapport à celui des autres pages. */
+const BOCAL = 0.66;
 
 interface Props {
   page: Taille;
@@ -30,19 +33,21 @@ interface Props {
   k: number;
   parler: () => void;
   descendre: () => void;
-  calendrier: () => void;
+  /** Un bonbon est tenu : la page ne défile pas. */
+  onTenir: (tenu: boolean) => void;
+  /** Ce que le compagnon demande, sous le coucou. */
+  question: string;
+  /** Le grand bouton : ce qu'il y a à faire maintenant. */
+  maintenant?: { label: string; onPress: () => void };
 }
 
 /** La chambre : le compagnon en grand. On peut lui caresser la tête et lui parler. */
-export function Haut({ page, k, parler, descendre, calendrier }: Props) {
-  const evenements = useStore(s => s.evenements);
-  const jour = effectiveDateStr(useStore(s => s.bonbonResetHour));
-  const prochain = [...evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
+export function Haut({ page, k, parler, descendre, onTenir, question, maintenant }: Props) {
   const { text, calm } = useBerryStyle();
-  const { companion, userName } = useStore();
-  const { nom, corps, content } = DESSINS_COMPAGNONS[companion];
+  const { companion, userName, bonbonsCurrent: reste, bonbonsMax, hideIfLow } = useStore();
+  const mot = useMotBonbon();
+  const { nom, corps, content, bulle } = DESSINS_COMPAGNONS[companion];
   const immobile = useSansAnimation();
-  const [taille, setTaille] = useState<Taille>();
   const mouvement = !useMouvementReduit();
   const [caresses, setCaresses] = useState(0);
   const [merci, setMerci] = useState<string | null>(null);
@@ -109,23 +114,19 @@ export function Haut({ page, k, parler, descendre, calendrier }: Props) {
   const kColline = Math.max(k, page.l / 1200);
   const prenom = userName.trim();
   const milieu = page.l / 2;
-  const cadre = (x: number, bas: number, l: number, h: number) => ({ position: 'absolute', left: milieu + (x - 195) * k, bottom: bas * k, width: l * k, height: h * k }) as const;
+  // Le compagnon reste petit, debout sur le tapis : la chambre se voit autour.
+  const haut = Math.min(page.h * 0.41, 460, page.h - 340);
+  const pied = Math.max(page.h * 0.16, 132);
+  const kc = haut / 400;
+  const cadre = (x: number, bas: number, l: number, h: number) => ({ position: 'absolute', left: milieu + (x - 195) * kc, bottom: pied + (bas - 64) * kc, width: l * kc, height: h * kc }) as const;
+  // La bulle est au milieu, au-dessus de la tête.
+  const largeurBulle = Math.min(300, page.l - 48);
 
   return (
     <View accessibilityLabel={`La chambre de ${nom}`} style={[styles.haut, { height: page.h, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
       {calm
         ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
-        : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: -MUR_VU.bas * kMur }]} />}
-
-      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon calendrier. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon calendrier'} onPress={calendrier} style={[cadre(274, 430, 110, 118), styles.calendrier]}>
-        <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 82 * k, height: 78 * k }} />
-        {prochain && (
-          <View style={styles.prochain}>
-            <Text style={[text(13, berryFonts.titre), { color: c.titre }]}>{prochain.date === jour ? 'Aujourd’hui' : majuscule(nomJour(prochain.date))}</Text>
-            <Text numberOfLines={1} style={[text(12, berryFonts.bouton), { color: c.texte }]}>{prochain.nom}</Text>
-          </View>
-        )}
-      </Pressable>
+        : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: 0 }]} />}
 
       {corps && (
         <>
@@ -145,26 +146,28 @@ export function Haut({ page, k, parler, descendre, calendrier }: Props) {
             {ferme && <Image source={ferme} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: cligne ? 1 : 0 }]} />}
             {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
           </Animated.View>
-          <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * k} onCaresse={caresser} />
+          <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * kc} onCaresse={caresser} />
           <Pressable accessibilityRole="button" accessibilityLabel={`Chatouiller le ventre de ${nom}`} onPress={chatouiller} style={cadre(120, 146, 150, 100)} />
-          {coeurs.map((id, i) => <Coeur key={id} rang={i} k={k} cadre={cadre(180, 400, 30, 28)} fini={() => setCoeurs(l => l.filter(x => x !== id))} />)}
+          {/* Le bocal du jour, posé à côté de lui. Bas, et la personne ne veut pas le voir : il n'y est pas. */}
+          {!(hideIfLow && estBas(reste, bonbonsMax)) && (
+            <>
+              <View style={[cadre(271, 54, 104, 14), styles.ombre]} />
+              <View style={cadre(269, 58, 152 * BOCAL, 192 * BOCAL)}>
+                <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={BOCAL * kc} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
+              </View>
+            </>
+          )}
+          {coeurs.map((id, i) => <Coeur key={id} rang={i} k={kc} cadre={cadre(180, 400, 30, 28)} fini={() => setCoeurs(l => l.filter(x => x !== id))} />)}
         </>
       )}
 
-      {/* En bas au milieu ; la largeur est limitée pour ne pas toucher l'icône. */}
-      <View
-        accessibilityLiveRegion="polite" onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
-        style={[styles.bulle, { alignSelf: 'center', maxWidth: 196 * k, bottom: (calm ? 74 : 88) * k }]}
-      >
-        <FondImage visuels={VISUELS.bulle} taille={taille} />
-        <Text style={[text(20, berryFonts.bouton), styles.texte]}>{merci ?? (prenom ? `Coucou ${prenom} !` : 'Coucou !')}</Text>
+      <View style={{ position: 'absolute', bottom: pied + haut - 8, left: milieu - largeurBulle / 2, width: largeurBulle }}>
+        {/* Toucher la bulle ouvre la discussion. */}
+        <BulleCompagnon entier compacte compagnon={bulle} nom={nom} texte={merci ?? `Coucou${prenom ? ` ${prenom}` : ''}\u00A0!\n${question.replace('-', '-\u2060')}`} onFini={parler} />
       </View>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={`Parler à ${nom}`} onPress={parler} style={({ pressed }) => [cadre(296, 78, 84, 80), pressed && styles.appui]}>
-        <Image source={PENSER} accessible={false} resizeMode="stretch" style={styles.plein} />
-      </Pressable>
-
-      <View style={[styles.boutons, { bottom: (calm ? 14 : 28) * k }]}>
+      <View style={[styles.boutons, { width: Math.min(page.l, 520) - 48 }]}>
+        {maintenant && <BoutonPrincipal label={maintenant.label} onPress={maintenant.onPress} style={styles.maintenant} />}
         <Animated.View style={{ transform: [{ translateY: fleche.interpolate({ inputRange: [0, 1], outputRange: [0, 5] }) }] }}>
           <Pressable accessibilityRole="button" accessibilityLabel="Descendre à la commode" onPress={descendre} style={styles.fleche}>
             <Image source={ROND} accessible={false} resizeMode="stretch" style={styles.plein} />
@@ -200,15 +203,11 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
-  calendrier: { alignItems: 'center' },
-  prochain: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 2.5, borderColor: '#562618', backgroundColor: c.papier, alignItems: 'center' },
+  maintenant: { alignSelf: 'stretch', minHeight: 62 },
   decor: { position: 'absolute', pointerEvents: 'none' },
   dessin: { pointerEvents: 'none' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   ombre: { borderRadius: '50%', backgroundColor: 'rgba(70,21,28,0.2)', pointerEvents: 'none' },
-  bulle: { position: 'absolute', minWidth: 150, paddingTop: 15, paddingBottom: 21, paddingHorizontal: 20, pointerEvents: 'none' },
-  texte: { textAlign: 'center', color: c.bulle },
-  boutons: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 4, width: '100%' },
-  appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
+  boutons: { position: 'absolute', bottom: 8, alignSelf: 'center', alignItems: 'center', gap: 6 },
   fleche: { width: 48, height: 50, paddingBottom: 5, alignItems: 'center', justifyContent: 'center' },
 });

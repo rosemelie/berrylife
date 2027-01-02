@@ -26,9 +26,11 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
   const [taille, setTaille] = useState<Taille>();
   const vie = reste / total;
   const nom = `${espece.nom} ${reste ? humeur : espece.fem ? 'calmée' : 'calmé'}`;
+  const le = espece.fem ? 'la' : 'le';
+  const aFaire = reste ? `${reste} ${reste > 1 ? 'quêtes' : 'quête'} pour ${le} calmer` : 'Tout est fait, bravo !';
   return (
     <View
-      accessible accessibilityRole="image" accessibilityLabel={`${nom}, vie ${reste} sur ${total}`}
+      accessible accessibilityRole="image" accessibilityLabel={`${nom}. ${aFaire}`}
       style={styles.scene} onLayout={({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height })}
     >
       <FondImage visuels={SCENE} taille={taille} />
@@ -38,7 +40,7 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
         <Image source={DESSINS.vieVide} accessible={false} resizeMode="stretch" style={styles.dessin} />
         {reste > 0 && <View style={[styles.plein, { width: 30 + (BARRE - 30) * vie }]}><Image source={DESSINS.viePleine} accessible={false} resizeMode="stretch" style={styles.dessin} /></View>}
         {/* La barre reste claire, de nuit aussi : son texte reste foncé. */}
-        <TexteFonce style={[text(18, berryFonts.titre), styles.compte]}>Vie {reste} sur {total}</TexteFonce>
+        <TexteFonce style={[text(16, berryFonts.titre), styles.compte]}>{aFaire}</TexteFonce>
         <Image source={imageNette(BONBONS[reste ? 'jaune' : 'vert'])} accessible={false} style={styles.bonbon} />
       </View>
     </View>

@@ -28,7 +28,7 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const immobile = useSansAnimation();
-  const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow, companion, matin } = useStore();
+  const { bonbonsCurrent: nombre, bonbonsMax, hideIfLow, companion, matin, scoreHistory } = useStore();
   const aPoser = Math.max(0, Math.min(MAX, nombre));
   const [poses, setPoses] = useState(0);
   const vus = immobile ? aPoser : Math.min(poses, aPoser);
@@ -42,7 +42,8 @@ export function Bocal({ page, haut, bas, calme, choisis, suite }: Props) {
 
   const cache = hideIfLow && estBas(nombre, bonbonsMax);
   const titre = !fini ? 'Ton bocal se remplit…' : cache ? 'Tout doux aujourd’hui' : `${mot(nombre)} pour aujourd’hui`;
-  const phrase = phraseDuMatin(companion, choisis, matin?.nuit ?? null);
+  // Les premiers matins, on redit à quoi ça sert.
+  const phrase = scoreHistory.length <= 2 ? `C’est ton énergie. Chaque tâche en prend, chaque pause en rend.` : phraseDuMatin(companion, choisis, matin?.nuit ?? null);
   const bouton = <BoutonsPage droite={{ label: 'Voir mes quêtes', onPress: suite }} />;
 
   if (calme) {

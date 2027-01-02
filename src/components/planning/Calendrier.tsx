@@ -1,31 +1,30 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Pressable, ScrollView, Text, TextInput, View } from '../nuit/rn';
-import { LienDiscret, Echelle, BoutonSecondaire } from '../components/boutons';
-import { Fenetre } from '../components/entree/Fenetre';
-import { Partie } from '../components/quetes/Formulaire';
-import { BONBONS } from '../components/quetes/dessins';
-import { Bouton, Tuile, ChoixMoment, Dessin, EnTete, Rangee, useEncre } from '../components/planning/commun';
-import { enDate, majuscule, MOIS, nomHeure, nomJour, plusJours, Sorte, SORTES } from '../data/planning';
-import { effectiveDateStr, Moment, useStore } from '../store/useStore';
-import { berryFonts, couleursBoutons as c } from '../theme/berry';
+import { Pressable, Text, TextInput, View } from '../../nuit/rn';
+import { LienDiscret, Echelle } from '../boutons';
+import { Fenetre } from '../entree/Fenetre';
+import { Partie } from '../quetes/Formulaire';
+import { BONBONS } from '../quetes/dessins';
+import { Bouton, Tuile, ChoixMoment, Dessin, Rangee, useEncre } from './commun';
+import { enDate, majuscule, MOIS, nomHeure, nomJour, plusJours, Sorte, SORTES } from '../../data/planning';
+import { effectiveDateStr, Moment, useStore } from '../../store/useStore';
+import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
 interface Ligne { id: number; nom: string; date: string; heure?: string; note?: string; sorte: Sorte; evenement: boolean }
 
-/** Les rendez-vous, ce qu'il faut rendre, les proches. Les routines de tous les jours n'y sont pas. */
 /** Un dessin par sorte. */
 const HABITS = { rdv: { dessin: 'calendrier' }, rendre: { dessin: 'cible' }, proches: { dessin: 'coeurs' } } as const;
 
-export function CalendrierScreen() {
-  const nav = useNavigation() as any;
+/** Les rendez-vous, ce qu'il faut rendre, les proches. Les routines de tous les jours n'y sont pas. */
+/** `court` : sur l'accueil, les sept jours qui viennent ; « Voir le mois » ouvre le mois, sans légende ni jours à venir. */
+export function Calendrier({ court }: { court?: boolean }) {
   const e = useEncre();
   const s = useStore();
   const jour = effectiveDateStr(s.bonbonResetHour);
   const [mois, setMois] = useState(() => jour.slice(0, 7));
   const [choisi, setChoisi] = useState(jour);
   const [ajout, setAjout] = useState(false);
+  const [enMois, setEnMois] = useState(false);
 
   // Les rendez-vous, plus les quêtes qui ont une date.
   const lignes: Ligne[] = [
@@ -56,11 +55,37 @@ export function CalendrierScreen() {
     </View>
   );
 
+  if (court && !enMois) {
+    const semaine = Array.from({ length: 7 }, (_, i) => plusJours(jour, i));
+    // Le jour touché, ou sinon le prochain rendez-vous.
+    const montrees = duJour.length ? duJour : aVenir.slice(0, 1);
+    return (
+      <>
+        <View style={styles.semaine}>
+          {semaine.map(date => {
+            const pris = date === choisi;
+            return (
+              <Pressable key={date} accessibilityRole="button" accessibilityLabel={nomJour(date)} accessibilityState={{ selected: pris }} onPress={() => setChoisi(date)} style={[styles.jour, date === jour && styles.auj, pris && styles.choisie]}>
+                <Text style={e.t(13, berryFonts.titre, pris ? '#FFFFFF' : e.doux)}>{nomJour(date).slice(0, 3)}</Text>
+                <Text style={e.t(21, berryFonts.titre, pris ? '#FFFFFF' : undefined)}>{Number(date.slice(8))}</Text>
+                <View style={styles.points}>{lignes.filter(l => l.date === date).slice(0, 2).map(l => <Dessin key={l.id} source={BONBONS[SORTES[l.sorte].bonbon]} taille={14} />)}</View>
+              </Pressable>
+            );
+          })}
+        </View>
+        {montrees.length ? montrees.map(ligne) : <Text style={e.t(15, berryFonts.bouton, e.doux)}>Rien de prévu pour le moment.</Text>}
+        <View style={styles.liensCourts}>
+          <LienDiscret label="Voir le mois" onPress={() => setEnMois(true)} />
+          <LienDiscret label="+ Ajouter" onPress={() => setAjout(true)} />
+        </View>
+        {ajout && <NouvelEvenement date={choisi} onFermer={() => setAjout(false)} />}
+      </>
+    );
+  }
+
   return (
-    <SafeAreaView edges={['top']} style={[styles.page, { backgroundColor: e.fond }]}>
-      <ScrollView contentContainerStyle={styles.contenu}>
-        <EnTete titre="Mon calendrier" retour={() => nav.goBack()} />
-        <View style={[styles.papier, s.darkMode && styles.sombre]}>
+    <>
+        <View style={styles.partie}>
           <View style={styles.mois}>
             <Pressable accessibilityRole="button" accessibilityLabel="Mois précédent" onPress={() => tourner(-1)} style={styles.fleche}><Text style={e.t(26, berryFonts.titre, e.doux)}>‹</Text></Pressable>
             <Text style={e.t(19, berryFonts.titre)}>{majuscule(MOIS[d.getMonth()])} {d.getFullYear()}</Text>
@@ -75,21 +100,20 @@ export function CalendrierScreen() {
               </Pressable>
             ) : <View key={`v${i}`} style={[styles.col, styles.date]} />)}
           </View>
-          <View style={styles.legende}>{(Object.keys(SORTES) as Sorte[]).map(k => <View key={k} style={styles.cle}><Dessin source={BONBONS[SORTES[k].bonbon]} taille={15} /><Text style={e.t(13)}>{SORTES[k].nom}</Text></View>)}</View>
+          {!court && <View style={styles.legende}>{(Object.keys(SORTES) as Sorte[]).map(k => <View key={k} style={styles.cle}><Dessin source={BONBONS[SORTES[k].bonbon]} taille={15} /><Text style={e.t(13)}>{SORTES[k].nom}</Text></View>)}</View>}
         </View>
 
-        <View style={[styles.papier, s.darkMode && styles.sombre]}>
+        <View style={[styles.partie, styles.couture]}>
           <Text accessibilityRole="header" style={e.t(19, berryFonts.titre, e.titre)}>{majuscule(nomJour(choisi))}</Text>
           {duJour.length ? duJour.map(ligne) : <Text style={e.t(15, berryFonts.bouton, e.doux)}>Rien de prévu ce jour-là.</Text>}
-          {!!aVenir.length && <Text accessibilityRole="header" style={[...e.t(19, berryFonts.titre, e.titre), styles.suite]}>À venir</Text>}
-          {aVenir.map(ligne)}
+          {!court && !!aVenir.length && <Text accessibilityRole="header" style={[...e.t(19, berryFonts.titre, e.titre), styles.suite]}>À venir</Text>}
+          {!court && aVenir.map(ligne)}
         </View>
 
         <Bouton label="+ Ajouter ce jour-là" onPress={() => setAjout(true)} />
-        <BoutonSecondaire label="Préparer ma semaine" onPress={() => nav.navigate('Semaine')} />
-      </ScrollView>
+        {court && <View style={styles.liensCourts}><LienDiscret label="Voir la semaine" onPress={() => setEnMois(false)} /></View>}
       {ajout && <NouvelEvenement date={choisi} onFermer={() => setAjout(false)} />}
-    </SafeAreaView>
+    </>
   );
 }
 
@@ -122,10 +146,11 @@ function NouvelEvenement({ date, onFermer }: { date: string; onFermer: () => voi
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1 },
-  contenu: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingHorizontal: 14, paddingBottom: 30, gap: 12 },
-  papier: { borderRadius: 24, padding: 14, gap: 8, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
-  sombre: { backgroundColor: '#2a2233' },
+  partie: { gap: 8 },
+  semaine: { flexDirection: 'row', gap: 3 },
+  jour: { flex: 1, alignItems: 'center', minHeight: 72, paddingVertical: 5, borderRadius: 14, gap: 1 },
+  liensCourts: { flexDirection: 'row', justifyContent: 'space-evenly' },
+  couture: { paddingTop: 12, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
   mois: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   fleche: { width: 48, height: 40, alignItems: 'center', justifyContent: 'center' },
   grille: { flexDirection: 'row', flexWrap: 'wrap' },
