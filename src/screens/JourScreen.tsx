@@ -8,7 +8,7 @@ import { AccueilCalme, ContenuBol, FenetreLangue, FenetreReglages, PagePiqueNiqu
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useTexteEntree } from '../hooks/useTexteEntree';
 import { TEXTE_JOUR } from '../i18n/jour';
-import { useStore } from '../store/useStore';
+import { pointFait, useStore } from '../store/useStore';
 import { berryPalettes } from '../theme/berry';
 
 /** La première page quand on est déjà inscrit·e : Chérie dit coucou, et un seul bouton pour commencer. */
@@ -27,7 +27,7 @@ export function JourScreen() {
   // La remise à zéro du jour d'abord : elle décide si les quêtes sont encore prêtes.
   const commencer = () => {
     useStore.getState().newDayRefill();
-    nav.replace('Main', { screen: useStore.getState().todayBasket.length ? 'Accueil' : 'Quête' });
+    nav.replace('Main', { screen: pointFait(useStore.getState()) ? 'Accueil' : 'Quête' });
   };
 
   const mots = TEXTE_JOUR[store.appLanguage] ?? TEXTE_JOUR.fr;

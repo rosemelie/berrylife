@@ -1,27 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { BackHandler, StyleSheet } from 'react-native';
-import { ScrollView, Text, TextInput, View } from '../../nuit/rn';
+import { BackHandler, ImageSourcePropType, StyleSheet } from 'react-native';
+import { Image, Pressable, ScrollView, Text, TextInput, View } from '../../nuit/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { BONBON_WORDS } from '../../data/bonbonStades';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, BoutonSecondaire, Echelle, LienDiscret, ReponseSecondaire } from '../boutons';
+import { BoutonPrincipal, BoutonSecondaire, Echelle, LienDiscret } from '../boutons';
 import { Fenetre } from '../entree/Fenetre';
 import { lavande, useMotBonbon } from './bonbons';
-import { BoutonLavande, ReponseLavande } from './BoutonsLavande';
+import { BoutonLavande } from './BoutonsLavande';
+import { etapesDe } from '../../data/taches';
+import { ChoixEcheance } from './Echeance';
+import { PRIORITES } from './priorites';
 import { CALME } from './dessins';
 import { Genre, GENRES, Importance, SaisieQuete } from './types';
 
-const IMPORTANCES: { id: Importance; label: string }[] = [
-  { id: 'neutre', label: 'Tranquille' },
-  { id: 'importante', label: 'Important' },
-  { id: 'urgente', label: 'Urgent' },
-];
+const ICONES_GENRE: Record<Genre, ImageSourcePropType> = {
+  mission: require('../../../assets/pages/ic-loupe.webp'),
+  routine: require('../../../assets/pages/ic-soleil.webp'),
+  attaque: require('../../../assets/pages/ic-eclair.webp'),
+  repos: require('../../../assets/pages/ic-lune.webp'),
+};
 
 interface Props {
   /** La quête à modifier. Sans elle : une nouvelle quête. */
-  depart?: { nom: string; cout: number; gain: number; importance: Importance; genre: Genre };
+  depart?: { nom: string; cout: number; gain: number; importance: Importance; genre: Genre; echeance: string; etapes?: string[] };
   coutDuJour: (cout: number) => number;
   gainDuJour: (gain: number) => number;
   onValider: (saisie: SaisieQuete) => void;
@@ -34,7 +38,6 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
   const { calm, text } = useBerryStyle();
   const motBonbon = useMotBonbon();
   const mots = BONBON_WORDS[useStore(s => s.bonbonVocabulary)];
-  const dyslexie = useStore(s => s.dyslexiaFont);
   const [saisie, setSaisie] = useState<SaisieQuete>({ nom: depart?.nom ?? '' });
   const [vise, setVise] = useState(false);
   const [vide, setVide] = useState(false);
@@ -46,6 +49,13 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
   const montre = Math.max(0, Math.min(10, Math.round(brut)));
   const vrai = repos ? gainDuJour(brut) : coutDuJour(brut);
   const importance = saisie.importance ?? depart?.importance ?? 'neutre';
+  const rang = PRIORITES.findIndex(p => p.id === importance);
+  const priorite = PRIORITES[rang];
+  const echeance = saisie.echeance ?? depart?.echeance ?? '';
+  // Une mission montre tout de suite son découpage, proposé d'après son nom tant qu'on n'y a pas touché.
+  const etapes = saisie.etapes ?? depart?.etapes ?? etapesDe(saisie.nom);
+  const changerEtapes = (suite: string[]) => setSaisie(s => ({ ...s, etapes: suite }));
+  const priorer = (i: number) => setSaisie(s => ({ ...s, importance: PRIORITES[Math.max(0, Math.min(2, i))].id }));
 
   useEffect(() => {
     if (!calm) return;
@@ -58,19 +68,15 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
     if (!nom) return setVide(true);
     // Une quête de repos n'avait pas de coût : on garde celui qui est montré.
     const plusRepos = depart?.genre === 'repos' && !repos;
-    onValider({ ...saisie, nom, ...(plusRepos && { cout: montre }) });
+    onValider({ ...saisie, nom, ...(plusRepos && { cout: montre }), ...(saisie.etapes && { etapes: saisie.etapes.map(e => e.trim()).filter(Boolean) }) });
   };
   const titre = depart ? 'Modifier la quête' : 'Une nouvelle quête';
-  const Reponse = calm ? ReponseLavande : ReponseSecondaire;
-  // Assez large pour que le mot le plus long ne soit jamais coupé.
-  const largeur = (taille: number, lettres: number) => {
-    const l = (text(taille).fontSize ?? taille) * lettres * (dyslexie ? 1.5 : 1);
-    return { flexBasis: l, minWidth: l };
-  };
   const question = [text(16.5, berryFonts.bouton), styles.question];
+  const section = [styles.section, calm && styles.sectionCalme];
 
   const contenu = (
     <>
+      <View style={section}>
       {calm && <Text style={question}>C’est quoi ?</Text>}
       <TextInput
         accessibilityLabel="Nom de la quête"
@@ -90,16 +96,42 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
       />
       {vide && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), { color: c.titre }]}>Écris d’abord un nom.</Text>}
 
-      <Text style={question}>C’est quel genre de quête ?</Text>
-      <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Genre de quête">
-        {GENRES.map(g => (
-          <View key={g.id} style={styles.genre}>
-            <Reponse compact label={g.label} selected={genre === g.id} onPress={() => setSaisie(s => ({ ...s, genre: g.id }))} style={styles.reponse} />
-            <Text style={[text(14.5, berryFonts.bouton), styles.aide, styles.centre]}>{g.id === 'repos' ? g.aide + mots.plural : g.aide}</Text>
-          </View>
-        ))}
       </View>
 
+      <View style={section}>
+        <Text style={question}>C’est quel genre de quête ?</Text>
+        <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Genre de quête">
+          {GENRES.map(g => {
+            const coche = genre === g.id;
+            const aide = g.id === 'repos' ? g.aide + mots.plural : g.aide;
+            return (
+              <Pressable key={g.id} accessibilityRole="radio" accessibilityLabel={`${g.label}, ${aide}`} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={() => setSaisie(s => ({ ...s, genre: g.id }))} style={[styles.genre, coche && { borderColor: calm ? lavande.lien : c.titre, backgroundColor: calm ? lavande.fond : '#FFE3EA' }]}>
+                <Image source={ICONES_GENRE[g.id]} accessible={false} resizeMode="contain" style={styles.icone} />
+                <Text style={[text(16, berryFonts.bouton), styles.question, styles.centre]}>{g.label}</Text>
+                <Text style={[text(13.5, berryFonts.bouton), styles.aide, styles.centre]}>{aide}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {genre === 'mission' && (
+        <View style={section}>
+          <Text style={question}>En petites étapes</Text>
+          {etapes.map((etape, i) => (
+            <View key={i} style={styles.etape}>
+              <Text style={[text(16, berryFonts.bouton), styles.question]}>{i + 1}.</Text>
+              <TextInput accessibilityLabel={`Étape ${i + 1}`} value={etape} onChangeText={v => changerEtapes(etapes.map((e, j) => (j === i ? v : e)))} maxLength={60} style={[text(15.5, berryFonts.bouton), styles.champEtape]} />
+              <Pressable accessibilityRole="button" accessibilityLabel={`Retirer l’étape ${i + 1}`} onPress={() => changerEtapes(etapes.filter((_, j) => j !== i))} style={styles.retirer}>
+                <Text style={[text(20, berryFonts.titre), { color: c.titre }]}>×</Text>
+              </Pressable>
+            </View>
+          ))}
+          <LienDiscret taille={15} label="Ajouter une étape" onPress={() => changerEtapes([...etapes, ''])} {...(calm && { vague: CALME.vague, couleur: lavande.lien })} />
+        </View>
+      )}
+
+      <View style={section}>
       <Text style={question}>{repos ? 'Ça te rend combien d’énergie ?' : 'Ça demande combien d’énergie ?'}</Text>
       <Echelle
         key={repos ? 'gain' : 'cout'} valeur={montre} onChange={n => setSaisie(s => ({ ...s, [repos ? 'gain' : 'cout']: n }))}
@@ -112,11 +144,29 @@ export function FenetreQuete({ depart, coutDuJour, gainDuJour, onValider, onSupp
         </Text>
       )}
 
-      <Text style={question}>Quelle priorité ?</Text>
-      <View style={styles.ligne} accessibilityRole="radiogroup" accessibilityLabel="Importance">
-        {IMPORTANCES.map(i => (
-          <Reponse key={i.id} compact label={i.label} selected={importance === i.id} onPress={() => setSaisie(s => ({ ...s, importance: i.id }))} style={[styles.reponse, largeur(16, dyslexie ? 7 : 5.9)]} />
-        ))}
+      </View>
+
+      <View style={[section, { backgroundColor: priorite.fond }]}>
+        <Text style={question}>Quelle priorité ?</Text>
+        <View style={styles.jauge} accessibilityRole="adjustable" accessibilityLabel="Priorité" accessibilityValue={{ text: priorite.label }}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Moins pressé" onPress={() => priorer(rang - 1)} style={styles.signe}>
+            <Text style={[text(26, berryFonts.titre), { color: priorite.couleur }]}>−</Text>
+          </Pressable>
+          {PRIORITES.map((p, i) => (
+            <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={p.label} onPress={() => priorer(i)} style={styles.etoile}>
+              <Text style={[styles.dessinEtoile, { color: priorite.couleur }]}>{i <= rang ? '★' : '☆'}</Text>
+            </Pressable>
+          ))}
+          <Pressable accessibilityRole="button" accessibilityLabel="Plus pressé" onPress={() => priorer(rang + 1)} style={styles.signe}>
+            <Text style={[text(26, berryFonts.titre), { color: priorite.couleur }]}>+</Text>
+          </Pressable>
+        </View>
+        <Text style={[text(17, berryFonts.titre), styles.centre, { color: priorite.couleur }]}>{priorite.label}</Text>
+      </View>
+
+      <View style={section}>
+        <Text style={question}>Pour quand ?</Text>
+        <ChoixEcheance valeur={echeance} onChange={v => setSaisie(s => ({ ...s, echeance: v }))} />
       </View>
 
       {confirme ? (
@@ -178,8 +228,17 @@ const styles = StyleSheet.create({
   champCalme: { borderWidth: 3, borderColor: lavande.bord },
   question: { color: c.texte },
   ligne: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  reponse: { flexGrow: 1, paddingHorizontal: 4 },
-  genre: { flexGrow: 1, flexBasis: '45%' },
+  section: { gap: 8, padding: 12, borderRadius: 18, borderWidth: 2, borderColor: '#F6C1D3', backgroundColor: c.blanc },
+  sectionCalme: { borderColor: lavande.bord },
+  genre: { flexGrow: 1, flexBasis: '45%', alignItems: 'center', gap: 2, paddingVertical: 10, paddingHorizontal: 6, borderRadius: 16, borderWidth: 3, borderColor: '#F3D3DE', backgroundColor: c.blanc },
+  icone: { width: 40, height: 40 },
+  etape: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  champEtape: { flex: 1, minHeight: 44, borderBottomWidth: 2, borderColor: '#EFB3CB', color: c.texte },
+  retirer: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
+  jauge: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4 },
+  signe: { width: 48, height: 48, borderRadius: 24, backgroundColor: c.blanc, alignItems: 'center', justifyContent: 'center' },
+  etoile: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
+  dessinEtoile: { fontSize: 40, lineHeight: 46 },
   aide: { color: c.bloque },
   valider: { flexGrow: 3, flexBasis: 150 },
   annuler: { flexGrow: 2, flexBasis: 110 },

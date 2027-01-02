@@ -130,8 +130,8 @@ export const SPECIAL_CHIPS: SpecialChip[] = [
   {
     id: 'idee_noire',
     label: 'idée noire',
-    effects: {}, // hors calcul — aucun panier généré
-    actions: [{ type: 'redirect_crise' }],
+    effects: {}, // ne change pas la taille du bocal
+    actions: [{ type: 'suggestion_avant_panier', text: 'Le 3114 répond jour et nuit.' }],
   },
   {
     id: 'hyperfocalisee',

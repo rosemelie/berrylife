@@ -120,6 +120,10 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
           deposer={p.deposer} toucher={choisir} modifier={p.modifier}
         >
           <AjouterLavande label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
+          <View style={styles.liens}>
+            <LienDiscret label="Noter mes tâches" onPress={p.noter} vague={CALME.vague} couleur={lavande.lien} />
+            <LienDiscret label="Mes routines" onPress={p.ouvrirRoutines} vague={CALME.vague} couleur={lavande.lien} />
+          </View>
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>
             {hideIfLow && estBas(bonbonsCurrent, bonbonsMax) ? 'Vas-y doucement aujourd’hui' : bonbonsCurrent < 0 ? `Tu es à ${mot(bonbonsCurrent)}` : `Il te reste ${mot(bonbonsCurrent)}`}
           </Text>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Pressable, Text, TextInput, View } from '../../nuit/rn';
 import { ETAPES, MINI } from '../../data/quetes';
+import { etapesDe } from '../../data/taches';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
@@ -21,7 +22,9 @@ export function SousQuete({ quete }: { quete: Quete }) {
   const { etapes, etapesCochees, cocherEtape, basculerMini } = useStore();
   const [decoupe, setDecoupe] = useState(false);
   // La version mini est déjà un seul petit geste.
-  const noms = quete.entiere ? [] : etapes[quete.id] ?? ETAPES[quete.id] ?? [];
+  // Le découpage est celui des missions.
+  const mission = quete.type === 'mission';
+  const noms = quete.entiere || !mission ? [] : etapes[quete.id] ?? ETAPES[quete.id] ?? etapesDe(quete.label);
   const cochees = etapesCochees[quete.id] ?? [];
   const cases = (calm ? CALME : NORMAL).cases;
   const lien = calm ? { vague: LAVANDE.vague, couleur: lavande.lien } : {};
@@ -45,7 +48,7 @@ export function SousQuete({ quete }: { quete: Quete }) {
         {(!!quete.entiere || !!MINI[quete.id]) && (
           <LienDiscret taille={15} label={quete.entiere ? 'Version entière' : 'Version mini'} onPress={() => basculerMini(quete.id)} {...lien} />
         )}
-        {!quete.entiere && <LienDiscret taille={15} label={noms.length ? 'Changer les étapes' : 'Découper en étapes'} onPress={() => setDecoupe(true)} {...lien} />}
+        {!quete.entiere && mission && <LienDiscret taille={15} label="Changer les étapes" onPress={() => setDecoupe(true)} {...lien} />}
       </View>
       {decoupe && <FenetreEtapes quete={quete} onFermer={() => setDecoupe(false)} />}
     </View>
@@ -57,7 +60,7 @@ function FenetreEtapes({ quete, onFermer }: { quete: Quete; onFermer: () => void
   const Bouton = calm ? BoutonLavande : BoutonPrincipal;
   const lien = calm ? { vague: LAVANDE.vague, couleur: lavande.lien } : {};
   const { etapes, setEtapes } = useStore();
-  const [noms, setNoms] = useState<string[]>(etapes[quete.id] ?? ETAPES[quete.id] ?? []);
+  const [noms, setNoms] = useState<string[]>(etapes[quete.id] ?? ETAPES[quete.id] ?? etapesDe(quete.label));
   const [saisie, setSaisie] = useState('');
   const avecSaisie = () => (saisie.trim() ? [...noms, saisie.trim()] : noms);
   const ajouter = () => { setNoms(avecSaisie()); setSaisie(''); };

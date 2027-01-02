@@ -1,7 +1,7 @@
 // Les tâches que la personne note le matin : leur taille, leur ordre et leur découpage.
 import { ETAPES } from './quetes';
 
-export interface Tache { nom: string; /** En bonbons, de 0 à 10. */ cout: number; presse: boolean; /** Depuis combien de jours elle attend. */ reports?: number }
+export interface Tache { nom: string; /** En bonbons, de 0 à 10. */ cout: number; presse: boolean; echeance?: string; /** Depuis combien de jours elle attend. */ reports?: number }
 /** Ce que l'appli retient d'une tâche déjà notée : sa taille, ses étapes, et combien de fois. */
 export interface Habitude { nom: string; cout: number; etapes?: string[]; fois: number }
 export const cle = (nom: string) => nom.trim().toLowerCase();

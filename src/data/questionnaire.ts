@@ -27,7 +27,7 @@ export const QUESTIONS: Question[] = [
   // « Ce qui t’agace » : enlève des points.
   { pts: -3, max: 8, pour: ['cherry', 'berry', 'memelou', 'malika', 'mure', 'olive', 'aline', 'aki'] },
   // Les réglages, sans points.
-  { pts: 0, max: 5 },
+  { pts: 0, max: 5, icones: ['cloche', 'escargot', 'coeurs', 'tourbillon', 'neutre'] },
 ];
 export const NB_QUESTIONS = QUESTIONS.length;
 export const QUESTION_REGLAGES = NB_QUESTIONS - 1;
@@ -35,6 +35,9 @@ export const QUESTION_REGLAGES = NB_QUESTIONS - 1;
 export const REGLAGE = { rappel: 0, calme: 1, jauges: 2, accalmie: 3, nourriture: 4 } as const;
 /** La case « nourriture » attend la relecture par un·e professionnel·le des TCA : cachée d’ici là. Remettre à true pour la montrer. */
 export const NOURRITURE_RELUE: boolean = false;
+/** La version d'essai la montre déjà, pour la tester. L'appli publiée non, tant que NOURRITURE_RELUE est faux. */
+const adresse = typeof window !== 'undefined' ? window.location?.hostname ?? '' : '';
+export const NOURRITURE_VISIBLE = NOURRITURE_RELUE || adresse === 'localhost' || adresse === '127.0.0.1' || adresse.startsWith('berry-life-git-');
 
 /** Pour chaque question, les réponses choisies. */
 export type Reponses = number[][];

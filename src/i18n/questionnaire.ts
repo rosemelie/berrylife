@@ -3,7 +3,7 @@ import { AppLanguage } from '../store/useStore';
 const fr = {
   question: (n: number, total: number) => `Question ${n} sur ${total}`, retour: 'Retour', suivant: 'Suivant',
   aides: { un: 'une seule réponse', deux: 'une ou deux réponses', tant: 'autant que tu veux', reglages: 'Pour régler l’appli. Modifiable plus tard.' }, nsp: 'Je ne sais pas', rien: 'Rien de tout ça',
-  egalite: 'Plusieurs te vont aussi bien. Tu préfères qui ?', essayer: 'Tu peux aussi essayer :',
+  egalite: 'Plusieurs te vont aussi bien. Tu préfères qui ?', essayer: 'Tu peux aussi essayer :', essayerAide: 'D’après tes réponses, ils te correspondent aussi. Touche un nom pour voir ce compagnon. Rien n’est définitif.',
   questions: [
     { titre: 'Quand ça ne va pas, tu as besoin de…', options: ['quelqu’un qui écoute sans juger', 'un peu d’humour pour dédramatiser', 'un espace calme pour souffler', 'une solution concrète'] },
     { titre: 'Une tâche te bloque. Ce qui t’aide, c’est…', options: ['une liste claire, étape par étape', 'qu’on m’encourage très fort', 'en faire un jeu ou une expérience', 'faire un tout petit bout, à mon rythme'] },
@@ -41,7 +41,7 @@ export type TexteQuestionnaire = typeof fr;
 const en: TexteQuestionnaire = {
   question: (n, total) => `Question ${n} of ${total}`, retour: 'Back', suivant: 'Next',
   aides: { un: 'one answer', deux: 'one or two answers', tant: 'as many as you like', reglages: 'To set up the app. You can change this later.' }, nsp: 'I don’t know', rien: 'None of these',
-  egalite: 'Several suit you just as well. Who do you prefer?', essayer: 'You can also try:',
+  egalite: 'Several suit you just as well. Who do you prefer?', essayer: 'You can also try:', essayerAide: 'Based on your answers, they suit you too. Tap a name to see them. Nothing is final.',
   questions: [
     { titre: 'When things aren’t going well, you need…', options: ['someone who listens without judging', 'a bit of humour to lighten things', 'a calm place to breathe', 'a practical solution'] },
     { titre: 'A task has you stuck. What helps is…', options: ['a clear list, step by step', 'someone cheering me on loudly', 'turning it into a game or an experiment', 'doing one tiny bit, at my own pace'] },
@@ -78,7 +78,7 @@ const en: TexteQuestionnaire = {
 const es: TexteQuestionnaire = {
   question: (n, total) => `Pregunta ${n} de ${total}`, retour: 'Atrás', suivant: 'Siguiente',
   aides: { un: 'una sola respuesta', deux: 'una o dos respuestas', tant: 'las que quieras', reglages: 'Para ajustar la app. Podrás cambiarlo después.' }, nsp: 'No lo sé', rien: 'Nada de esto',
-  egalite: 'Varios te van igual de bien. ¿A quién prefieres?', essayer: 'También puedes probar:',
+  egalite: 'Varios te van igual de bien. ¿A quién prefieres?', essayer: 'También puedes probar:', essayerAide: 'Según tus respuestas, también van contigo. Toca un nombre para verlo. Nada es definitivo.',
   questions: [
     { titre: 'Cuando algo va mal, necesitas…', options: ['alguien que escuche sin juzgar', 'un poco de humor para quitar peso', 'un lugar tranquilo para respirar', 'una solución concreta'] },
     { titre: 'Una tarea te bloquea. Lo que te ayuda es…', options: ['una lista clara, paso a paso', 'que me animen muy fuerte', 'convertirla en un juego o un experimento', 'hacer un trocito, a mi ritmo'] },

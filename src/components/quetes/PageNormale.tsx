@@ -28,7 +28,9 @@ export function PageNormale(p: ProprietesPage) {
   const { darkMode, bonbonsCurrent } = useStore();
   const [onglet, setOnglet] = useState<Onglet>('faire');
   const [tenu, setTenu] = useState(false);
-  const [ouverte, setOuverte] = useState<number | null>(null);
+  /** `undefined` : rien n'a été touché, la première mission montre ses étapes. */
+  const [touchee, setOuverte] = useState<number | null | undefined>(undefined);
+  const ouverte = touchee === undefined ? listes.faire.find(q => q.type === 'mission')?.id ?? null : touchee;
 
   const total = listes.faire.length + listes.coince.length + listes.finies.length;
   const reste = Math.max(0, total - listes.finies.length - p.coups);
@@ -86,6 +88,12 @@ export function PageNormale(p: ProprietesPage) {
           ) : (
             <>
               <View style={styles.boutons}>
+                <BoutonSecondaire compact label="Noter mes tâches" onPress={p.noter} style={styles.raccourci} />
+                <BoutonSecondaire compact label="Mes routines" onPress={p.ouvrirRoutines} style={styles.raccourci} />
+                <BoutonSecondaire compact label="Mode focus" onPress={() => setSeule(true)} style={styles.raccourci} />
+                <BoutonSecondaire compact label="Des idées" onPress={p.plusDeSuggestions} style={styles.raccourci} />
+              </View>
+              <View style={styles.boutons}>
                 <BoutonAjouter label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
                 {!!listes.faire.length && <LienDiscret taille={15} label="Choisis pour moi" onPress={choisir} couleur={titre} />}
               </View>
@@ -116,6 +124,7 @@ const styles = StyleSheet.create({
   boutons: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-evenly', gap: 12 },
   ajouter: { minWidth: 170, paddingHorizontal: 20 },
   papier: { borderRadius: 20, padding: 12, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  raccourci: { flexGrow: 1, flexBasis: 150, paddingHorizontal: 8 },
   fait: { marginHorizontal: 20, marginTop: 2, marginBottom: 6 },
   liens: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-evenly', gap: 12 },
 });

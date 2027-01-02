@@ -80,7 +80,7 @@ const GROUPES: Groupe[] = [
     devant: [7, 46, 2], sauf: [21, 33, 30, 35], mini: true, pourquoi: 'Ton corps travaille déjà beaucoup.',
   },
   {
-    id: 'peine', ressentis: ['deuil_recent', 'meurtrie', 'triste', 'vide', 'proche_affecte'],
+    id: 'peine', ressentis: ['idee_noire', 'deuil_recent', 'meurtrie', 'triste', 'vide', 'proche_affecte'],
     phrases: {
       cherry: 'Ton cœur porte quelque chose de lourd. Ce serait injuste de te demander plus.',
       berry: 'Ce que tu ressens est réel, et ça prend de la place. On prévoit moins.',

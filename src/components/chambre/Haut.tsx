@@ -45,6 +45,22 @@ export function Haut({ page, k, parler, descendre }: Props) {
   const tortille = useRef(new Animated.Value(0)).current;
   const fleche = useRef(new Animated.Value(0)).current;
   const suite = useRef({ n: 0, quand: 0 }).current;
+  // Il respire tout le temps, et cligne des yeux quand le dessin « yeux fermés » existe.
+  const souffle = useRef(new Animated.Value(0)).current;
+  const [cligne, setCligne] = useState(false);
+  const ferme = DESSINS_COMPAGNONS[companion].ferme;
+  useEffect(() => {
+    if (immobile) return;
+    const a = Animated.loop(Animated.sequence([1, 0].map(v => Animated.timing(souffle, { toValue: v, duration: 1800, easing: Easing.inOut(Easing.sin), useNativeDriver: false }))));
+    a.start();
+    return () => { a.stop(); souffle.setValue(0); };
+  }, [immobile, souffle]);
+  useEffect(() => {
+    if (immobile || !ferme) return;
+    let rouvrir: ReturnType<typeof setTimeout>;
+    const m = setInterval(() => { setCligne(true); rouvrir = setTimeout(() => setCligne(false), 140); }, 3800);
+    return () => { clearInterval(m); clearTimeout(rouvrir); setCligne(false); };
+  }, [immobile, ferme]);
 
   useEffect(() => {
     if (immobile) return;
@@ -105,10 +121,12 @@ export function Haut({ page, k, parler, descendre }: Props) {
                 { rotate: tortille.interpolate({ inputRange: [0, 0.15, 0.35, 0.55, 0.75, 1], outputRange: ['0deg', '-4deg', '4deg', '-3deg', '2deg', '0deg'] }) },
                 { scaleX: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 1.04, 1] }) },
                 { scaleY: bond.interpolate({ inputRange: [0, 0.5, 1], outputRange: [1, 0.94, 1] }) },
+                { scaleY: souffle.interpolate({ inputRange: [0, 1], outputRange: [1, 1.018] }) },
               ],
             }]}
           >
-            <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={[styles.plein, { opacity: merci && content ? 0 : 1 }]} />
+            <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={[styles.plein, { opacity: (merci && content) || cligne ? 0 : 1 }]} />
+            {ferme && <Image source={ferme} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: cligne ? 1 : 0 }]} />}
             {content && <Image source={content} accessible={false} resizeMode="contain" style={[styles.plein, { opacity: merci ? 1 : 0 }]} />}
           </Animated.View>
           <ZoneCaresse label={`Caresser la tête de ${nom}`} style={cadre(76, 252, 238, 200)} pas={58 * k} onCaresse={caresser} />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { View } from '../../nuit/rn';
-import { REWARD_MAP } from '../../data/quetes';
+import { ETAPES, REWARD_MAP } from '../../data/quetes';
 import { useStore } from '../../store/useStore';
 import { BoutonSecondaire } from '../boutons';
 import { FenetreReglages, Ligne } from '../entree/FenetreReglages';
@@ -47,6 +47,9 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
   ajouter: () => void;
   modifier: (q: Quete) => void;
   ouvrirReglages: () => void;
+  noter: () => void;
+  ouvrirRoutines: () => void;
+  plusDeSuggestions: () => void;
   refaireLeTest: () => void;
   /** La quête montrée seule. « Une autre » passe à la suivante. */
   duMoment?: Quete;
@@ -58,7 +61,7 @@ export interface ProprietesPage extends Pick<Props, 'monstre' | 'coups' | 'varia
 }
 
 export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, gainDuJour, refaireLeTest, noter, ...reste }: Props) {
-  const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket } = useStore();
+  const { overstimulatedMode, todayDoneIds, todaySkippedIds, markTodayQuestSkipped, unmarkTodayQuestSkipped, removeQuestFromBasket, etapes, darkMode, toggleDarkMode } = useStore();
   const [reglages, setReglages] = useState(false);
   const [saisie, setSaisie] = useState<Quete | 'nouvelle' | null>(null);
   const [seule, setSeule] = useState(false);
@@ -76,7 +79,9 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
   const glissement = useGlisser(deposer);
 
   const page: ProprietesPage = {
-    ...reste, listes, glissement, deposer, seule, setSeule, refaireLeTest,
+    ...reste, listes, glissement, deposer, seule, setSeule, refaireLeTest, noter,
+    ouvrirRoutines: () => setRoutines(true),
+    plusDeSuggestions: () => { setSeule(false); reste.supplements.defis.proposer(); },
     duMoment: listes.faire[place],
     choisir: setChoisie,
     autre: () => setChoisie(listes.faire[(place + 1) % listes.faire.length].id),
@@ -94,7 +99,7 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
 
       {saisie && (
         <FenetreQuete
-          depart={modifiee ? { nom: modifiee.label, cout: modifiee.cost, gain: modifiee.reward ?? REWARD_MAP.repos, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
+          depart={modifiee ? { echeance: modifiee.echeance ?? '', etapes: etapes[modifiee.id] ?? ETAPES[modifiee.id], nom: modifiee.label, cout: modifiee.cost, gain: modifiee.reward ?? REWARD_MAP.repos, importance: importanceDe(modifiee), genre: modifiee.type as Genre } : undefined}
           coutDuJour={coutDuJour} gainDuJour={gainDuJour}
           onFermer={fermer}
           onValider={s => { if (modifiee) changer(modifiee, s); else creer(s); fermer(); }}
@@ -105,15 +110,11 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
       {routines && <FenetreRoutines onFermer={() => setRoutines(false)} />}
 
       <FenetreReglages visible={reglages} onFermer={() => setReglages(false)}>
-        {/* En Overstimulated, la page montre déjà une seule quête. */}
-        {!overstimulatedMode && <Ligne label="Mode focus" aide="Une seule quête à la fois" actif={seule} onChange={() => setSeule(!seule)} />}
-        <View style={styles.options}>
-          <BoutonSecondaire compact label="Noter mes tâches" onPress={fermerPuis(noter)} style={styles.option} />
-          <BoutonSecondaire compact label="Plus de suggestions" onPress={fermerPuis(() => { setSeule(false); reste.supplements.defis.proposer(); })} style={styles.option} />
-          <BoutonSecondaire compact label="Mes routines" onPress={fermerPuis(() => setRoutines(true))} style={styles.option} />
-          <BoutonSecondaire compact label="Refaire le questionnaire" onPress={fermerPuis(refaireLeTest)} style={styles.option} />
-          <BoutonSecondaire compact label="Tous les réglages" onPress={fermerPuis(() => reste.aller('Paramètres'))} style={styles.option} />
+        {/* Ici, seulement le confort de l'écran. Tâches, routines et mode focus sont sur la page. */}
+        <View>
+          <Ligne label="Mode sombre" aide="Reposant pour les yeux." actif={darkMode} onChange={toggleDarkMode} />
         </View>
+        <BoutonSecondaire compact label="Tous les réglages" onPress={fermerPuis(() => reste.aller('Paramètres'))} />
       </FenetreReglages>
     </View>
   );
@@ -121,6 +122,4 @@ export function PageQuetes({ quetes, fini, refaire, creer, changer, coutDuJour, 
 
 const styles = StyleSheet.create({
   page: { flex: 1 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  option: { flexGrow: 1, flexBasis: 130 },
 });

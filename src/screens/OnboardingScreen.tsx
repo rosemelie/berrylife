@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, Text, View } from '../nuit/rn';
-import { BoutonSecondaire, LienDiscret } from '../components/boutons';
-import { Compagnon3D } from '../components/Compagnon3D';
+import { BoutonSecondaire, BulleCompagnon, LienDiscret } from '../components/boutons';
 import { Ajuste } from '../components/parcours/Ajuste';
 import { PasserFil } from '../components/parcours/Champs';
 import { useEspace } from '../components/parcours/Fil';
 import { CherieDebout, PageParcours } from '../components/parcours/PageParcours';
 import { Sachets } from '../components/parcours/Questions';
 import { DESSINS_COMPAGNONS } from '../data/dessinsCompagnons';
-import { NB_QUESTIONS, QUESTIONS, QUESTION_REGLAGES, REGLAGE, NOURRITURE_RELUE, Reponses, classement, confortsConseilles, premiers } from '../data/questionnaire';
+import { NB_QUESTIONS, QUESTIONS, QUESTION_REGLAGES, REGLAGE, NOURRITURE_VISIBLE, Reponses, classement, confortsConseilles, premiers } from '../data/questionnaire';
 import { useBerryStyle } from '../hooks/useBerryStyle';
 import { useConforts } from '../hooks/useConforts';
+import { useTaillePage } from '../hooks/useTaillePage';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
@@ -20,6 +20,7 @@ import { berryFonts, couleursBoutons as c } from '../theme/berry';
 export function OnboardingScreen() {
   const { calm, text } = useBerryStyle();
   const espace = useEspace();
+  const { height } = useTaillePage();
   const store = useStore();
   const { actif, changer } = useConforts();
   const t = QUESTIONNAIRE[store.appLanguage] ?? QUESTIONNAIRE.fr;
@@ -42,7 +43,7 @@ export function OnboardingScreen() {
     const aide = reglages ? t.aides.reglages : max === 1 ? t.aides.un : max === 2 ? t.aides.deux : t.aides.tant;
     const label = pts > 0 ? t.nsp : t.rien;
     const { titre, options: toutes } = t.questions[n];
-    const options = reglages && !NOURRITURE_RELUE ? toutes.filter((_, i) => i !== REGLAGE.nourriture) : toutes;
+    const options = reglages && !NOURRITURE_VISIBLE ? toutes.filter((_, i) => i !== REGLAGE.nourriture) : toutes;
     return (
       <PageParcours cle={`q${n}`} titre={titre} aide={aide} papier="carte" trajet="perles" lignes={calm ? 2 : 3} decor="nappe" progres={progres} retour={retour} suivant={suivant}>
         <Sachets
@@ -83,7 +84,7 @@ export function OnboardingScreen() {
     const coches = rep[QUESTION_REGLAGES] ?? [];
     // Une case cochée active le mode ; une case vide n’éteint rien.
     if (coches.includes(REGLAGE.accalmie)) { store.recordAccalmieVariationDetected(); store.setMoodFluctuationScore(5); }
-    if (NOURRITURE_RELUE && coches.includes(REGLAGE.nourriture)) store.activerModeTca();
+    if (NOURRITURE_VISIBLE && coches.includes(REGLAGE.nourriture)) store.activerModeTca();
     store.setCompanion(cle);
     store.setHasOnboarded(true);
   };
@@ -93,16 +94,28 @@ export function OnboardingScreen() {
       ? <Ajuste forme={650 / 860} max={440} enBas>{() => <Image source={corps} accessibilityLabel={nom} resizeMode="contain" style={styles.compagnon} />}</Ajuste>
       : <View style={styles.sansDessin}><Text style={[text(17, berryFonts.bouton), styles.bientot]}>{t.sansDessin}</Text></View>;
   const autres = rep.some((r, i) => QUESTIONS[i].pts && r?.length) ? classement(rep).filter(k => k !== cle).slice(0, 2) : [];
-  const aussi = (
+  const aussi = autres.length > 0 && (
     <View style={styles.essayer}>
-      <Compagnon3D key={cle} cle={cle} />
-      {autres.length > 0 && <><Text style={[text(15, berryFonts.bouton), styles.bientot]}>{t.essayer}</Text>{choix(autres)}</>}
+      <View style={styles.bientot}>
+        <Text style={[text(16, berryFonts.bouton), styles.phrase]}>{t.essayer}</Text>
+        <Text style={[text(14, berryFonts.bouton), styles.douce]}>{t.essayerAide}</Text>
+        {choix(autres)}
+      </View>
     </View>
   );
   return (
     <PageParcours
       cle={`rencontre-${cle}`} titre={`${t.voici} ${nom}`} aide={calm ? t.ton : undefined} papier="rien" trajet="compagnon"
-      compagnon={cle} bulle={avecNom(t.rencontre[cle])} dessin={calm ? undefined : <View style={styles.scene}><View style={styles.scene}>{dessin}</View>{aussi}</View>}
+      compagnon={cle} dessin={calm ? undefined : (
+        // La bulle est posée juste au-dessus de sa tête, pas tout en haut de l'écran.
+        <View style={styles.scene}>
+          <View style={styles.rencontre}>
+            <View style={styles.bulle}><BulleCompagnon entier compacte compagnon={DESSINS_COMPAGNONS[cle].bulle} nom={nom} texte={avecNom(t.rencontre[cle])} /></View>
+            <View style={{ height: Math.max(170, Math.min(520, height * 0.4)), width: '100%' }}>{dessin}</View>
+          </View>
+          {aussi}
+        </View>
+      )}
       retour={retour} suivant={{ label: t.bonjour(nom), onPress: commencer }}
     >
       {calm && <><Text style={[text(17.5, berryFonts.bouton), styles.phrase]}>{avecNom(t.rencontre[cle])}</Text><View style={{ height: 150 + espace(280) }}>{dessin}</View>{aussi}</>}
@@ -116,7 +129,9 @@ const styles = StyleSheet.create({
   sansDessin: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
   bientot: { textAlign: 'center', color: c.secondaire, paddingHorizontal: 20, paddingVertical: 14, borderRadius: 26, backgroundColor: c.papier },
   autres: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 10 },
-  essayer: { alignItems: 'center', gap: 4, paddingBottom: 6 },
+  essayer: { alignItems: 'center', paddingBottom: 6, paddingTop: 10 },
+  rencontre: { flex: 1, justifyContent: 'flex-end' },
+  bulle: { alignSelf: 'center', width: '100%', maxWidth: 400 },
   scene: { flex: 1, width: '100%' },
   douce: { textAlign: 'center', color: c.aide },
   phrase: { textAlign: 'center', color: c.texte },

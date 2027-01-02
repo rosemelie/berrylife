@@ -18,7 +18,7 @@ export const ALL_QUESTS = [
   { id:44, type:'repos', label:'Souffler lentement, trois fois', cost:0, reward:1, icon:'leaf' },
   { id:45, type:'repos', label:'Écrire ce qui tourne dans ta tête', cost:0, reward:1, icon:'create' },
   { id:46, type:'repos', label:'S\'emmitoufler dans un plaid', cost:0, reward:1, icon:'bed' },
-  { id:12, type:'routine', label:'Prendre ses médicaments, si tu en as', cost:0, icon:'medkit' },
+  { id:12, type:'routine', label:'Prendre ses médicaments', cost:0, icon:'medkit' },
   { id:14, type:'routine', label:'Boire de l\'eau', cost:0, icon:'water', foodRelated:true },
   { id:13, type:'routine', label:'Manger un vrai repas', cost:3, icon:'restaurant', foodRelated:true },
   { id:25, type:'routine', label:'Manger un petit quelque chose', cost:0, icon:'nutrition', foodRelated:true },

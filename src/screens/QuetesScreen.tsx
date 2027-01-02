@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import { useStore, estPerso, effectiveDateStr } from '../store/useStore';
+import { useIsFocused, useNavigation, useRoute } from '@react-navigation/native';
+import { useStore, estPerso, effectiveDateStr, pointFait } from '../store/useStore';
 import { colors } from '../theme';
 import { PointDuMatin } from '../components/matin/PointDuMatin';
 import { Pause } from '../components/entree/Pause';
@@ -22,7 +22,7 @@ import {
 import { Taches } from '../components/matin/Taches';
 import { cle, etapesDe, ordonner, Tache } from '../data/taches';
 import { choixDuJour } from '../data/ressentisDuJour';
-import { ALL_QUESTS, INDISPENSABLES, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
+import { ALL_QUESTS, MINI, PETIT_REPAS, REWARD_MAP, VRAI_REPAS, withPriority } from '../data/quetes';
 import { DefiQuest, pickRandomDefis, findDefi } from '../data/defi';
 
 // Nom du monstre du jour : un légume et son humeur (« Radis Frustré »), stable toute la journée.
@@ -82,7 +82,7 @@ function getLevel(score: number) {
 // bonbons : ce qui reste ; les propositions n'en demandent jamais plus. prix : le coût du jour d'une quête.
 type Modele = { id: number; type: string; label: string; icon: string; cost: number; reward?: number; foodRelated?: boolean; entiere?: { label: string; cost: number }; pourquoi?: string };
 // ressentis : ceux du matin ; ils choisissent ce qui passe devant et ce qu'on laisse de côté (data/ressentisDuJour.ts).
-interface Contexte { ressentis: string[]; mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
+interface Contexte { ressentis: string[]; couts: Record<number, number>; mesRoutines: number[] | null; score: number; gentleMode: boolean; sansRepas: boolean; accalmiePhase: AccalmiePhase; bonbons: number; prix: (cost: number) => number }
 
 const melanger = <T,>(list: T[]) => [...list].sort(() => Math.random() - 0.5);
 
@@ -91,7 +91,8 @@ function quetesPermises({ score, gentleMode, sansRepas, accalmiePhase, mesRoutin
   const noms = accalmiePhase === 'up' ? ACCALMIE_BANNED_LABELS_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_LABELS_DOWN : [];
   const types = accalmiePhase === 'up' ? ACCALMIE_BANNED_TYPES_UP : accalmiePhase === 'down' ? ACCALMIE_BANNED_TYPES_DOWN : [];
   const liste: Modele[] = gentleMode ? REGLES_QUESTS : ALL_QUESTS.filter(q => getLevel(score).types.includes(q.type));
-  return liste.filter(q => (gentleMode || !mesRoutines || q.type !== 'routine' || mesRoutines.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
+  // Aucune routine sans l'avoir choisie (« Mes routines »).
+  return liste.filter(q => (q.type !== 'routine' || !!mesRoutines?.includes(q.id)) && !(sansRepas && q.foodRelated) && !noms.includes(q.label) && !types.includes(q.type));
 }
 
 /** Ce qu'on peut proposer, moins ce que les ressentis écartent. Un jour qui pèse, les versions mini. */
@@ -108,7 +109,7 @@ const proposable = (q: { type: string; cost: number }) => q.type === 'repos' || 
 /** Les quêtes que les ressentis mettent devant, avec la raison. Celles qui ne coûtent rien passent à tous les niveaux d'énergie. */
 function quetesDevant(contexte: Contexte, pool: Modele[]): Modele[] {
   const { sansRepas, mesRoutines } = contexte;
-  const gratuites: Modele[] = ALL_QUESTS.filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !mesRoutines || mesRoutines.includes(q.id)));
+  const gratuites: Modele[] = ALL_QUESTS.filter(q => q.cost === 0 && !(sansRepas && q.foodRelated) && (q.type !== 'routine' || !!mesRoutines?.includes(q.id)));
   return choixDuJour(contexte.ressentis).devant.flatMap(({ id, pourquoi }) => {
     const q = pool.find(x => x.id === id) ?? gratuites.find(x => x.id === id);
     return q && proposable(q) ? [{ ...q, pourquoi }] : [];
@@ -131,30 +132,30 @@ function generateBasket(contexte: Contexte) {
     totalCost += prix(q.cost);
   };
 
-  // Les indispensables d'abord, puis un repas : le vrai si l'énergie le permet, sinon un petit quelque chose.
+  // Les routines choisies d'abord. Le repas, s'il est choisi : le vrai si l'énergie le permet, sinon un petit quelque chose.
   const modele = (id: number) => ALL_QUESTS.find(q => q.id === id)!;
-  INDISPENSABLES.filter(id => !mesRoutines || mesRoutines.includes(id)).map(modele).filter(q => !(sansRepas && q.foodRelated)).forEach(q => ajouter(q));
-  if (!sansRepas) {
-    const repas: Modele = gentleMode ? REGLES_QUESTS.find(q => q.id === 905)! : modele(VRAI_REPAS);
-    const possible = (gentleMode || lvl.types.includes('routine')) && prix(repas.cost) <= maxCost;
-    ajouter(possible ? repas : modele(PETIT_REPAS));
+  const choisies = mesRoutines ?? [];
+  choisies.filter(id => id !== VRAI_REPAS).map(modele).filter(q => q && q.cost === 0 && !(sansRepas && q.foodRelated)).forEach(q => ajouter(q, true));
+  if (!sansRepas && choisies.includes(VRAI_REPAS)) {
+    const repas = modele(VRAI_REPAS);
+    ajouter(prix(repas.cost) <= maxCost ? repas : modele(PETIT_REPAS), true);
   }
 
   const pool = melanger(quetesDuJour(contexte)).filter(q => q.id !== VRAI_REPAS && q.id !== PETIT_REPAS && q.id !== 905);
   // Les routines choisies passent avant le hasard.
-  if (mesRoutines && !gentleMode) pool.filter(q => q.type === 'routine').sort((a, b) => a.id - b.id).forEach(q => ajouter(q, true));
+  if (!gentleMode) pool.filter(q => q.type === 'routine').sort((a, b) => a.id - b.id).forEach(q => ajouter(q, true));
   // Quête recommandée Mode Accalmie — ni signalée, ni distinguable des autres quêtes du panier.
-  const recommended = accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : [];
+  const recommended = (accalmiePhase === 'up' ? ACCALMIE_RECOMMENDED_UP : accalmiePhase === 'down' ? ACCALMIE_RECOMMENDED_DOWN : []).filter(q => q.cost === 0);
   if (recommended.length > 0) {
     const pick = melanger(recommended)[0];
-    ajouter({ ...pick, type: pick.cost > 0 ? 'routine' : 'repos' });
+    ajouter({ ...pick, type: 'repos' });
   }
   // Ce qui répond aux ressentis : deux au plus, pour garder une liste courte. La première passe même si la liste est pleine.
   // Une seule mission à la fois : la suivante serait déjà une liste.
   const devant = quetesDevant(contexte, pool).filter(q => !basket.some(b => b.id === q.id));
   devant.filter((q, i) => q.type !== 'mission' || !devant.slice(0, i).some(d => d.type === 'mission')).slice(0, 2).forEach((q, i) => ajouter(q, i === 0));
   if (!basket.some(q => q.type === 'repos')) ajouter(pool.find(q => q.type === 'repos'), true);
-  return basket.map(withPriority);
+  return basket.map(q => withPriority({ ...q, cost: contexte.couts[q.id] ?? q.cost }));
 }
 
 /** « Plus de suggestions » : jusqu'à trois quêtes en plus, à la portée de ce qui reste. */
@@ -181,10 +182,10 @@ export function QuetesScreen() {
     accalmieModeActive,
     todayBasket,
     setTodayBasket, setDerniereNuit, setMatin, markTodayQuestDone, unmarkTodayQuestDone,
-    addCustomQuest, setEtapes, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
+    addCustomQuest, setEtapes, setCoutRoutine, updateQuestEcheance, updateQuestCost, updateQuestReward, updateQuestLabel, updateQuestPriority, updateQuestType, scoreHistory,
   } = useStore();
 
-  const [phase, setPhase] = useState<Phase>(todayBasket.length > 0 ? 'basket' : 'sleep');
+  const [phase, setPhase] = useState<Phase>(() => (pointFait(useStore.getState()) ? 'basket' : useStore.getState().morningQuiz ? 'sleep' : 'taches'));
   const [sleepAnswer, setSleepAnswer] = useState<SleepAnswer | null>(null);
   // Pré-cochés si sickModeActive/reglesModeActive sont déjà actifs (togglés lors d'une session
   // précédente) — sinon le bandeau "Maladie/Menstruation actifs" et les multiplicateurs
@@ -236,6 +237,18 @@ export function QuetesScreen() {
     depuisAccueil.current = true;
     nav.setParams({ refaire: undefined });
   }, [refaire]);
+
+  // Un nouveau jour, même si l'application est restée ouverte : le point du jour revient.
+  // Sans point du matin (réglage), on va droit à « Qu'as-tu à faire ? », bocal à sa taille habituelle.
+  const visible = useIsFocused();
+  useEffect(() => {
+    if (!visible) return;
+    useStore.getState().newDayRefill();
+    const etat = useStore.getState();
+    if (pointFait(etat)) return;
+    if (etat.morningQuiz) { if (phase === 'basket') refaireLeTest(); }
+    else skipToBasket();
+  }, [visible]);
 
   const gentleMode = reglesModeActive || sickModeActive;
   // Menstruation : quêtes plus douces mais coût en bonbons plus énergivore (×1.5).
@@ -340,11 +353,6 @@ export function QuetesScreen() {
   // les chips cochés (taille du bocal du jour) pour calculer bonbonsCurrent/bonbonsMax, puis fait
   // le pont vers le système de paliers d'énergie existant (ENERGIE_LEVELS) pour générer le panier.
   const generateFromChipsAndSleep = () => {
-    // "idée noire" : hors calcul, aucun panier généré — redirection directe vers la Safe Place / Crise.
-    if (hasSpecial('idee_noire')) {
-      nav.navigate('Safe Place' as never, { initialTab: 'crise' } as never);
-      return;
-    }
     const recharge = sleepAnswer
       ? SLEEP_OPTIONS.find(o => o.key === sleepAnswer)!.recharge
       : SLEEP_DEFAULT_RECHARGE;
@@ -388,7 +396,7 @@ export function QuetesScreen() {
   const contexteDe = (bonbons: number): Contexte => ({
     ressentis: ressentisDuMatin(),
     score: bonbonsReference > 0 ? Math.max(0, Math.min(15, Math.round((bonbons / bonbonsReference) * 15))) : 7,
-    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, bonbons, prix: cost => getCost({ cost }),
+    gentleMode, sansRepas: jeuneActiveToday, accalmiePhase, mesRoutines: useStore.getState().mesRoutines, couts: useStore.getState().coutsRoutines, bonbons, prix: cost => getCost({ cost }),
   });
   const proposer = (bonbons: number) => {
     const contexte = contexteDe(bonbons);
@@ -407,7 +415,7 @@ export function QuetesScreen() {
     ordonner(nouvelles, dispo).forEach((t, i) => {
       // L'identifiant garde l'ordre, et reste assez grand pour compter comme une quête de la personne.
       const id = base + i;
-      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: t.cout, type: 'mission', priority: t.presse ? 'urgente' : 'modere', pourquoi: t.pourquoi, reports: t.reports });
+      addCustomQuest({ id, label: t.nom, icon: 'sparkles', cost: t.cout, type: 'mission', priority: t.presse ? 'urgente' : 'neutre', pourquoi: t.pourquoi, reports: t.reports, echeance: t.echeance });
       setEtapes(id, habitudes[cle(t.nom)]?.etapes ?? etapesDe(t.nom));
     });
     retenirTaches(nouvelles);
@@ -473,16 +481,30 @@ export function QuetesScreen() {
   // Ce que la quête change dans la bonbonnière : négatif si elle en demande, positif si elle en rend.
   const variation = (q: Quete) => (q.type === 'repos' ? getReward(q) * rewardMultiplier : -getCost(q));
 
-  const creerQuete = ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine' }: SaisieQuete) =>
-    addCustomQuest({ label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, type: genre, ...(genre === 'repos' && { reward: gain }) });
+  const creerQuete = ({ nom, cout = 0, gain = 0, importance = 'neutre', genre = 'routine', echeance, etapes }: SaisieQuete) => {
+    const id = Date.now();
+    addCustomQuest({ id, label: nom, icon: 'sparkles', cost: genre === 'repos' ? 0 : cout, priority: importance, type: genre, echeance: echeance || undefined, ...(genre === 'repos' && { reward: gain }) });
+    if (genre === 'mission') setEtapes(id, etapes ?? etapesDe(nom));
+  };
 
   // On ne change que ce qui a été touché.
-  const changerQuete = (q: Quete, { nom, cout, gain, importance, genre }: SaisieQuete) => {
+  const changerQuete = (q: Quete, { nom, cout, gain, importance, genre, echeance, etapes }: SaisieQuete) => {
+    const avant = variation(q);
+    if (echeance !== undefined) updateQuestEcheance(q.id, echeance);
+    if (etapes) setEtapes(q.id, etapes);
     if (nom !== q.label) updateQuestLabel(q.id, nom);
     if (cout !== undefined) updateQuestCost(q.id, cout);
     if (gain !== undefined) updateQuestReward(q.id, gain);
     if (genre) updateQuestType(q.id, genre);
     if (importance) updateQuestPriority(q.id, importance);
+    // Une routine de l'application garde ce coût les jours suivants.
+    if (cout !== undefined && !estPerso(q) && q.type === 'routine') setCoutRoutine(q.id, cout);
+    // Déjà finie : le bocal suit le nouveau chiffre.
+    const apres = useStore.getState().todayBasket.find(x => x.id === q.id);
+    if (apres && useStore.getState().todayDoneIds.includes(q.id)) {
+      const ecart = variation(apres) - avant;
+      if (ecart > 0) restoreBonbons(ecart); else if (ecart < 0) consumeBonbons(-ecart);
+    }
   };
 
   // ── LE POINT DU MATIN : la nuit, les ressentis, puis le bocal ───────────────

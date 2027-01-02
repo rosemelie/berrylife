@@ -46,7 +46,7 @@ export const QUESTIONS: Question[] = [
   },
 ];
 
-/** Ouvre tout de suite l'aide : ce mot ne se range jamais dans le bento. */
+/** Ouvre tout de suite l'aide, puis se range comme les autres mots. */
 export const MOT_AIDE = 'idee_noire';
 
 export const NUITS: { id: SleepAnswer; mot: string }[] = SLEEP_OPTIONS.map(({ key }) => ({

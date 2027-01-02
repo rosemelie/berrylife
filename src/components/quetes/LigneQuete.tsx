@@ -30,6 +30,8 @@ interface Props {
   finie?: boolean;
   /** Des boutons sont ouverts dessous. */
   ouverte?: boolean;
+  /** « Demain », « Ven. 8 janv. »… */
+  echeance?: string;
   onPress?: () => void;
   onCrayon?: () => void;
   /** Sur une quête finie, l'étoile l'annule. */
@@ -42,7 +44,7 @@ interface Props {
 }
 
 /** Une quête de la liste : en couleur en Normal, blanche en Overstimulated. */
-export function LigneQuete({ nom, type, variation, finie, ouverte, onPress, onCrayon, onEtoile, glisser, absente, children }: Props) {
+export function LigneQuete({ nom, echeance, type, variation, finie, ouverte, onPress, onCrayon, onEtoile, glisser, absente, children }: Props) {
   const { calm, text } = useBerryStyle();
   const mot = useMotBonbon();
   const [taille, setTaille] = useState<Taille>();
@@ -117,7 +119,7 @@ export function LigneQuete({ nom, type, variation, finie, ouverte, onPress, onCr
         )}
         <View
           {...gestes.panHandlers} {...toucher}
-          accessible accessibilityLabel={nom + energie + (finie ? ', finie' : '')}
+          accessible accessibilityLabel={nom + energie + (echeance ? `, pour ${echeance}` : '') + (finie ? ', finie' : '')}
           accessibilityActions={[...(onPress ? [{ name: 'activate' }] : []), ...ailleurs.map(([name, label]) => ({ name, label }))]}
           onAccessibilityAction={e => {
             const { actionName } = e.nativeEvent;
@@ -126,7 +128,10 @@ export function LigneQuete({ nom, type, variation, finie, ouverte, onPress, onCr
           style={[styles.corps, onEtoile ? styles.corpsFini : styles.corpsSeul, SANS_SELECTION]}
         >
           {!onEtoile && etoile}
-          <Text style={[text(16.5, berryFonts.bouton), styles.nom]}>{nom}</Text>
+          <View style={styles.nom}>
+            <Text style={[text(16.5, berryFonts.bouton), styles.motNom]}>{nom}</Text>
+            {!!echeance && <Text style={[text(13, berryFonts.bouton), styles.date]}>{echeance}</Text>}
+          </View>
           {!!variation && (
             <View style={styles.cout}>
               <Text style={[text(17, berryFonts.bouton), { color: variation > 0 ? '#2F6B1E' : calm ? lavande.doux : '#5A2413' }]}>
@@ -161,7 +166,9 @@ const styles = StyleSheet.create({
   rondBlanc: { backgroundColor: c.blanc },
   etoile: { width: 31, height: 31 },
   etoileCalme: { width: 37, height: 37 },
-  nom: { flex: 1, color: c.texte },
+  nom: { flex: 1 },
+  motNom: { color: c.texte },
+  date: { color: c.titre },
   cout: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   petit: { width: 23, height: 23 },
   crayon: { width: 46, minHeight: 50, alignItems: 'center', justifyContent: 'center' },

@@ -8,37 +8,38 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire, Echelle, LienDiscret } from '../boutons';
 import { useMotBonbon } from '../quetes/bonbons';
+import { ChoixEcheance } from '../quetes/Echeance';
+import { FenetreRoutines } from '../quetes/FenetreRoutines';
+import { nomEcheance } from '../../data/echeance';
+import { effectiveDateStr } from '../../store/useStore';
 
 /** Après le bocal : ce que la personne a à faire. L'appli range et découpe. */
 export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
   const { text } = useBerryStyle();
   const mot = useMotBonbon();
   const { top, bottom } = useSafeAreaInsets();
-  const { aReprendre, habitudes } = useStore();
+  const { aReprendre, habitudes, bonbonResetHour } = useStore();
+  const aujourdhui = effectiveDateStr(bonbonResetHour);
+  const [routines, setRoutines] = useState(false);
   // Ce qui n'était pas fini est déjà là : on l'enlève d'une croix si ça ne compte plus.
   const [taches, setTaches] = useState<Tache[]>(aReprendre);
   const [nom, setNom] = useState('');
   // `null` : pas touché, l'appli devine d'après les mots.
   const [coutChoisi, setCout] = useState<number | null>(null);
-  const [presseChoisi, setPresse] = useState<boolean | null>(null);
+  /** `null` : pas touché. Les mots « urgent », « ce soir »… mettent aujourd'hui. */
+  const [dateChoisie, setDate] = useState<string | null>(null);
   const devine = deviner(nom, habitudes);
   const cout = coutChoisi ?? devine.cout;
-  const presse = presseChoisi ?? devine.presse;
+  const echeance = dateChoisie ?? (devine.presse ? aujourdhui : '');
+  const presse = echeance === aujourdhui;
   const souvent = Object.values(habitudes).filter(h => h.fois >= 2 && !taches.some(t => cle(t.nom) === cle(h.nom))).sort((a, b) => b.fois - a.fois).slice(0, 4);
 
-  const saisie: Tache | null = nom.trim() ? { nom: nom.trim(), cout, presse } : null;
+  const saisie: Tache | null = nom.trim() ? { nom: nom.trim(), cout, presse, echeance: echeance || undefined } : null;
   const ajouter = () => {
     if (!saisie) return;
     setTaches(l => [...l, saisie]);
-    setNom(''); setCout(null); setPresse(null);
+    setNom(''); setCout(null); setDate(null);
   };
-  const choix = (label: string, sous: string, coche: boolean, onPress: () => void) => (
-    <Pressable key={label} accessibilityRole="radio" accessibilityLabel={`${label}, ${sous}`} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={[styles.choix, styles.reponse, coche && styles.choisi]}>
-      <Text style={[text(15, berryFonts.bouton), styles.centre, { color: coche ? c.blanc : c.texte }]}>{label}</Text>
-      <Text style={[text(12, berryFonts.bouton), styles.centre, { color: coche ? c.blanc : c.aide }]}>{sous}</Text>
-    </Pressable>
-  );
-
   return (
     <View style={styles.page}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.contenu, { paddingTop: top + 24 }]}>
@@ -49,6 +50,7 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
           <View key={`${i}-${t.nom}`} style={styles.ligne}>
             <View style={styles.nom}>
               <Text style={[text(16, berryFonts.bouton), { color: c.texte }]}>{t.presse ? '❗ ' : ''}{t.nom}</Text>
+              {!!t.echeance && <Text style={[text(13, berryFonts.bouton), { color: c.titre }]}>{nomEcheance(t.echeance, aujourdhui)}</Text>}
               {!!t.reports && <Text style={[text(13, berryFonts.bouton), { color: c.aide }]}>{t.reports === 1 ? 'Pas finie la dernière fois' : `Attend depuis ${t.reports} jours`}</Text>}
             </View>
             <Text style={[text(13, berryFonts.bouton), { color: c.aide }]}>{mot(t.cout)}</Text>
@@ -75,17 +77,16 @@ export function Taches({ finir }: { finir: (taches: Tache[]) => void }) {
           <Echelle valeur={cout} min={0} onChange={setCout} question="Ça te demande combien d’énergie ?" gauche="très facile" droite="très dur" />
           <Text style={[text(14, berryFonts.bouton), styles.aide]}>{mot(cout)}</Text>
           <Text style={[text(15, berryFonts.titre), styles.question]}>C’est pour quand ?</Text>
-          <View accessibilityRole="radiogroup" accessibilityLabel="C’est pour quand ?" style={styles.rangee}>
-            {choix('Aujourd’hui', 'sans faute', presse, () => setPresse(true))}
-            {choix('Quand je peux', 'rien ne presse', !presse, () => setPresse(false))}
-          </View>
+          <ChoixEcheance valeur={echeance} onChange={setDate} />
           <BoutonSecondaire compact label="Ajouter" disabled={!saisie} onPress={ajouter} />
         </View>
       </ScrollView>
       <View style={[styles.bas, { paddingBottom: bottom + 12 }]}>
         <BoutonPrincipal label="Faire ma liste" disabled={!taches.length && !saisie} onPress={() => finir(saisie ? [...taches, saisie] : taches)} />
         <LienDiscret label="Rien de précis aujourd’hui" onPress={() => finir([])} />
+        <LienDiscret taille={15} label="Choisir mes routines" onPress={() => setRoutines(true)} />
       </View>
+      {routines && <FenetreRoutines onFermer={() => setRoutines(false)} />}
     </View>
   );
 }
@@ -102,8 +103,6 @@ const styles = StyleSheet.create({
   saisie: { minHeight: 48, borderBottomWidth: 2, borderColor: '#EFB3CB', color: c.texte },
   rangee: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   choix: { minHeight: 44, minWidth: 86, paddingHorizontal: 12, borderRadius: 14, borderWidth: 2, borderColor: '#D9254A', alignItems: 'center', justifyContent: 'center' },
-  choisi: { backgroundColor: '#D9254A' },
-  reponse: { flex: 1, minHeight: 54, paddingHorizontal: 6, paddingVertical: 6 },
   question: { color: c.titre, textAlign: 'center', marginBottom: -4 },
   centre: { textAlign: 'center' },
   bas: { paddingHorizontal: 18, paddingTop: 8, gap: 4, width: '100%', maxWidth: 420, alignSelf: 'center' },

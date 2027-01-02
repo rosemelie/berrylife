@@ -32,12 +32,12 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
     >
       <FondImage visuels={SCENE} taille={taille} />
       <ImageFixe sources={ETATS.map(e => imageNette(espece.dessins[e]))} montre={ETATS.indexOf(etatDe(vie))} resizeMode="cover" style={styles.legume} />
-      <Text style={[text(19, berryFonts.titre), styles.nom]}>{nom}</Text>
+      <View style={styles.etiquette}><TexteFonce style={[text(19, berryFonts.titre), styles.nom]}>{nom}</TexteFonce></View>
       <View style={styles.barre}>
         <Image source={DESSINS.vieVide} accessible={false} resizeMode="stretch" style={styles.dessin} />
         {reste > 0 && <View style={[styles.plein, { width: 30 + (BARRE - 30) * vie }]}><Image source={DESSINS.viePleine} accessible={false} resizeMode="stretch" style={styles.dessin} /></View>}
         {/* La barre reste claire, de nuit aussi : son texte reste foncé. */}
-        <TexteFonce style={[text(14.5, berryFonts.bouton), styles.compte]}>Vie {reste}/{total}</TexteFonce>
+        <TexteFonce style={[text(16, berryFonts.titre), styles.compte]}>Vie {reste}/{total}</TexteFonce>
         <Image source={imageNette(BONBONS[reste ? 'rose' : 'vert'])} accessible={false} style={styles.bonbon} />
       </View>
     </View>
@@ -48,10 +48,12 @@ const styles = StyleSheet.create({
   // La marge du bas est la place du légume.
   scene: { minHeight: 220, paddingTop: 7, paddingBottom: 150, alignItems: 'center' },
   legume: { position: 'absolute', bottom: -9, alignSelf: 'center', width: 228, height: 228 },
-  nom: { color: c.secondaire, textAlign: 'center' },
+  // Fond blanc : le nom se lisait mal sur les rayons roses.
+  etiquette: { backgroundColor: c.blanc, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 1 },
+  nom: { color: '#7A0019', textAlign: 'center' },
   barre: { width: BARRE, height: 36, justifyContent: 'center', marginTop: 2 },
   dessin: { position: 'absolute', left: 0, top: 0, width: BARRE, height: 36 },
   plein: { position: 'absolute', left: 0, top: 0, height: 36, overflow: 'hidden', borderTopRightRadius: 18, borderBottomRightRadius: 18 },
-  compte: { textAlign: 'center', color: c.texte, marginBottom: 3 },
+  compte: { alignSelf: 'center', textAlign: 'center', color: '#3A0A14', marginBottom: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.9)' },
   bonbon: { position: 'absolute', left: -8, top: -2, width: 38, height: 38 },
 });

@@ -5,7 +5,7 @@ import { ImageSourcePropType, StyleSheet } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteCommode } from '../../i18n/commode';
-import { effectiveDateStr, useStore } from '../../store/useStore';
+import { effectiveDateStr, pointFait, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { LienDiscret } from '../boutons';
 import { FondImage, Taille } from '../boutons/FondImage';
@@ -35,14 +35,13 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t } = useTexteCommode();
-  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, todayBasket, preparations, bonbonResetHour, separateGaugesEnabled, companion } = useStore();
+  const { bonbonsCurrent: reste, bonbonsMax, hideIfLow, preparations, bonbonResetHour, separateGaugesEnabled, companion } = useStore();
+  const fait = useStore(pointFait);
   // Une fois demain préparé, le tiroir montre ce qu'il contient.
   const pour = effectiveDateStr(bonbonResetHour, 1);
   const posees = preparations.find(p => p.pour === pour)?.quetes ?? [];
-  const prevu = MOMENTS.flatMap(m => {
-    const noms = posees.filter(q => q.moment === m).map(q => q.label);
-    return noms.length ? [`${t.moments[m]}\u00A0: ${noms.join(', ')}`] : [];
-  });
+  // Un résumé seulement : une longue liste étirait le dessin du tiroir. Le détail est dedans.
+  const prevu = posees.length ? [posees.length > 1 ? `${posees.length} choses prévues` : '1 chose prévue'] : [];
   const cache = hideIfLow && estBas(reste, bonbonsMax);
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);
@@ -70,7 +69,7 @@ export function Commode({ k, largeur, haut, bas, refaire, voirJauges, montrer, o
             <View style={styles.carte}>
               <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
               <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
-              <LienDiscret taille={15.5} label={todayBasket.length ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
+              <LienDiscret taille={15.5} label={fait ? 'Refaire le point' : 'Faire le point'} onPress={refaire} />
             </View>
             {!calm && !etroit && (
               <View style={[styles.objets, { gap: 4 * k }]}>

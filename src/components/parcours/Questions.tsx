@@ -19,6 +19,7 @@ const ICONES: Record<string, ImageSourcePropType> = {
   pluie: require('../../../assets/pages/ic-pluie.webp'), cerises: require('../../../assets/pages/ic-cerises.webp'), piles: require('../../../assets/pages/ic-piles.webp'),
   loupe: require('../../../assets/pages/ic-loupe.webp'), eclair: require('../../../assets/pages/ic-eclair.webp'), pile: require('../../../assets/pages/ic-pile.webp'),
   tourbillon: require('../../../assets/pages/ic-tourbillon.webp'),
+  cloche: require('../../../assets/pages/cf-i-cloche.webp'), escargot: require('../../../assets/pages/cf-i-escargot.webp'), coeurs: require('../../../assets/pages/cf-i-coeurs.webp'),
 };
 
 /** Plusieurs réponses possibles : des sachets sur la nappe, ou une liste sur le fil. */
@@ -53,7 +54,7 @@ const styles = StyleSheet.create({
   appui: { opacity: 0.8 },
   papier: { marginTop: 12, paddingLeft: 10, paddingRight: 14, paddingVertical: 8, borderRadius: 26, backgroundColor: c.papier, boxShadow: `0px 4px 0px ${c.ombre}` },
   sacs: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 12, marginTop: 14, maxWidth: 460, width: '100%', alignSelf: 'center' },
-  sac: { width: '47.5%', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12, paddingTop: 24, paddingBottom: 26 },
+  sac: { width: '47.5%', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 12, paddingTop: 24, paddingBottom: 38 },
   icone: { width: 42, height: 42 },
   motSac: { fontFamily: berryFonts.bouton, fontSize: 16, lineHeight: 20, textAlign: 'center', color: c.texte },
 });

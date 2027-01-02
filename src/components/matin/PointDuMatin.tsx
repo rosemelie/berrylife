@@ -71,7 +71,7 @@ export function PointDuMatin(p: Props) {
   const questions = QUESTIONS.map(q => (tracksPeriods ? q : { ...q, mots: q.mots.filter(m => m.id !== 'menstruation') }));
   const nomDe = (id: string) => questions.flatMap(q => q.mots).find(m => m.id === id)?.mot ?? id;
   const toucher = (id: string) => {
-    if (id === MOT_AIDE) return setAide(true);
+    if (id === MOT_AIDE && !choisis.includes(id)) setAide(true);
     const retires = choisis.includes(id) ? [] : choisis.filter(x => sOpposent(x, id));
     setAvis(retires.length > 1 ? 'J’ai enlevé les mots contraires.' : retires.length ? `« ${nomDe(retires[0])} » enlevé : c’est le contraire.` : null);
     p.basculer(id);
@@ -115,6 +115,7 @@ export function PointDuMatin(p: Props) {
 
       <Fenetre titre="Avant de continuer" visible={p.proposer} onFermer={() => p.fermerProposition(null)}>
         <TexteAvant />
+        {choisis.includes(MOT_AIDE) && <Text style={[text(16, berryFonts.bouton), styles.aide]}>En cas de danger, le 3114 répond jour et nuit, gratuitement.</Text>}
         <BoutonPrincipal label="Aller à la Safe Place" onPress={() => p.fermerProposition('calme')} />
         <BoutonSecondaire label="Respiration guidée" onPress={() => p.fermerProposition('respirer')} />
         <LienDiscret label="Continuer sans aide" onPress={() => p.fermerProposition('continuer')} />

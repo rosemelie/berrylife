@@ -13,7 +13,7 @@ import { Avis } from './Avis';
 import { Page } from './DecorPiqueNique';
 import { ALIMENTS, DECORS } from './dessins';
 import { deposer, Place, Plateau } from './rangement';
-import { MOT_AIDE, Question, Ressenti } from './ressentis';
+import { Question, Ressenti } from './ressentis';
 import { GestesPrise, usePrise } from './usePrise';
 
 // Mesures de la maquette : le plateau, et la première case de ses 7 × 5.
@@ -122,7 +122,7 @@ export function Bento(p: Props) {
   };
 
   const cadre = ({ x, y, t }: Place) => ({ left: (CASE.x + x * CASE.l) * e, top: (CASE.y + y * CASE.h) * e, width: t * CASE.l * e, height: t * CASE.h * e });
-  const pleins = choisis.some(id => id !== MOT_AIDE && !plateau[id]);
+  const pleins = choisis.some(id => !plateau[id]);
   const taille = text(14, berryFonts.bouton).fontSize ?? 14;
   const dyslexie = useStore(s => s.dyslexiaFont);
   const colonnes = Math.max(2, Math.min(4, Math.floor(largeur / (taille * (dyslexie ? 9 : 6.9)))));
@@ -242,9 +242,9 @@ interface MotProps { mot: Ressenti; choisi: boolean; toucher: () => void; gestes
 /** Un ressenti à choisir : son aliment sur une petite assiette, et le mot dessous. */
 function Mot({ mot: { id, mot }, choisi, toucher, gestes, largeur, hauteur, taille, defile }: MotProps) {
   const { text } = useBerryStyle();
-  const { panHandlers, vientDeGlisser } = usePrise(id, gestes, toucher, defile ? 230 : 0, id === MOT_AIDE);
+  const { panHandlers, vientDeGlisser } = usePrise(id, gestes, toucher, defile ? 230 : 0);
   // L'aliment lui-même se prend toujours tout de suite. Le mot et les bords laissent défiler la liste.
-  const aliment = usePrise(id, gestes, toucher, 0, id === MOT_AIDE);
+  const aliment = usePrise(id, gestes, toucher);
   const clic = useMemo(() => (Platform.OS === 'web' && defile ? { onClick: () => { if (!vientDeGlisser.current) dernier.current(); } } : {}), [vientDeGlisser, defile]);
   const dernier = useRef(toucher);
   dernier.current = toucher;

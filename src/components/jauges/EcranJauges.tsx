@@ -4,7 +4,7 @@ import { Image, Text, View } from '../../nuit/rn';
 import { useFocusEffect, useIsFocused, useNavigation } from '@react-navigation/native';
 import Svg, { Ellipse } from 'react-native-svg';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
-import { useStore } from '../../store/useStore';
+import { pointFait, useStore } from '../../store/useStore';
 import { berryFonts } from '../../theme/berry';
 import { imageNette } from '../boutons/imageNette';
 import { Cadre, useMesures, useRetour } from '../mondes/Cadre';
@@ -37,7 +37,7 @@ export function EcranJauges() {
   const { l: large } = useMesures();
   const devant = useIsFocused();
   const { companion, separateGaugesEnabled } = useStore();
-  const dejaFait = useStore(s => s.todayBasket.length > 0);
+  const dejaFait = useStore(pointFait);
   const [nom, setNom] = useState<NomJauge>('tete');
   const reglable = tailleDe(large);
   const curseur = useCurseurCorps(reglable);

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { StyleSheet } from 'react-native';
-import { Text, View } from '../nuit/rn';
+import { Linking, StyleSheet } from 'react-native';
+import { Pressable, Text, View } from '../nuit/rn';
 import { useTaillePage } from '../hooks/useTaillePage';
 import { changerMode } from '../components/VoileMode';
 import { useGrandesLettres } from '../components/parcours/Champs';
@@ -12,6 +12,14 @@ import type { Confort } from '../data/questionnaire';
 import { QUESTIONNAIRE } from '../i18n/questionnaire';
 import { useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
+
+/** Les mêmes numéros que la page d'aide. */
+const NUMEROS = [
+  { numero: '3114', lien: 'tel:3114', qui: 'Idées noires. Gratuit, jour et nuit.' },
+  { numero: '15', lien: 'tel:15', qui: 'SAMU, urgence médicale' },
+  { numero: '112', lien: 'tel:112', qui: 'Urgences, partout en Europe' },
+  { numero: '114', lien: 'sms:114', qui: 'Par SMS, si tu ne peux pas parler' },
+];
 
 /** Les conforts réglés d'après les réponses : on touche pour changer. */
 export function AdaptationSuggestionsScreen() {
@@ -27,8 +35,17 @@ export function AdaptationSuggestionsScreen() {
   // À lire avant le premier message à un compagnon, pas seulement dans les CGU. Texte à faire relire avant la mise en ligne publique.
   if (securite) {
     return (
-      <PageParcours cle="securite" titre={t.securite} retour={{ label: t.retour, onPress: () => setSecurite(false) }} suivant={{ label: t.compris, onPress: () => store.setHasSeenAdaptationSuggestions(true) }}>
-        {t.securiteTexte.map(l => <Text key={l} style={[text(17, berryFonts.bouton), styles.centre]}>{l}</Text>)}
+      <PageParcours cle="securite" titre={t.securite} papier="rien" retour={{ label: t.retour, onPress: () => setSecurite(false) }} suivant={{ label: t.compris, onPress: () => store.setHasSeenAdaptationSuggestions(true) }}>
+        <View style={styles.securite}>
+          <Text accessibilityRole="header" style={[text(20, berryFonts.titre), styles.centre]}>{t.securite}</Text>
+          {t.securiteTexte.map(l => <Text key={l} style={[text(15.5, berryFonts.bouton), styles.centre]}>{l}</Text>)}
+          {NUMEROS.map(({ numero, lien, qui }) => (
+            <Pressable key={numero} accessibilityRole="link" accessibilityLabel={`${numero}, ${qui}`} onPress={() => { Linking.openURL(lien).catch(() => {}); }} style={styles.numero}>
+              <Text style={[text(19, berryFonts.titre), styles.chiffre]}>{numero}</Text>
+              <Text style={[text(14, berryFonts.bouton), styles.qui]}>{qui}</Text>
+            </Pressable>
+          ))}
+        </View>
       </PageParcours>
     );
   }
@@ -46,6 +63,10 @@ const styles = StyleSheet.create({
   centre: { textAlign: 'center', color: c.texte },
   note: { color: c.aide },
   vide: { height: 6 },
+  securite: { alignSelf: 'center', width: '100%', maxWidth: 420, gap: 8, padding: 16, borderRadius: 26, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  numero: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48, paddingHorizontal: 14, borderRadius: 16, borderWidth: 2, borderColor: '#D9254A', backgroundColor: c.blanc },
+  chiffre: { color: c.titre, minWidth: 56 },
+  qui: { flex: 1, color: c.texte },
   cadre: { flexGrow: 1, marginVertical: 8 },
   papier: { alignSelf: 'center', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 22, backgroundColor: c.papier },
 });

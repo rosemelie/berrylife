@@ -9,7 +9,10 @@ import { VISUELS } from '../boutons/visuels';
 import { lavande } from './bonbons';
 import { CALME } from './dessins';
 import { LigneQuete } from './LigneQuete';
-import { Listes, Onglet, Quete } from './types';
+import { importanceDe, Importance, Listes, Onglet, Quete } from './types';
+import { PRIORITES } from './priorites';
+import { nomEcheance } from '../../data/echeance';
+import { effectiveDateStr, useStore } from '../../store/useStore';
 import { useGlisser } from './useGlisser';
 
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
@@ -44,6 +47,8 @@ interface Props {
 export function Carnet({ listes, onglet, onOnglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
   const { calm, text } = useBerryStyle();
   const { geste, enMain, survol } = glissement;
+  const heure = useStore(s => s.bonbonResetHour);
+  const aujourdhui = effectiveDateStr(heure);
   return (
     <View>
       <View style={styles.onglets} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
@@ -71,19 +76,22 @@ export function Carnet({ listes, onglet, onOnglet, variation, glissement, depose
             <Text style={[text(15, berryFonts.bouton), styles.motAide, { color: calm ? lavande.doux : c.secondaire }]}>{AIDE[onglet]}</Text>
           </View>
         )}
-        {listes[onglet].map(q => (
+        {listes[onglet].map((q, i) => (
+          <React.Fragment key={q.id}>
+          {/* L'affiche des priorités : un titre avant chaque groupe de « À faire ». */}
+          {onglet === 'faire' && (i === 0 || importanceDe(listes.faire[i - 1]) !== importanceDe(q)) && <TitrePriorite importance={importanceDe(q)} />}
           <LigneQuete
-            key={q.id} nom={q.label} type={q.type} variation={variation(q)}
+            nom={q.label} echeance={q.echeance ? nomEcheance(q.echeance, aujourdhui) : undefined} type={q.type} variation={variation(q)}
             finie={onglet === 'finies'} ouverte={dessous && onglet !== 'finies' ? !!dessous(q) : undefined}
             onPress={onglet === 'finies' ? undefined : () => toucher(q)}
             onEtoile={onglet === 'finies' ? () => deposer(q, 'finies', 'faire') : undefined}
-            // Changer le coût d'une quête finie fausserait les bonbons rendus en l'annulant.
-            onCrayon={onglet === 'finies' ? undefined : () => modifier(q)}
+            onCrayon={() => modifier(q)}
             glisser={{ geste, quete: q, depuis: onglet, deposer: vers => deposer(q, onglet, vers) }}
             absente={enMain?.quete.id === q.id}
           >
             {onglet !== 'finies' && dessous?.(q)}
           </LigneQuete>
+          </React.Fragment>
         ))}
         {!listes[onglet].length && <Text style={[text(16, berryFonts.bouton), styles.vide, calm && styles.videCalme]}>{VIDE[onglet]}</Text>}
         {children}
@@ -92,7 +100,18 @@ export function Carnet({ listes, onglet, onOnglet, variation, glissement, depose
   );
 }
 
+function TitrePriorite({ importance }: { importance: Importance }) {
+  const { text } = useBerryStyle();
+  const p = PRIORITES.find(x => x.id === importance)!;
+  return (
+    <View accessibilityRole="header" style={[styles.priorite, { backgroundColor: p.fond }]}>
+      <Text style={[text(15, berryFonts.titre), { color: p.couleur }]}>{'★'.repeat(p.etoiles)}  {p.label}</Text>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  priorite: { alignSelf: 'flex-start', marginTop: 6, marginBottom: 2, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14 },
   onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
   onglet: { flex: 1, borderRadius: 18 },
   vise: { boxShadow: `0px 0px 0px 3px ${c.titre}` },

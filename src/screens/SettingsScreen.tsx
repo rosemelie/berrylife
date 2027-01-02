@@ -21,6 +21,7 @@ import { useBerryStyle } from '../hooks/useBerryStyle';
 import { Passage } from '../components/Passage';
 import { PhotoProfil } from '../components/PhotoProfil';
 import { oublierRappels, reglerRappels, rappelsBranches, Resultat } from '../web/rappels';
+import { BONBONS } from '../components/quetes/dessins';
 import { CompanionKey, useStore } from '../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../theme/berry';
 
@@ -180,13 +181,22 @@ export function SettingsScreen() {
     quotidien: () => (
       <>
         <Carte titre="Mon énergie">
-          <Bloc titre="Je compte en…">
+          <Bloc titre="Je compte en…" aide="C’est l’idée des « cuillères » : chaque chose prend un peu d’énergie, et on n’en a pas à l’infini. Ici, chaque bonbon ou étoile est une petite part de ton énergie.">
             <View accessibilityRole="radiogroup" accessibilityLabel="Je compte en" style={styles.choix}>
-              <ReponseSecondaire compact label="Bonbons" selected={unite === 'bonbons'} onPress={avec(() => store.setBonbonVocabulary('bonbons'))} style={styles.unChoix} />
-              <ReponseSecondaire compact label="Étoiles" selected={unite === 'étoiles'} onPress={avec(() => store.setBonbonVocabulary('etoiles'))} style={styles.unChoix} />
+              {([['bonbons', 'Bonbons', BONBONS.rose], ['etoiles', 'Étoiles', BONBONS.jaune]] as const).map(([cle, label, image]) => {
+                const coche = store.bonbonVocabulary === cle;
+                return (
+                  <Pressable key={cle} accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={avec(() => store.setBonbonVocabulary(cle))} style={[styles.unite, coche && styles.uniteChoisie]}>
+                    <View style={styles.dessinsUnite}>{cle === 'bonbons'
+                      ? [BONBONS.rose, BONBONS.bleu, BONBONS.jaune].map((b, i) => <Image key={i} source={b} accessible={false} style={styles.dessinUnite} />)
+                      : [0, 1, 2].map(i => <Text key={i} style={styles.etoile}>★</Text>)}</View>
+                    <Text style={[text(17, berryFonts.bouton), { color: coche ? c.titre : c.texte }]}>{label}</Text>
+                  </Pressable>
+                );
+              })}
             </View>
           </Bloc>
-          <Bloc titre="Taille du bocal" aide={`${store.bonbonsReference} ${unite} pour une journée`}>
+          <Bloc titre="Taille du bocal" aide={`Ton énergie d’une journée ordinaire : ${store.bonbonsReference} ${unite}. Chaque quête en prend, le repos en rend. Souvent vite à plat ? Choisis Petit. Le matin, tes ressentis peuvent le rétrécir ou l’agrandir pour la journée.`}>
             <View accessibilityRole="radiogroup" accessibilityLabel="Taille du bocal" style={styles.choix}>
               {BOCAUX.map((label, i) => <ReponseSecondaire key={label} compact label={label} selected={bocal === i} onPress={avec(() => store.reglerBocal(i))} style={styles.unChoix} />)}
             </View>
@@ -196,7 +206,7 @@ export function SettingsScreen() {
             <MoinsPlus nom="Heure où le bocal se remplit" valeur={store.bonbonResetHour} min={0} max={8} affichage={heure} onChange={v => { vibrer(); store.setBonbonResetHour(v); }} />
           </Bloc>
           {interrupteur('separateGaugesEnabled', 'Tête et corps séparés', 'Des jauges à part pour la tête, le corps et la douleur.')}
-          {interrupteur('morningQuiz', 'Le point du matin', 'Si tu le passes, on prend la moyenne de tes 7 derniers jours.')}
+          {interrupteur('morningQuiz', 'Le point du matin', 'Des questions sur ta nuit et ton ressenti, avant tes quêtes. Éteint : ton bocal garde sa taille habituelle.')}
           {interrupteur('alertAt75', 'Me dire de lever le pied', 'Quand j’ai utilisé 75 % de mon énergie.')}
           {interrupteur('hideIfLow', 'Cacher mon bocal s’il est bas', 'Sous 25 %, un mot doux le remplace.')}
         </Carte>
@@ -345,6 +355,11 @@ export function SettingsScreen() {
 }
 
 const styles = StyleSheet.create({
+  unite: { flexGrow: 1, flexBasis: 130, alignItems: 'center', gap: 4, padding: 10, borderRadius: 18, borderWidth: 3, borderColor: '#F3D3DE', backgroundColor: c.blanc },
+  uniteChoisie: { borderColor: c.titre, backgroundColor: '#FFE3EA' },
+  dessinsUnite: { flexDirection: 'row', alignItems: 'center', gap: 2, height: 34 },
+  dessinUnite: { width: 30, height: 30 },
+  etoile: { fontSize: 28, lineHeight: 32, color: '#E8A400' },
   page: { flex: 1, overflow: 'hidden' },
   plein: { position: 'absolute', left: 0, top: 0, width: '100%', height: '100%' },
   fond: { pointerEvents: 'none' },
