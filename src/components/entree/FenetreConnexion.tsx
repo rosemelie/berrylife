@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { StyleSheet, TextInputProps } from 'react-native';
+import { Platform, StyleSheet, TextInputProps } from 'react-native';
 import { Text, TextInput, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useTexteEntree } from '../../hooks/useTexteEntree';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonPrincipal, BoutonSecondaire, LienDiscret } from '../boutons';
+import { remettreDonnees } from '../../web/donnees';
 import { Fenetre } from './Fenetre';
 
 const emailValide = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim());
@@ -22,6 +23,9 @@ export function FenetreConnexion({ visible, onFermer, onConnexion }: Props) {
   const [email, setEmail] = useState('');
   const [motDePasse, setMotDePasse] = useState('');
   const [erreurs, setErreurs] = useState<{ email?: string; motDePasse?: string }>({});
+
+  const [mauvais, setMauvais] = useState(false);
+  const { text } = useBerryStyle();
 
   const revenir = () => { setParEmail(false); setMotDePasse(''); setErreurs({}); };
   const fermer = () => { revenir(); onFermer(); };
@@ -58,6 +62,8 @@ export function FenetreConnexion({ visible, onFermer, onConnexion }: Props) {
           <BoutonPrincipal label={t.parMail} onPress={() => setParEmail(true)} />
           <BoutonSecondaire label={t.google} onPress={() => entrer('compte-google@berrylife.app')} />
           <BoutonSecondaire label={t.apple} onPress={() => entrer('compte-apple@berrylife.app')} />
+          {Platform.OS === 'web' && <LienDiscret label={t.mesDonnees} onPress={async () => setMauvais((await remettreDonnees(() => true)) === 'mauvais')} />}
+          {mauvais && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), { color: c.titre }]}>{t.mauvaisFichier}</Text>}
           <LienDiscret label={t.revenir} onPress={fermer} />
         </>
       )}

@@ -21,6 +21,7 @@ import { useBerryStyle } from '../hooks/useBerryStyle';
 import { Passage } from '../components/Passage';
 import { PhotoProfil } from '../components/PhotoProfil';
 import { mettreAJour, versionPubliee } from '../web/miseAJour';
+import { remettreDonnees } from '../web/donnees';
 import { oublierRappels, reglerRappels, rappelsBranches, Resultat } from '../web/rappels';
 import { BONBONS } from '../components/quetes/dessins';
 import { CompanionKey, useStore } from '../store/useStore';
@@ -122,6 +123,7 @@ export function SettingsScreen() {
   const [branches, setBranches] = useState(false);
   const [souci, setSouci] = useState('');
   const [maj, setMaj] = useState('');
+  const [remise, setRemise] = useState(false);
   useEffect(() => { rappelsBranches().then(setBranches); }, []);
 
   const vibrer = () => { if (store.hapticFeedback && Platform.OS !== 'web') Haptics.selectionAsync().catch(() => {}); };
@@ -281,6 +283,13 @@ export function SettingsScreen() {
           <Note>Ce que tu écris reste sur ton appareil. Seuls tes messages à ton compagnon partent vers une IA, pour qu’il te réponde.</Note>
           <Ouvrir label="Les CGU" aide="Les règles de l’application." onPress={() => setFenetre('cgu')} />
           <Ouvrir label="Récupérer mes données" aide="Dans un fichier. Il contient tout, garde-le pour toi." onPress={exporter} />
+          {Platform.OS === 'web' && (
+            <Ouvrir
+              label="Remettre mes données" aide="Depuis le fichier que tu as récupéré."
+              onPress={async () => { const r = await remettreDonnees(() => window.confirm('Remettre ces données ?\n\nElles remplacent celles qui sont dans l’appli maintenant.')); setRemise(r === 'mauvais'); }}
+            />
+          )}
+          {remise && <Text accessibilityLiveRegion="polite" style={[text(15, berryFonts.bouton), { color: c.texte }]}>Ce fichier ne vient pas de Berry Life. Rien n’a changé.</Text>}
         </Carte>
         <Carte titre="Repartir">
           <Ouvrir

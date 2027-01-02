@@ -716,13 +716,14 @@ export const useStore = create<BerryState>()(
         const jour = pour ?? effectiveDateStr(s.bonbonResetHour);
         const prevues = s.preparations.find(p => p.pour === jour)?.quetes;
         if (!prevues) return {};
-        const deja = new Map(prevues.map(q => [q.id, q.moment]));
+        // La même quête a pu être réécrite à la main entre-temps : on la reconnaît aussi à son nom, pour ne pas l'avoir deux fois.
+        const memeQue = (a: { id: number; label: string }) => (b: { id: number; label: string }) => a.id === b.id || cle(a.label) === cle(b.label);
         return {
           // Une fois dans la liste du jour, elle n'attend plus : l'enlever de la liste ne la fait pas revenir.
           preparations: s.preparations.filter(p => p.pour !== jour),
           todayBasket: [
-            ...s.todayBasket.map(q => (deja.has(q.id) ? { ...q, prevue: true, moment: deja.get(q.id) } : q)),
-            ...prevues.filter(q => !s.todayBasket.some(b => b.id === q.id)).map(({ auto, ...q }) => ({ ...q, reports: undefined, pourquoi: undefined, prevue: true })),
+            ...s.todayBasket.map(q => { const prevue = prevues.find(memeQue(q)); return prevue ? { ...q, prevue: true, moment: prevue.moment } : q; }),
+            ...prevues.filter(q => !s.todayBasket.some(memeQue(q))).map(({ auto, ...q }) => ({ ...q, reports: undefined, pourquoi: undefined, prevue: true })),
           ],
         };
       }),
