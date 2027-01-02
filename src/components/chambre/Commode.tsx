@@ -17,6 +17,7 @@ import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
 import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
+import { Calendrier } from '../planning/Calendrier';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
@@ -78,6 +79,10 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
               </View>
             )}
           </View>
+        </View>
+        <View style={[styles.calendrier, calm && styles.tiroirCalme, { marginHorizontal: 14 * k }]}>
+          <Text accessibilityRole="header" style={[text(21, berryFonts.titre), styles.nombre]}>Mon calendrier</Text>
+          <Calendrier court />
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: (calm ? 11 : 19) * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
@@ -172,6 +177,7 @@ const styles = StyleSheet.create({
   texte: { color: c.texte, textAlign: 'center' },
   nombre: { color: c.titre, textAlign: 'center' },
   cartes: { marginTop: 14 },
+  calendrier: { marginTop: 14, gap: 10, padding: 14, borderRadius: 20, backgroundColor: c.papier, boxShadow: '0px 5px 0px #F4B9D6', zIndex: 1 },
   tiroir: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 20, paddingRight: 12, paddingTop: 10, paddingBottom: 14, zIndex: 1 },
   tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },

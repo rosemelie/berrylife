@@ -16,7 +16,8 @@ interface Ligne { id: number; nom: string; date: string; heure?: string; note?: 
 const HABITS = { rdv: { dessin: 'calendrier' }, rendre: { dessin: 'cible' }, proches: { dessin: 'coeurs' } } as const;
 
 /** Les rendez-vous, ce qu'il faut rendre, les proches. Les routines de tous les jours n'y sont pas. */
-export function Calendrier() {
+/** `court` : sur l'accueil, sans la légende ni les jours à venir. */
+export function Calendrier({ court }: { court?: boolean }) {
   const e = useEncre();
   const s = useStore();
   const jour = effectiveDateStr(s.bonbonResetHour);
@@ -70,14 +71,14 @@ export function Calendrier() {
               </Pressable>
             ) : <View key={`v${i}`} style={[styles.col, styles.date]} />)}
           </View>
-          <View style={styles.legende}>{(Object.keys(SORTES) as Sorte[]).map(k => <View key={k} style={styles.cle}><Dessin source={BONBONS[SORTES[k].bonbon]} taille={15} /><Text style={e.t(13)}>{SORTES[k].nom}</Text></View>)}</View>
+          {!court && <View style={styles.legende}>{(Object.keys(SORTES) as Sorte[]).map(k => <View key={k} style={styles.cle}><Dessin source={BONBONS[SORTES[k].bonbon]} taille={15} /><Text style={e.t(13)}>{SORTES[k].nom}</Text></View>)}</View>}
         </View>
 
         <View style={[styles.partie, styles.couture]}>
           <Text accessibilityRole="header" style={e.t(19, berryFonts.titre, e.titre)}>{majuscule(nomJour(choisi))}</Text>
           {duJour.length ? duJour.map(ligne) : <Text style={e.t(15, berryFonts.bouton, e.doux)}>Rien de prévu ce jour-là.</Text>}
-          {!!aVenir.length && <Text accessibilityRole="header" style={[...e.t(19, berryFonts.titre, e.titre), styles.suite]}>À venir</Text>}
-          {aVenir.map(ligne)}
+          {!court && !!aVenir.length && <Text accessibilityRole="header" style={[...e.t(19, berryFonts.titre, e.titre), styles.suite]}>À venir</Text>}
+          {!court && aVenir.map(ligne)}
         </View>
 
         <Bouton label="+ Ajouter ce jour-là" onPress={() => setAjout(true)} />

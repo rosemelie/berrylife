@@ -1,4 +1,5 @@
 import { GuideScreen } from './src/screens/GuideScreen';
+import { monMonde } from './src/components/menu/MonMonde';
 import { PlanningScreen } from './src/screens/PlanningScreen';
 import { useNuit } from './src/nuit/useNuit';
 import { StatusBar } from 'expo-status-bar';
@@ -40,6 +41,8 @@ import { BandeauMaj } from './src/components/BandeauMaj';
 import { useTheme } from './src/hooks/useTheme';
 
 const Tab = createBottomTabNavigator();
+const Ecosysteme = monMonde('Jardin', EcranTerrarium);
+const Journal = monMonde('Journal', JournalScreen);
 const Stack = createNativeStackNavigator();
 const navRef = createNavigationContainerRef<Record<string, object | undefined>>();
 
@@ -60,14 +63,14 @@ function MainTabs() {
           tabBarStyle: (route.params as { carnet?: boolean } | undefined)?.carnet ?? todayBasket.length > 0 ? undefined : { display: 'none' },
         })}
       />
-      <Tab.Screen name="Jardin" component={EcranTerrarium} options={{ title: "Écosystème" }} />
+      <Tab.Screen name="Jardin" component={Ecosysteme} options={{ title: "Mon monde" }} />
       <Tab.Screen name="AncienJardin" component={JardinScreen} />
       <Tab.Screen name="Jauges" component={EcranJauges} />
       <Tab.Screen name="Mondes" component={EcranMondes} />
       <Tab.Screen name="Monde" component={EcranMonde} />
       <Tab.Screen name="Collection" component={EcranCollection} />
       <Tab.Screen name="Exercice" component={EcranExercice} options={{ tabBarStyle: { display: 'none' } }} />
-      <Tab.Screen name="Journal" component={JournalScreen} />
+      <Tab.Screen name="Journal" component={Journal} />
       <Tab.Screen name="Planning" component={PlanningScreen} />
       <Tab.Screen name="CycleTracking" component={CycleTrackingScreen} />
       <Tab.Screen name="GenderJourney" component={GenderJourneyScreen} />
