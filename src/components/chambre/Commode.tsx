@@ -23,8 +23,6 @@ import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
 
 const POUTRE = require('../../../assets/chambre/poutre.webp');
-const LAPIN = require('../../../assets/chambre/lapin.webp');
-const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
 const POIGNEE = require('../../../assets/chambre/poignee.webp');
@@ -49,15 +47,17 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
   const rdv = [...s.evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
   const quand = rdv && (rdv.date === jour ? 'Aujourd’hui' : majuscule(nomJour(rdv.date)));
   const cache = hideIfLow && estBas(reste, bonbonsMax);
-  // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
-  const police = text(15, berryFonts.bouton);
-  const etroit = (police.fontSize ?? 15) > 17;
   const l = 390 * k;
 
-  const petit = (
-    <Pressable accessibilityRole="button" accessibilityLabel={rdv ? `Mon calendrier. Prochain : ${rdv.nom}, ${nomJour(rdv.date)}` : 'Mon calendrier'} onPress={calendrier} style={({ pressed }) => [styles.petit, pressed && styles.appui]}>
-      <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 62 * k, height: 60 * k }} />
-      <View style={styles.date}><Text numberOfLines={1} style={[text(12.5, berryFonts.titre), { color: c.titre }]}>{quand ?? 'Calendrier'}</Text></View>
+  // En grand : le prochain rendez-vous est écrit sur la feuille (de 39 % à 85 % du dessin).
+  const cote = 190 * k;
+  const grandCalendrier = (
+    <Pressable accessibilityRole="button" accessibilityLabel={rdv ? `Mon calendrier. Prochain : ${rdv.nom}, ${nomJour(rdv.date)}` : 'Mon calendrier'} onPress={calendrier} style={({ pressed }) => [{ width: cote, height: cote * 0.86 }, pressed && styles.appui]}>
+      <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ position: 'absolute', left: 0, top: -0.05 * cote, width: cote, height: cote }} />
+      <View style={[styles.feuille, { left: 0.15 * cote, width: 0.7 * cote, top: 0.36 * cote, height: 0.43 * cote }]}>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[text(19, berryFonts.titre), styles.surFeuille, { color: c.titre }]}>{quand ?? 'Rien de prévu'}</Text>
+        <Text numberOfLines={2} style={[text(15, berryFonts.bouton), styles.surFeuille, { color: c.texte }]}>{rdv?.nom ?? 'Ajouter'}</Text>
+      </View>
     </Pressable>
   );
 
@@ -71,29 +71,22 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
         </>
       )}
       <View style={{ width: l }}>
-        <View style={[styles.pose, etroit && styles.empile, { paddingHorizontal: 24 * k }]}>
+        <View style={styles.energie}>
+          <View style={styles.carte}>
+            <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
+            <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
+            <LienDiscret taille={15.5} label={fait ? 'Refaire le questionnaire' : 'Faire le questionnaire'} onPress={refaire} />
+          </View>
+        </View>
+        {/* Posés sur le meuble : le bocal et le calendrier. */}
+        <View style={[styles.pose, { paddingHorizontal: 20 * k }]}>
           {/* Bas, et la personne ne veut pas le voir : le bocal s’en va avec le chiffre. */}
           {!cache && (
-            <View style={[{ marginBottom: -8 * k }, etroit && styles.dessous]}>
+            <View style={{ marginBottom: -8 * k }}>
               <BocalBonbons nombre={Math.min(12, Math.abs(reste))} triste={reste < 0} echelle={k} onTenir={onTenir} label={`Le bocal : ${mot(reste)} sur ${bonbonsMax}`} />
             </View>
           )}
-          <View style={[styles.droite, etroit && styles.large]}>
-            <View style={styles.carte}>
-              <Text style={[text(16, berryFonts.bouton), styles.texte]}>Mon énergie</Text>
-              <Text style={[text(24, berryFonts.titre), styles.nombre]}>{cache ? 'doucement' : `${chiffre(reste)} sur ${bonbonsMax}`}</Text>
-              <LienDiscret taille={15.5} label={fait ? 'Refaire le questionnaire' : 'Faire le questionnaire'} onPress={refaire} />
-            </View>
-            {!calm && !etroit && (
-              <View style={[styles.objets, { gap: 4 * k }]}>
-                <Image source={LAPIN} accessible={false} resizeMode="contain" style={{ width: 40 * k, height: 67 * k }} />
-                {petit}
-                <Image source={CHAMPIGNON} accessible={false} resizeMode="contain" style={{ width: 56 * k, height: 49 * k }} />
-              </View>
-            )}
-            {/* Sans les décorations (écran calme, grandes lettres), le calendrier reste là. */}
-            {(calm || etroit) && <View style={styles.objets}>{petit}</View>}
-          </View>
+          <View style={{ marginBottom: -6 * k }}>{grandCalendrier}</View>
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: (calm ? 11 : 19) * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
@@ -178,18 +171,14 @@ const styles = StyleSheet.create({
   rayure: { position: 'absolute', top: 0, bottom: 0, backgroundColor: '#FFD0E1' },
   separation: { position: 'absolute', left: 0, right: 0, top: 0, height: 14, backgroundColor: c.blanc, borderBottomWidth: 3, borderColor: '#DDD2EA' },
   poutre: { position: 'absolute', left: 0, top: 0 },
-  pose: { flexDirection: 'row', alignItems: 'flex-end', gap: 10, zIndex: 1 },
-  empile: { flexDirection: 'column-reverse', alignItems: 'center' },
-  dessous: { marginTop: 6 },
-  droite: { flex: 1, alignSelf: 'stretch', justifyContent: 'space-between', gap: 6 },
-  large: { flex: 0, alignSelf: 'center', minWidth: 230 },
-  objets: { flexDirection: 'row', justifyContent: 'center', alignItems: 'flex-end', marginBottom: -3 },
-  carte: { alignItems: 'center', paddingHorizontal: 8, paddingTop: 11, borderRadius: 24, backgroundColor: c.blanc, boxShadow: '0px 5px 0px #F4B9D6' },
+  energie: { alignItems: 'center', marginBottom: 12 },
+  pose: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-around', zIndex: 1 },
+  feuille: { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderRadius: 6, backgroundColor: '#FFFBF2' },
+  surFeuille: { textAlign: 'center' },
+  carte: { alignItems: 'center', minWidth: 250, paddingHorizontal: 16, paddingTop: 11, borderRadius: 24, backgroundColor: c.blanc, boxShadow: '0px 5px 0px #F4B9D6' },
   texte: { color: c.texte, textAlign: 'center' },
   nombre: { color: c.titre, textAlign: 'center' },
   cartes: { marginTop: 14 },
-  petit: { alignItems: 'center' },
-  date: { marginTop: -4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: c.blanc },
   tiroir: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 20, paddingRight: 12, paddingTop: 10, paddingBottom: 14, zIndex: 1 },
   tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
