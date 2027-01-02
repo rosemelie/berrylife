@@ -11,7 +11,10 @@ import { Ligne } from '../entree/FenetreReglages';
 import { BoutonLavande } from './BoutonsLavande';
 
 /** « Un petit quelque chose » remplace tout seul le vrai repas quand il reste peu d'énergie. */
-const ROUTINES = ALL_QUESTS.filter(q => q.type === 'routine' && q.id !== PETIT_REPAS);
+/** Rangées comme une journée : le matin, puis la journée, puis le soir. */
+const ORDRE = [12, 14, 39, 10, 37, 11, 47, 48, 26, 27, 38, 49, 13, 28, 50, 15, 51, 35, 52, 53, 54, 55];
+const ROUTINES = ALL_QUESTS.filter(q => q.type === 'routine' && q.id !== PETIT_REPAS)
+  .sort((a, b) => ORDRE.indexOf(a.id) - ORDRE.indexOf(b.id));
 
 /** Rien n'est coché d'avance : seules les routines choisies sont proposées. */
 export function FenetreRoutines({ onFermer }: { onFermer: () => void }) {

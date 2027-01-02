@@ -35,6 +35,7 @@ const QUAND: Record<number, Moment[]> = {
   10: ['matin'], 11: ['matin', 'soir'], 12: ['matin', 'soir'], 15: ['matin'],
   26: ['matin', 'soir'], 27: ['matin', 'soir'], 28: ['apresMidi', 'soir'], 29: ['matin', 'apresMidi'], 30: ['matin', 'apresMidi'], 31: ['matin', 'apresMidi'],
   34: ['apresMidi', 'soir'], 35: ['soir'], 36: ['apresMidi', 'soir'], 37: ['matin', 'soir'], 38: ['matin'], 39: ['matin'],
+  47: ['matin'], 48: ['matin', 'soir'], 49: ['matin', 'soir'], 50: ['matin', 'soir'], 51: ['apresMidi', 'soir'], 52: ['soir'], 53: ['soir'], 54: ['soir'], 55: ['soir'],
   16: ['apresMidi', 'soir'], 17: ['matin', 'apresMidi'], 18: ['matin', 'apresMidi'], 19: ['matin', 'apresMidi'], 20: ['apresMidi', 'soir'],
 };
 
