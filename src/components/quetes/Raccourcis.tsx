@@ -1,9 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
+import { FondImage, Taille } from '../boutons/FondImage';
+import { Visuel } from '../boutons/visuels';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 
+/** Un tissu couché a sa propre image par largeur : étirer le tissu debout déformait la couture. */
+const couche = (...sources: [number, number][]): Visuel[] => sources.map(([l, source]) => ({ l, h: 196, source, entiere: true }));
+const COUCHES: Partial<Record<Tuile, Visuel[]>> = {
+  focus: couche([380, require('../../../assets/pages/cf-p-escargot-large380.webp')], [476, require('../../../assets/pages/cf-p-escargot-large476.webp')], [620, require('../../../assets/pages/cf-p-escargot-large620.webp')]),
+  idees: couche([380, require('../../../assets/pages/cf-p-coeurs-large380.webp')], [476, require('../../../assets/pages/cf-p-coeurs-large476.webp')], [620, require('../../../assets/pages/cf-p-coeurs-large620.webp')]),
+};
 const TUILES = {
   focus: { label: 'Mode focus', tissu: require('../../../assets/pages/cf-p-escargot.webp'), dessin: require('../../../assets/pages/cf-i-focus.webp') },
   idees: { label: 'Idées de pause', tissu: require('../../../assets/pages/cf-p-coeurs.webp'), dessin: require('../../../assets/pages/cf-i-idee.webp') },
@@ -20,6 +28,7 @@ const GROUPES: { titre: string; tuiles: Tuile[] }[] = [
 /** Les raccourcis de la page Quêtes, en deux groupes : ce qui aide maintenant, puis ce qui prépare. */
 export function Raccourcis({ titre, ...actions }: Record<Tuile, () => void> & { /** La couleur du texte posé sur la page. */ titre: string }) {
   const { text } = useBerryStyle();
+  const [taille, setTaille] = useState<Taille>();
   return (
     <>
       {GROUPES.map(g => {
@@ -29,8 +38,8 @@ export function Raccourcis({ titre, ...actions }: Record<Tuile, () => void> & { 
             <Text accessibilityRole="header" style={[text(19, berryFonts.titre), { color: titre }]}>{g.titre}</Text>
             <View style={styles.rangee}>
               {g.tuiles.map(id => (
-                <Pressable key={id} accessibilityRole="button" accessibilityLabel={TUILES[id].label.replace('\n', ' ')} onPress={actions[id]} style={({ pressed }) => [styles.tuile, couchees && styles.couchee, pressed && styles.appui]}>
-                  <Image source={TUILES[id].tissu} accessible={false} resizeMode="stretch" style={styles.plein} />
+                <Pressable key={id} accessibilityRole="button" accessibilityLabel={TUILES[id].label.replace('\n', ' ')} onPress={actions[id]} onLayout={couchees ? ({ nativeEvent: { layout } }) => setTaille({ l: layout.width, h: layout.height }) : undefined} style={({ pressed }) => [styles.tuile, couchees && styles.couchee, pressed && styles.appui]}>
+                  {couchees ? <FondImage visuels={COUCHES[id]!} taille={taille} /> : <Image source={TUILES[id].tissu} accessible={false} resizeMode="stretch" style={styles.plein} />}
                   <Image source={TUILES[id].dessin} accessible={false} resizeMode="contain" style={couchees ? styles.petit : styles.dessin} />
                   <View style={styles.mots}><Text style={[text(15, berryFonts.bouton), styles.mot, couchees && styles.aCote]}>{TUILES[id].label}</Text></View>
                 </Pressable>
