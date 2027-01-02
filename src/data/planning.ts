@@ -8,7 +8,7 @@ export interface Reglage {
   jours: number[];
   /** Le jour d'où l'on compte, « AAAA-MM-JJ ». */
   depuis: string;
-  /** « Autre rythme » : tous les N jours. */
+  /** Tous les N : jours (« autre »), semaines (« deux », 2 au départ) ou mois (« mois », 1 au départ). */
   tous?: number;
   moment?: Moment;
   /** « HH:MM ». */
@@ -45,12 +45,14 @@ export function estDue(r: Reglage | undefined, jour: string): boolean {
     // La première fois : le prochain jour choisi à partir de `depuis`.
     const premiere = plusJours(r.depuis, ((r.jours[0] ?? jourSemaine(r.depuis)) - jourSemaine(r.depuis) + 7) % 7);
     const n = ecart(jour, premiere);
-    return n >= 0 && n % 14 === 0;
+    return n >= 0 && n % (7 * Math.max(1, r.tous ?? 2)) === 0;
   }
   if (r.rythme === 'mois') {
-    const d = enDate(jour);
+    const d = enDate(jour), depuis = enDate(r.depuis);
+    const mois = (d.getFullYear() - depuis.getFullYear()) * 12 + d.getMonth() - depuis.getMonth();
+    if (mois % Math.max(1, r.tous ?? 1) !== 0) return false;
     const dernier = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
-    return d.getDate() === Math.min(enDate(r.depuis).getDate(), dernier);
+    return d.getDate() === Math.min(depuis.getDate(), dernier);
   }
   if (r.rythme === 'autre') { const n = ecart(jour, r.depuis); return n >= 0 && n % Math.max(1, r.tous ?? 3) === 0; }
   return true;
@@ -62,8 +64,8 @@ export function prochaine(r: Reglage | undefined, apres: string): string {
 export function nomRythme(r: Reglage | undefined): string {
   let texte = 'Tous les jours';
   if (r?.rythme === 'certains') texte = r.jours.length ? majuscule([...r.jours].sort().map(j => JOURS[j]).join(', ')) : 'Aucun jour choisi';
-  if (r?.rythme === 'deux') texte = `Toutes les 2 semaines, le ${JOURS[r.jours[0] ?? jourSemaine(r.depuis)]}`;
-  if (r?.rythme === 'mois') texte = `Tous les mois, le ${enDate(r.depuis).getDate()}`;
+  if (r?.rythme === 'deux') texte = `Toutes les ${r.tous ?? 2} semaines, le ${JOURS[r.jours[0] ?? jourSemaine(r.depuis)]}`;
+  if (r?.rythme === 'mois') texte = `${(r.tous ?? 1) > 1 ? `Tous les ${r.tous} mois` : 'Tous les mois'}, le ${enDate(r.depuis).getDate()}`;
   if (r?.rythme === 'autre') texte = `Tous les ${r.tous ?? 3} jours`;
   if (r?.heure) texte += `, ${nomHeure(r.heure)}`;
   return r?.pause ? 'En pause' : texte;

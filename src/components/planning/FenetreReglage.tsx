@@ -1,39 +1,18 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, Pressable, Text, TextInput, View } from '../../nuit/rn';
-import { DEPART, enDate, jourSemaine, momentDe, nomJour, nomRythme, prochaine, Reglage, reglageDe, Rythme } from '../../data/planning';
+import { DEPART, enDate, enIso, jourSemaine, nomJour, prochaine, Reglage, reglageDe } from '../../data/planning';
 import { ETAPES_ROUTINES, MINI } from '../../data/quetes';
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Echelle, LienDiscret, MoinsPlus } from '../boutons';
 import { Pastille } from '../boutons/Onglets';
-import { Fenetre } from '../entree/Fenetre';
 import { BONBONS } from '../quetes/dessins';
 import { Bouton, ChoixMoment, PageModale, useEncre } from './commun';
 
-/** « Autre rythme » reste en dernier : ses boutons − et + s'ouvrent juste dessous. */
-const RYTHMES = [
-  { v: 'certains', label: 'Chaque semaine' },
-  { v: 'deux', label: 'Une semaine sur deux' },
-  { v: 'mois', label: 'Une fois par mois' },
-  { v: 'autre', label: 'Tous les quelques jours' },
-] as const;
-
-/** Le rythme dessiné : un bonbon allumé quand la routine revient. */
-const Frise = ({ allumes, legende }: { allumes: boolean[]; legende?: string[] }) => {
-  const e = useEncre();
-  return (
-    <View style={styles.frise}>
-      {allumes.map((on, i) => (
-        <View key={i} style={styles.pas}>
-          <Image source={BONBONS.rose} accessible={false} resizeMode="contain" style={[legende ? styles.moyen : styles.petit, !on && styles.eteint]} />
-          {legende && <Text style={e.t(12.5, berryFonts.bouton, e.doux)}>{legende[i]}</Text>}
-        </View>
-      ))}
-    </View>
-  );
-};
 const RATEE = [{ id: 'demain', label: 'Demain' }, { id: 'attendre', label: 'La fois d’après' }] as const;
+const UNITES = ['jours', 'semaines', 'mois'] as const;
+type Unite = (typeof UNITES)[number];
 const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const TOUS = [0, 1, 2, 3, 4, 5, 6];
@@ -43,12 +22,27 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
   const { reglages, etapes, setEtapes, reglerRoutine, bonbonResetHour } = useStore();
   const e = useEncre();
   const jour = effectiveDateStr(bonbonResetHour);
-  const [r, setR] = useState<Reglage>(() => reglageDe(id, reglages, jour) ?? { rythme: DEPART[id]?.rythme ?? 'jours', jours: [], depuis: jour, moment: momentDe(id) });
+  const [r, setR] = useState<Reglage>(() => reglageDe(id, reglages, jour) ?? { rythme: DEPART[id]?.rythme ?? 'jours', jours: [], depuis: jour });
   const [noms, setNoms] = useState<string[]>(etapes[id] ?? ETAPES_ROUTINES[id] ?? []);
-  const [autres, setAutres] = useState(false);
   const [plus, setPlus] = useState(false);
   const changer = (suite: Partial<Reglage>) => setR(avant => ({ ...avant, ...suite }));
-  const choisirRythme = (rythme: Rythme) => changer({ rythme, depuis: jour, jours: rythme === 'certains' || rythme === 'deux' ? (r.jours.length ? r.jours.slice(0, rythme === 'deux' ? 1 : 7) : [jourSemaine(jour)]) : r.jours });
+  const unite: Unite = r.rythme === 'jours' || r.rythme === 'autre' ? 'jours' : r.rythme === 'mois' ? 'mois' : 'semaines';
+  const nombre = r.rythme === 'autre' ? r.tous ?? 3 : r.rythme === 'deux' ? r.tous ?? 2 : r.rythme === 'mois' ? r.tous ?? 1 : 1;
+  /** La ligne « Toutes les 2 semaines » : un nombre et une unité. */
+  const regler = (u: Unite, n: number) => {
+    const jours = r.jours.length ? r.jours : [jourSemaine(jour)];
+    const depuis = u === unite ? r.depuis : jour;
+    if (u === 'jours') changer({ rythme: n === 1 ? 'jours' : 'autre', tous: n, depuis: jour });
+    else if (u === 'mois') changer({ rythme: 'mois', tous: n, depuis });
+    else changer({ rythme: n === 1 ? 'certains' : 'deux', tous: n, depuis: jour, jours: n === 1 ? jours : jours.slice(0, 1) });
+  };
+  /** Le jour du mois, compté depuis le dernier mois assez long. */
+  const jourDuMois = (n: number) => {
+    const d = enDate(r.depuis);
+    let m = d.getMonth();
+    while (new Date(d.getFullYear(), m + 1, 0).getDate() < n) m -= 1;
+    changer({ depuis: enIso(new Date(d.getFullYear(), m, n)) });
+  };
   const allumes = r.rythme === 'jours' ? TOUS : r.rythme === 'certains' || r.rythme === 'deux' ? r.jours : [];
   /** Les sept bonbons : tous allumés, c'est tous les jours. Il en reste toujours au moins un. */
   const toucherJour = (j: number) => {
@@ -79,9 +73,22 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
             );
           })}
         </View>
-        {r.rythme !== 'jours' && r.rythme !== 'certains' && <Text style={[...e.t(15.5, berryFonts.titre, e.titre), styles.centre]}>{nomRythme(r)}</Text>}
+        <View style={styles.separation} />
+        <View style={styles.phrase}>
+          <Text style={e.t(17, berryFonts.bouton)}>{nombre === 1 ? 'Chaque' : unite === 'semaines' ? 'Toutes les' : 'Tous les'}</Text>
+          <MoinsPlus petit nom="Tous les combien" valeur={nombre} min={1} max={unite === 'jours' ? 90 : 12} onChange={n => regler(unite, n)} />
+          <Pressable accessibilityRole="button" accessibilityLabel={`Compter en ${unite}. Toucher pour changer.`} onPress={() => regler(UNITES[(UNITES.indexOf(unite) + 1) % 3], nombre)} style={[styles.unite, { borderColor: e.titre }]}>
+            <Text style={e.t(17, berryFonts.titre, e.titre)}>{nombre === 1 ? unite.replace(/(jour|semaine)s$/, '$1') : unite}</Text>
+            <View style={[styles.chevron, { borderColor: e.titre }]} />
+          </Pressable>
+        </View>
+        {r.rythme === 'mois' && (
+          <View style={styles.phrase}>
+            <Text style={e.t(17, berryFonts.bouton)}>le</Text>
+            <MoinsPlus petit nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} onChange={jourDuMois} />
+          </View>
+        )}
         {r.rythme !== 'jours' && suivante < '9999' && <Text style={[...e.t(14.5, berryFonts.bouton, e.doux), styles.centre]}>La prochaine : {suivante === jour ? 'aujourd’hui' : nomJour(suivante)}.</Text>}
-        <LienDiscret taille={15} label="Une semaine sur deux, une fois par mois…" onPress={() => setAutres(true)} />
         {r.rythme !== 'jours' && (
           <>
             <Text style={[...e.t(15.5, berryFonts.titre, e.titre), styles.centre]}>Si je la rate, elle revient</Text>
@@ -96,7 +103,7 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
       </View>
 
       <View style={styles.carte}>
-        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Elle me prend</Text>
+        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Ça te prend combien d’énergie ?</Text>
         <Echelle valeur={cout} onChange={onCout} question={`Énergie demandée : ${nom}`} gauche="Rien" droite="Beaucoup" />
       </View>
 
@@ -118,29 +125,6 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
       <Bouton label="C’est bon" onPress={garder} />
       <LienDiscret taille={15} label={r.pause ? 'Reprendre cette routine' : 'Mettre en pause quelque temps'} onPress={() => { reglerRoutine(id, { ...r, pause: !r.pause }); onFermer(); }} />
       {onSupprimer && <LienDiscret taille={15} label="Supprimer cette routine" onPress={onSupprimer} />}
-
-      {autres && (
-        <Fenetre enBas titre="Tous les combien ?" visible onFermer={() => setAutres(false)} pied={<Bouton label="C’est bon" onPress={() => setAutres(false)} />}>
-          <View accessibilityRole="radiogroup" accessibilityLabel="Tous les combien ?" style={styles.rythmes}>
-            {RYTHMES.map(({ v, label }) => {
-              const on = r.rythme === v || (v === 'certains' && r.rythme === 'jours');
-              const tous = r.tous ?? 3;
-              return (
-                <View key={v} style={[styles.rythme, on && { backgroundColor: e.calm ? '#E9DDF6' : '#FBDCE6' }]}>
-                  <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => { if (!on) choisirRythme(v); }} style={styles.choixRythme}>
-                    <Text style={e.t(16.5, on ? berryFonts.titre : berryFonts.bouton, on ? e.titre : undefined)}>{label}</Text>
-                    {v === 'autre'
-                      ? <Frise allumes={Array.from({ length: 12 }, (_, i) => i % Math.min(tous, 12) === 0)} />
-                      : <Frise legende={['sem. 1', 'sem. 2', 'sem. 3', 'sem. 4']} allumes={[0, 1, 2, 3].map(i => v === 'certains' || (v === 'deux' ? i % 2 === 0 : i === 0))} />}
-                  </Pressable>
-                  {on && v === 'mois' && <MoinsPlus nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} affichage={`Le ${enDate(r.depuis).getDate()}`} onChange={n => changer({ depuis: `2027-01-${String(n).padStart(2, '0')}` })} />}
-                  {on && v === 'autre' && <MoinsPlus nom="Nombre de jours" valeur={tous} min={2} max={90} affichage={`Tous les ${tous} jours`} onChange={n => changer({ tous: n, depuis: jour })} />}
-                </View>
-              );
-            })}
-          </View>
-        </Fenetre>
-      )}
     </PageModale>
   );
 }
@@ -153,13 +137,10 @@ const styles = StyleSheet.create({
   jour: { flex: 1, alignItems: 'center', gap: 2, minHeight: 66 },
   bonbon: { width: 42, height: 42, maxWidth: '100%' },
   eteint: { opacity: 0.22 },
-  rythmes: { gap: 6 },
-  rythme: { borderRadius: 20, paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
-  choixRythme: { gap: 4 },
-  frise: { flexDirection: 'row', justifyContent: 'space-between' },
-  pas: { alignItems: 'center' },
-  moyen: { width: 34, height: 34 },
-  petit: { width: 22, height: 22 },
+  separation: { borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#F3C9DA', marginTop: 4, marginBottom: 2 },
+  phrase: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  unite: { flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 40, borderBottomWidth: 2, borderStyle: 'dashed' },
+  chevron: { width: 8, height: 8, borderRightWidth: 2.5, borderBottomWidth: 2.5, transform: [{ rotate: '45deg' }], marginTop: -4 },
   etape: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   champ: { flex: 1, minHeight: 44, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#EFB3CB' },
   retirer: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },

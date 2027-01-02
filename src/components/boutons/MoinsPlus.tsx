@@ -20,10 +20,12 @@ interface Props {
   couleur?: string;
   /** Un dessin à la place du nombre. */
   milieu?: React.ReactNode;
+  /** Les mêmes boutons en petit, pour tenir dans une phrase. */
+  petit?: boolean;
 }
 
 /** Deux boutons pour changer une valeur, un pas à la fois. */
-export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichage = String(valeur), couleur, milieu }: Props) {
+export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichage = String(valeur), couleur, milieu, petit }: Props) {
   const { calm, text } = useBerryStyle();
   const mode = calm ? 'overstimulated' : 'normal';
   const bouton = (sens: 'moins' | 'plus') => {
@@ -36,21 +38,21 @@ export function MoinsPlus({ valeur, min, max = Infinity, onChange, nom, affichag
         disabled={bloque}
         visuels={bloque ? dessin.bloque : dessin.repos}
         visuelsAppuyes={dessin.appuye}
-        style={styles.bouton}
+        style={petit ? styles.petit : styles.bouton}
       />
     );
   };
   return (
     <View style={styles.rangee}>
       {bouton('moins')}
-      <View style={styles.ecart} />
+      <View style={petit ? styles.ecartPetit : styles.ecart} />
       {milieu ?? <Text
-        style={[text(affichage.length > 7 ? 23 : 30, berryFonts.bouton), styles.nombre, { color: couleur ?? COULEUR_NOMBRE[mode] }]}
+        style={[text(affichage.length > 7 ? 23 : petit ? 26 : 30, berryFonts.bouton), petit ? styles.nombrePetit : styles.nombre, { color: couleur ?? COULEUR_NOMBRE[mode] }]}
         accessibilityLabel={`${nom} : ${affichage}`} accessibilityLiveRegion="polite"
       >
         {affichage}
       </Text>}
-      <View style={styles.ecart} />
+      <View style={petit ? styles.ecartPetit : styles.ecart} />
       {bouton('plus')}
     </View>
   );
@@ -62,4 +64,7 @@ const styles = StyleSheet.create({
   // Quand la place manque, ces écarts se resserrent avant le reste.
   ecart: { flexBasis: 34, flexShrink: 1, minWidth: 6 },
   nombre: { minWidth: 44, textAlign: 'center' },
+  petit: { width: 40, height: 43, flexShrink: 0 },
+  ecartPetit: { width: 6 },
+  nombrePetit: { minWidth: 28, textAlign: 'center' },
 });

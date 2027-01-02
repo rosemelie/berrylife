@@ -142,7 +142,7 @@ export function ChoixMoment({ moment, heure, onChange }: { moment?: Moment; heur
           );
         })}
       </View>
-      {!moment && <Text style={[...e.t(14, berryFonts.bouton, e.doux), styles.centre]}>Peu importe le moment.</Text>}
+      {!moment && <Text style={[...e.t(14, berryFonts.bouton, e.doux), styles.centre]}>Pas de moment précis</Text>}
       {heure
         ? <>
             <MoinsPlus nom="Heure" valeur={minutes} min={0} max={23 * 60 + 30} affichage={nomHeure(heure)} onChange={v => { const m = Math.max(0, Math.min(1410, minutes + Math.sign(v - minutes) * 30)); onChange(deMoment(m), ecrire(m)); }} />
