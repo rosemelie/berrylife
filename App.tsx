@@ -34,7 +34,7 @@ import { useMouvementReduit } from './src/hooks/useSansAnimation';
 import { MenuBas } from './src/components/menu/MenuBas';
 import { EcranCollection, EcranExercice, EcranMonde, EcranMondes, EcranTerrarium } from './src/components/mondes';
 import { useStore } from './src/store/useStore';
-import { surveillerVersion } from './src/web/miseAJour';
+import { BandeauMaj } from './src/components/BandeauMaj';
 import { useTheme } from './src/hooks/useTheme';
 
 const Tab = createBottomTabNavigator();
@@ -183,6 +183,7 @@ function AppContent() {
 
   return (
     <View style={{ flex: 1 }}>
+      <BandeauMaj />
       <AppNavigator onRoute={setSansIcones} />
       {!sansIcones && <GlobalTopIcons />}
       <VoileMode couleur={darkMode ? th.bg : '#FFF6F1'} />
@@ -193,7 +194,6 @@ function AppContent() {
 
 export default function App() {
   const nuit = useNuit();
-  useEffect(surveillerVersion, []);
   const [fontsLoaded, fontError] = useFonts({
     Fredoka_400Regular: require('./assets/fonts/Fredoka_400Regular.ttf'),
     Fredoka_600SemiBold: require('./assets/fonts/Fredoka_600SemiBold.ttf'),

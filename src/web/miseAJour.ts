@@ -1,10 +1,12 @@
 import { Platform } from 'react-native';
 
-// Sur l'écran d'accueil d'un iPhone ou d'un iPad, l'appli reste ouverte des jours sans se recharger,
+// Sur l'écran d'accueil d'un téléphone ou d'une tablette, l'appli reste ouverte des jours sans se recharger,
 // et il n'y a pas de bouton pour le faire. On regarde donc s'il y a du nouveau quand elle revient à l'écran.
 const SCRIPT = /\/_expo\/static\/js\/web\/[\w.-]+\.js/;
 /** Une courte absence ne recharge rien : on garde ce qui est en cours. */
 const ABSENCE = 5 * 60 * 1000;
+/** Entre deux regards, quand on va et vient entre les applis. */
+const PAUSE = 30 * 1000;
 const web = Platform.OS === 'web' && typeof window !== 'undefined';
 const DEJA = 'berry-maj';
 
@@ -20,28 +22,53 @@ async function nouvelle() {
   return ici && enLigne && ici !== enLigne ? enLigne : null;
 }
 
-/** Quelque chose est en train d'être écrit : on n'y touche pas. */
-const enTrainDEcrire = () => Array.from(document.querySelectorAll('input, textarea')).some(e => !!(e as HTMLInputElement).value);
+/** Le dernier champ où la personne a écrit, tant qu'il n'est pas vidé ou quitté par l'appli. */
+let champ: HTMLInputElement | null = null;
+const noterChamp = (e: Event) => {
+  const c = e.target as HTMLInputElement;
+  if (c.tagName === 'TEXTAREA' || (c.tagName === 'INPUT' && !['checkbox', 'radio', 'range', 'file'].includes(c.type))) champ = c;
+};
+const enTrainDEcrire = () => !!champ?.isConnected && !!champ.value;
 
-async function siBesoin() {
-  const version = await nouvelle().catch(() => null);
-  // Une seule fois par version : jamais de rechargement en boucle.
-  if (!version || enTrainDEcrire() || document.visibilityState !== 'visible' || sessionStorage.getItem(DEJA) === version) return;
+/** Recharge, mais une seule fois par version : jamais de boucle. */
+function recharger(version: string) {
+  if (sessionStorage.getItem(DEJA) === version) return false;
   sessionStorage.setItem(DEJA, version);
   window.location.reload();
+  return true;
 }
 
-/** À l'ouverture, puis à chaque retour dans l'appli. Les données restent sur l'appareil. */
-export function surveillerVersion() {
+/**
+ * À l'ouverture et après une vraie absence, l'appli se recharge seule.
+ * Si la personne est en train de s'en servir, `prevenir` lui propose de le faire. Les données restent sur l'appareil.
+ */
+export function surveillerVersion(prevenir: (version: string) => void) {
   if (!web || __DEV__) return () => {};
   let partie = 0;
-  const change = () => {
-    if (document.visibilityState === 'hidden') partie = Date.now();
-    else if (partie && Date.now() - partie > ABSENCE) siBesoin();
+  let vue = Date.now();
+  const regarder = async (seule: boolean) => {
+    vue = Date.now();
+    const version = await nouvelle().catch(() => null);
+    if (!version || document.visibilityState !== 'visible') return;
+    if (!(seule && !enTrainDEcrire() && recharger(version))) prevenir(version);
   };
-  siBesoin();
+  const change = () => {
+    if (document.visibilityState === 'hidden') { partie = Date.now(); return; }
+    const absence = partie ? Date.now() - partie : 0;
+    partie = 0;
+    if (absence > ABSENCE) regarder(true);
+    else if (Date.now() - vue > PAUSE) regarder(false);
+  };
+  // L'appli peut aussi rester ouverte longtemps sans être quittée.
+  const minuterie = setInterval(() => { if (document.visibilityState === 'visible') regarder(false); }, ABSENCE);
+  regarder(true);
   document.addEventListener('visibilitychange', change);
-  return () => document.removeEventListener('visibilitychange', change);
+  document.addEventListener('input', noterChamp, true);
+  return () => {
+    clearInterval(minuterie);
+    document.removeEventListener('visibilitychange', change);
+    document.removeEventListener('input', noterChamp, true);
+  };
 }
 
 /** Le bouton des paramètres. */
