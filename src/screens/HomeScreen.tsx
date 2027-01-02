@@ -50,7 +50,7 @@ export function HomeScreen() {
       {page.l > 0 && (
         <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
           <Haut question={!fait ? (morningQuiz ? '5 petites questions, et je prépare ta journée.' : 'On prépare ta journée\u00A0?') : prochaine ? 'On continue\u00A0?' : 'On papote\u00A0?'} maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} />
-          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirQuete={voirQuete} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} calendrier={() => nav.navigate('Planning', { onglet: 'mois' })} />
+          <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirQuete={voirQuete} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} />
         </ScrollView>
       )}
       <ReglagesPage />
