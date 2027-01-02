@@ -1,25 +1,25 @@
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Pressable, Text, TextInput, View } from '../../nuit/rn';
-import { DEPART, enDate, jourSemaine, momentDe, nomJour, prochaine, Reglage, reglageDe, Rythme } from '../../data/planning';
+import { Image, Pressable, Text, TextInput, View } from '../../nuit/rn';
+import { DEPART, enDate, jourSemaine, momentDe, nomJour, nomRythme, prochaine, Reglage, reglageDe, Rythme } from '../../data/planning';
 import { ETAPES_ROUTINES, MINI } from '../../data/quetes';
 import { effectiveDateStr, useStore } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { Echelle, LienDiscret, MoinsPlus } from '../boutons';
-import { OngletsCarnet } from '../boutons/Onglets';
-import { Partie } from '../quetes/Formulaire';
-import { Bouton, Choix, ChoixMoment, PageModale, Rangee, useEncre } from './commun';
+import { Fenetre } from '../entree/Fenetre';
+import { BONBONS } from '../quetes/dessins';
+import { Bouton, ChoixMoment, PageModale, Rangee, Tuile, useEncre } from './commun';
 
 /** « Autre rythme » reste en dernier : ses boutons − et + s'ouvrent juste dessous. */
 const RYTHMES = [
-  { v: 'jours', label: 'Tous les jours', dessin: 'soleil', couleur: 'jaune' },
-  { v: 'certains', label: 'Certains jours', dessin: 'calendrier', couleur: 'vert' },
-  { v: 'deux', label: 'Toutes les 2 semaines', dessin: 'calendrier', couleur: 'bleu', chiffre: '2' },
-  { v: 'mois', label: 'Tous les mois', dessin: 'lune', couleur: 'lilas' },
-  { v: 'autre', label: 'Autre rythme', dessin: 'idee', couleur: 'peche' },
+  { v: 'certains', label: 'Chaque semaine', dessin: 'calendrier' },
+  { v: 'deux', label: 'Une semaine sur deux', dessin: 'calendrier', chiffre: '2' },
+  { v: 'mois', label: 'Une fois par mois', dessin: 'lune' },
+  { v: 'autre', label: 'Tous les X jours', dessin: 'idee' },
 ] as const;
-const ONGLETS = [{ id: 'rythme', label: 'Rythme' }, { id: 'moment', label: 'Moment' }, { id: 'energie', label: 'Énergie' }, { id: 'etapes', label: 'Étapes' }] as const;
 const INITIALES = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const SEMAINE = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
+const TOUS = [0, 1, 2, 3, 4, 5, 6];
 
 /** Le rythme, le moment, les étapes et le coût d'une routine. */
 export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }: { id: number; nom: string; cout: number; onCout: (n: number) => void; onSupprimer?: () => void; onFermer: () => void }) {
@@ -28,10 +28,18 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
   const jour = effectiveDateStr(bonbonResetHour);
   const [r, setR] = useState<Reglage>(() => reglageDe(id, reglages, jour) ?? { rythme: DEPART[id]?.rythme ?? 'jours', jours: [], depuis: jour, moment: momentDe(id) });
   const [noms, setNoms] = useState<string[]>(etapes[id] ?? ETAPES_ROUTINES[id] ?? []);
-  const [onglet, setOnglet] = useState<(typeof ONGLETS)[number]['id']>('rythme');
+  const [autres, setAutres] = useState(false);
+  const [plus, setPlus] = useState(false);
   const changer = (suite: Partial<Reglage>) => setR(avant => ({ ...avant, ...suite }));
   const choisirRythme = (rythme: Rythme) => changer({ rythme, depuis: jour, jours: rythme === 'certains' || rythme === 'deux' ? (r.jours.length ? r.jours.slice(0, rythme === 'deux' ? 1 : 7) : [jourSemaine(jour)]) : r.jours });
-  const toucherJour = (j: number) => changer({ jours: r.rythme === 'deux' ? [j] : r.jours.includes(j) ? r.jours.filter(x => x !== j) : [...r.jours, j], depuis: jour });
+  const allumes = r.rythme === 'jours' ? TOUS : r.rythme === 'certains' || r.rythme === 'deux' ? r.jours : [];
+  /** Les sept bonbons : tous allumés, c'est tous les jours. Il en reste toujours au moins un. */
+  const toucherJour = (j: number) => {
+    if (r.rythme === 'deux') return changer({ jours: [j], depuis: jour });
+    if (!allumes.length) return changer({ rythme: 'certains', jours: [j], depuis: jour });
+    const jours = allumes.includes(j) ? allumes.filter(x => x !== j) : [...allumes, j];
+    if (jours.length) changer({ rythme: jours.length === 7 ? 'jours' : 'certains', jours, depuis: jour });
+  };
   const garder = () => {
     reglerRoutine(id, { ...r, pause: false });
     setEtapes(id, noms.map(n => n.trim()).filter(Boolean));
@@ -41,49 +49,37 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
 
   return (
     <PageModale titre={nom} onFermer={garder}>
-      <OngletsCarnet label="Réglages de la routine" options={ONGLETS} actif={onglet} onChange={setOnglet}>
-      <View style={styles.page}>
-      {onglet === 'rythme' && <>
-      <Partie premiere titre="Tous les combien ?">
-        <Rangee label="Tous les combien ?">
-          {RYTHMES.map(({ v, ...choix }) => <Choix key={v} {...choix} coche={r.rythme === v} onPress={() => choisirRythme(v)} />)}
-        </Rangee>
-        {(r.rythme === 'certains' || r.rythme === 'deux') && (
-          <View style={styles.semaine}>
-            {INITIALES.map((l, i) => {
-              const on = r.jours.includes(i);
-              return (
-                <Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'][i]} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => toucherJour(i)} style={[styles.jour, on && styles.jourOn]}>
-                  <Text style={e.t(17, berryFonts.titre, on ? '#FFFFFF' : undefined)}>{l}</Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        )}
-        {r.rythme === 'mois' && <MoinsPlus nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} affichage={`Le ${enDate(r.depuis).getDate()}`} onChange={n => changer({ depuis: `2027-01-${String(n).padStart(2, '0')}` })} />}
-        {r.rythme === 'autre' && <MoinsPlus nom="Nombre de jours" valeur={r.tous ?? 3} min={2} max={90} affichage={`Tous les ${r.tous ?? 3} jours`} onChange={n => changer({ tous: n, depuis: jour })} />}
-        {r.rythme !== 'jours' && suivante < '9999' && <Text style={[...e.t(15, berryFonts.bouton, e.doux), styles.centre]}>La prochaine : {suivante === jour ? 'aujourd’hui' : nomJour(suivante)}.</Text>}
-      </Partie>
+      <View style={styles.carte}>
+        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Quels jours ?</Text>
+        <View style={styles.semaine}>
+          {INITIALES.map((l, i) => {
+            const on = allumes.includes(i);
+            return (
+              <Pressable key={i} accessibilityRole="checkbox" accessibilityLabel={SEMAINE[i]} accessibilityState={{ checked: on }} aria-checked={on} onPress={() => toucherJour(i)} style={styles.jour}>
+                <Image source={BONBONS.rose} accessible={false} resizeMode="contain" style={[styles.bonbon, !on && styles.eteint]} />
+                <Text style={e.t(16, berryFonts.titre, on ? e.titre : e.doux)}>{l}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {r.rythme !== 'jours' && r.rythme !== 'certains' && <Text style={[...e.t(15.5, berryFonts.titre, e.titre), styles.centre]}>{nomRythme(r)}</Text>}
+        {r.rythme !== 'jours' && suivante < '9999' && <Text style={[...e.t(14.5, berryFonts.bouton, e.doux), styles.centre]}>La prochaine : {suivante === jour ? 'aujourd’hui' : nomJour(suivante)}.</Text>}
+        <LienDiscret taille={15} label="Une semaine sur deux, une fois par mois…" onPress={() => setAutres(true)} />
+      </View>
 
-      {r.rythme !== 'jours' && (
-        <Partie titre="Si ce n’est pas fait ce jour-là">
-          <Rangee>
-            <Choix dessin="lit" couleur="bleu" label="La garder pour demain" coche={r.siRatee === 'demain'} onPress={() => changer({ siRatee: 'demain' })} />
-            <Choix dessin="escargot" couleur="peche" label="Attendre la prochaine fois" coche={r.siRatee !== 'demain'} onPress={() => changer({ siRatee: 'attendre' })} />
-          </Rangee>
-        </Partie>
-      )}
-      </>}
-
-      {onglet === 'moment' && <Partie premiere titre="À quel moment ?">
+      <View style={styles.moment}>
+        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Vers quel moment ?</Text>
         <ChoixMoment moment={r.moment} heure={r.heure} onChange={(moment, heure) => changer({ moment, heure })} />
-      </Partie>}
+      </View>
 
-      {onglet === 'energie' && <Partie premiere titre="Ce qu’elle te prend">
+      <View style={styles.carte}>
+        <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>Elle me prend</Text>
         <Echelle valeur={cout} onChange={onCout} question={`Énergie demandée : ${nom}`} gauche="Rien" droite="Beaucoup" />
-      </Partie>}
+      </View>
 
-      {onglet === 'etapes' && <Partie premiere titre="En petites étapes">
+      {plus ? (
+        <View style={styles.carte}>
+          <Text style={[...e.t(18, berryFonts.titre, e.titre), styles.centre]}>En petites étapes</Text>
         {noms.map((n, i) => (
           <View key={i} style={styles.etape}>
             <Text style={e.t(15, berryFonts.titre, e.titre)}>{i + 1}</Text>
@@ -92,23 +88,44 @@ export function FenetreReglage({ id, nom, cout, onCout, onSupprimer, onFermer }:
           </View>
         ))}
         <LienDiscret taille={15} label="Ajouter une étape" onPress={() => setNoms(l => [...l, ''])} />
-        {!!MINI[id] && <Text style={e.t(15, berryFonts.bouton, e.doux)}>Les jours durs : « {MINI[id].label} ».</Text>}
-      </Partie>}
-      </View>
-      </OngletsCarnet>
+          {!!MINI[id] && <Text style={e.t(15, berryFonts.bouton, e.doux)}>Les jours durs : « {MINI[id].label} ».</Text>}
+        </View>
+      ) : <LienDiscret taille={15} label="Petites étapes" onPress={() => setPlus(true)} />}
+
       <Bouton label="C’est bon" onPress={garder} />
       <LienDiscret taille={15} label={r.pause ? 'Reprendre cette routine' : 'Mettre en pause quelque temps'} onPress={() => { reglerRoutine(id, { ...r, pause: !r.pause }); onFermer(); }} />
       {onSupprimer && <LienDiscret taille={15} label="Supprimer cette routine" onPress={onSupprimer} />}
+
+      {autres && (
+        <Fenetre enBas titre="Tous les combien ?" visible onFermer={() => setAutres(false)} pied={<Bouton label="C’est bon" onPress={() => setAutres(false)} />}>
+          <Rangee label="Tous les combien ?">
+            {RYTHMES.map(({ v, ...choix }) => <Tuile key={v} deux {...choix} coche={r.rythme === v || (v === 'certains' && r.rythme === 'jours')} onPress={() => choisirRythme(v)} />)}
+          </Rangee>
+          {r.rythme === 'mois' && <MoinsPlus nom="Jour du mois" valeur={enDate(r.depuis).getDate()} min={1} max={31} affichage={`Le ${enDate(r.depuis).getDate()}`} onChange={n => changer({ depuis: `2027-01-${String(n).padStart(2, '0')}` })} />}
+          {r.rythme === 'autre' && <MoinsPlus nom="Nombre de jours" valeur={r.tous ?? 3} min={2} max={90} affichage={`Tous les ${r.tous ?? 3} jours`} onChange={n => changer({ tous: n, depuis: jour })} />}
+          {r.rythme !== 'jours' && (
+            <>
+              <Text style={[...e.t(17, berryFonts.titre, e.titre), styles.centre]}>Si ce n’est pas fait ce jour-là</Text>
+              <Rangee>
+                <Tuile dessin="lit" label="Demain" coche={r.siRatee === 'demain'} onPress={() => changer({ siRatee: 'demain' })} />
+                <Tuile dessin="escargot" label="La prochaine fois" coche={r.siRatee !== 'demain'} onPress={() => changer({ siRatee: 'attendre' })} />
+              </Rangee>
+            </>
+          )}
+        </Fenetre>
+      )}
     </PageModale>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { gap: 12 },
+  carte: { borderRadius: 26, padding: 14, gap: 10, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  moment: { gap: 8 },
   centre: { textAlign: 'center' },
-  semaine: { flexDirection: 'row', gap: 4 },
-  jour: { flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: c.blanc, borderWidth: 2, borderColor: '#F3C9DA' },
-  jourOn: { backgroundColor: c.titre, borderColor: c.titre },
+  semaine: { flexDirection: 'row' },
+  jour: { flex: 1, alignItems: 'center', gap: 2, minHeight: 66 },
+  bonbon: { width: 42, height: 42, maxWidth: '100%' },
+  eteint: { opacity: 0.22 },
   etape: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   champ: { flex: 1, minHeight: 44, borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#EFB3CB' },
   retirer: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },

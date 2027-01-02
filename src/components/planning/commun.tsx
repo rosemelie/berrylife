@@ -6,10 +6,9 @@ import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useSansAnimation } from '../../hooks/useSansAnimation';
 import { Moment, useStore, CouleurQuete } from '../../store/useStore';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
-import { BoutonPrincipal, MoinsPlus } from '../boutons';
-import { BoutonImage } from '../boutons/BoutonImage';
+import { BoutonPrincipal, LienDiscret, MoinsPlus } from '../boutons';
 import { Visuel } from '../boutons/visuels';
-import { BoutonLavande, ReponseLavande } from '../quetes/BoutonsLavande';
+import { BoutonLavande } from '../quetes/BoutonsLavande';
 import { lavande } from '../quetes/bonbons';
 import { BONBONS, LIGNES } from '../quetes/dessins';
 import { nomHeure } from '../../data/planning';
@@ -99,40 +98,57 @@ export const DESSINS_CHOIX = {
   escargot: require('../../../assets/pages/cf-i-escargot.webp'),
 };
 
-/** Une réponse sur son tissu de couleur, avec son dessin. Choisie : cerclée et cochée. */
-export function Choix({ label, coche, onPress, dessin, couleur = 'rose', chiffre }: { label: string; coche: boolean; onPress: () => void; dessin?: keyof typeof DESSINS_CHOIX; couleur?: CouleurQuete; chiffre?: string }) {
-  const { calm, text } = useBerryStyle();
-  if (calm) return <ReponseLavande compact label={label} selected={coche} onPress={onPress} style={{ width: '100%' }} />;
+/** Une réponse : son dessin dans un rond, cerclé quand elle est choisie. */
+export function Tuile({ label, coche, onPress, dessin, chiffre, deux }: { label: string; coche: boolean; onPress: () => void; dessin: keyof typeof DESSINS_CHOIX; chiffre?: string; /** Deux par rangée au lieu de trois. */ deux?: boolean }) {
+  const e = useEncre();
   return (
-    <View style={[styles.cercle, coche && styles.cercleChoisi]}>
-      <BoutonImage label={label} role="radio" selected={coche} onPress={onPress} visuels={COULEURS[couleur].ligne} style={styles.choix}>
-        <View style={styles.dessin}>
-          {!!dessin && <Dessin source={DESSINS_CHOIX[dessin]} taille={34} />}
-          {!!chiffre && <Text style={[text(13, berryFonts.titre), styles.chiffre]}>{chiffre}</Text>}
-        </View>
-        <Text style={[text(16.5, berryFonts.bouton), styles.mot]}>{label}</Text>
-        <Text style={[text(20, berryFonts.titre), styles.coche, !coche && styles.cachee]}>✓</Text>
-      </BoutonImage>
-    </View>
+    <Pressable accessibilityRole="radio" accessibilityLabel={label} accessibilityState={{ checked: coche }} aria-checked={coche} onPress={onPress} style={[styles.tuile, deux && styles.tuileDeux]}>
+      <View style={[styles.rond, coche && { borderColor: e.titre, backgroundColor: e.calm ? '#E9DDF6' : '#FBDCE6' }]}>
+        <Dessin source={DESSINS_CHOIX[dessin]} taille={48} />
+        {!!chiffre && <Text style={[...e.t(13, berryFonts.titre, '#FFFFFF'), styles.chiffre]}>{chiffre}</Text>}
+      </View>
+      <Text style={[...e.t(14.5, coche ? berryFonts.titre : berryFonts.bouton, coche ? e.titre : undefined), styles.centre]}>{label}</Text>
+    </Pressable>
   );
 }
 export const Rangee = ({ children, label }: { children: React.ReactNode; label?: string }) => <View style={styles.rangee} accessibilityRole="radiogroup" accessibilityLabel={label}>{children}</View>;
 
-/** « À quel moment ? » : un moment de la journée, ou une heure précise. */
+/** Les trois places sur le chemin du soleil, en parts de la largeur et de la hauteur du dessin. */
+const CIEL = [
+  { v: 'matin', nom: 'Matin', dessin: 'soleil', x: 0.18, y: 0.6 },
+  { v: 'apresMidi', nom: 'Après-midi', dessin: 'nuage', x: 0.5, y: 0.3 },
+  { v: 'soir', nom: 'Soir', dessin: 'lune', x: 0.82, y: 0.6 },
+] as const;
+const PAYSAGE = require('../../../assets/pages/ciel-moments.webp');
+
+/** « Vers quel moment ? » : un ciel qui va du matin au soir. Retoucher le moment choisi : peu importe. */
 export function ChoixMoment({ moment, heure, onChange }: { moment?: Moment; heure?: string; onChange: (moment?: Moment, heure?: string) => void }) {
+  const e = useEncre();
   const minutes = heure ? Number(heure.slice(0, 2)) * 60 + Number(heure.slice(3)) : 0;
   const ecrire = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
   const deMoment = (m: number): Moment => (m < 12 * 60 ? 'matin' : m < 18 * 60 ? 'apresMidi' : 'soir');
   return (
     <>
-      <Rangee label="À quel moment ?">
-        <Choix dessin="soleil" couleur="jaune" label="Matin" coche={!heure && moment === 'matin'} onPress={() => onChange('matin')} />
-        <Choix dessin="nuage" couleur="bleu" label="Après-midi" coche={!heure && moment === 'apresMidi'} onPress={() => onChange('apresMidi')} />
-        <Choix dessin="lune" couleur="lilas" label="Soir" coche={!heure && moment === 'soir'} onPress={() => onChange('soir')} />
-        <Choix dessin="coeurs" couleur="vert" label="Peu importe" coche={!heure && !moment} onPress={() => onChange()} />
-        <Choix dessin="cible" couleur="peche" label="À une heure précise" coche={!!heure} onPress={() => onChange(moment ?? 'matin', heure ?? '09:00')} />
-      </Rangee>
-      {!!heure && <MoinsPlus nom="Heure" valeur={minutes} min={0} max={23 * 60 + 30} affichage={nomHeure(heure)} onChange={v => { const m = Math.max(0, Math.min(1410, minutes + Math.sign(v - minutes) * 30)); onChange(deMoment(m), ecrire(m)); }} />}
+      <View accessibilityRole="radiogroup" accessibilityLabel="À quel moment ?" style={[styles.ciel, e.calm && styles.cielCalme]}>
+        {!e.calm && <Image source={PAYSAGE} accessible={false} resizeMode="stretch" style={styles.paysage} />}
+        {CIEL.map(x => {
+          const on = moment === x.v;
+          return (
+            <Pressable key={x.v} accessibilityRole="radio" accessibilityLabel={x.nom} accessibilityState={{ checked: on }} aria-checked={on}
+              onPress={() => onChange(on && !heure ? undefined : x.v)} style={[styles.place, { left: `${(x.x - 0.16) * 100}%`, top: `${x.y * 100 - 22}%` }]}>
+              <View style={[styles.astre, on && { borderColor: e.titre, backgroundColor: c.papier }]}><Dessin source={DESSINS_CHOIX[x.dessin]} taille={on ? 54 : 48} /></View>
+              <View style={[styles.etiquette, on && { backgroundColor: e.titre }]}><Text style={e.t(14, on ? berryFonts.titre : berryFonts.bouton, on ? '#FFFFFF' : c.texte)}>{x.nom}</Text></View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {!moment && <Text style={[...e.t(14, berryFonts.bouton, e.doux), styles.centre]}>Peu importe le moment.</Text>}
+      {heure
+        ? <>
+            <MoinsPlus nom="Heure" valeur={minutes} min={0} max={23 * 60 + 30} affichage={nomHeure(heure)} onChange={v => { const m = Math.max(0, Math.min(1410, minutes + Math.sign(v - minutes) * 30)); onChange(deMoment(m), ecrire(m)); }} />
+            <LienDiscret taille={15} label="Sans heure précise" onPress={() => onChange(moment)} />
+          </>
+        : <LienDiscret taille={15} label="À une heure précise" onPress={() => onChange(moment ?? 'matin', '09:00')} />}
     </>
   );
 }
@@ -169,15 +185,18 @@ export function EnTete({ titre, retour }: { titre: string; retour: () => void })
 
 const styles = StyleSheet.create({
   cout: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  rangee: { gap: 6 },
-  cercle: { borderWidth: 3, borderColor: 'transparent', borderRadius: 22 },
-  cercleChoisi: { borderColor: c.titre },
-  choix: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 54, paddingHorizontal: 14, paddingVertical: 6 },
-  dessin: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-  chiffre: { position: 'absolute', right: -4, bottom: -2, minWidth: 18, textAlign: 'center', borderRadius: 9, overflow: 'hidden', backgroundColor: c.titre, color: '#FFFFFF' },
-  mot: { flex: 1, color: c.texte },
-  coche: { width: 28, height: 28, lineHeight: 28, textAlign: 'center', borderRadius: 14, overflow: 'hidden', backgroundColor: c.titre, color: '#FFFFFF' },
-  cachee: { opacity: 0 },
+  rangee: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', rowGap: 10 },
+  tuile: { width: '33.33%', alignItems: 'center', gap: 4, paddingHorizontal: 2 },
+  tuileDeux: { width: '50%' },
+  rond: { width: 74, height: 74, borderRadius: 37, borderWidth: 3, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  chiffre: { position: 'absolute', right: 4, bottom: 4, minWidth: 20, textAlign: 'center', borderRadius: 10, overflow: 'hidden', backgroundColor: c.titre },
+  centre: { textAlign: 'center' },
+  ciel: { width: '100%', aspectRatio: 1074 / 600 },
+  cielCalme: { backgroundColor: '#F3ECFB', borderRadius: 24 },
+  paysage: { position: 'absolute', width: '100%', height: '100%' },
+  place: { position: 'absolute', width: '32%', alignItems: 'center', gap: 2 },
+  astre: { width: 68, height: 68, borderRadius: 34, borderWidth: 4, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
+  etiquette: { paddingHorizontal: 10, paddingVertical: 2, borderRadius: 12, backgroundColor: c.papier },
   page: { flex: 1 },
   contenu: { width: '100%', maxWidth: 460, alignSelf: 'center', paddingHorizontal: 16, paddingBottom: 30, gap: 12 },
   entete: { flexDirection: 'row', alignItems: 'center', minHeight: 54 },
