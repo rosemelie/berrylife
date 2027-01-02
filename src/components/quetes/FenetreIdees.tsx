@@ -32,7 +32,7 @@ export function FenetreIdees({ chercher, variation, onAjouter, onFermer }: Props
   const fini = idees.length === choix.length;
   const basculer = (q: Quete) => setChoix(l => (l.some(x => x.id === q.id) ? l.filter(x => x.id !== q.id) : [...l, q]));
   return (
-    <Fenetre enBas titre="Des idées" visible onFermer={onFermer} pied={
+    <Fenetre enBas titre="Me faire du bien" visible onFermer={onFermer} pied={
       <BoutonPrincipal label={choix.length > 1 ? `Ajouter les ${choix.length}` : 'Ajouter à ma liste'} disabled={!choix.length} onPress={() => onAjouter(choix)} />
     }>
       <Text style={[text(15.5, berryFonts.bouton), styles.aide]}>{idees.length ? 'Des petites choses douces. Touche celles qui te vont.' : 'Pas d’autre idée pour aujourd’hui. Ta liste suffit.'}</Text>

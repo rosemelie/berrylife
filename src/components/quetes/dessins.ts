@@ -74,8 +74,8 @@ export const COULEURS: Couleur[] = ['rose', 'bleu', 'jaune', 'lilas', 'vert', 'p
 
 export const DESSINS = {
   scene: require('../../../assets/quetes/scene_monstre.webp'),
-  vieVide: require('../../../assets/quetes/vie_vide.webp'),
-  viePleine: require('../../../assets/quetes/vie_pleine.webp'),
+  vieVide: require('../../../assets/quetes/vie_vide_brune.webp'),
+  viePleine: require('../../../assets/quetes/vie_pleine_verte.webp'),
   bocal: require('../../../assets/quetes/bocal.webp'),
   crayon: require('../../../assets/quetes/crayon.webp'),
   crayonCalme: require('../../../assets/quetes/calme_crayon.webp'),

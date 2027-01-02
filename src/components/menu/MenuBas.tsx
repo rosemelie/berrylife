@@ -15,7 +15,7 @@ const ONGLETS = [
   { route: 'Safe Place', nom: 'Safe Place', image: require('../../../assets/menu/safe-place.webp') },
   { route: 'Quête', nom: 'Quêtes', image: require('../../../assets/menu/quetes.webp') },
   { route: 'Accueil', nom: 'Accueil', image: require('../../../assets/menu/accueil.webp') },
-  { route: 'Jardin', nom: 'Terrarium', image: require('../../../assets/menu/terrarium.webp') },
+  { route: 'Jardin', nom: 'Écosystème', image: require('../../../assets/menu/ecosysteme.webp') },
   { route: 'Journal', nom: 'Journal', image: require('../../../assets/menu/journal.webp') },
 ];
 

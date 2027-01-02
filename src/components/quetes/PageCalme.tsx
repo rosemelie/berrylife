@@ -121,7 +121,7 @@ function ToutesMesQuetes(p: ProprietesPage & { retour: () => void }) {
         >
           <AjouterLavande label="Une quête" onPress={p.ajouter} style={styles.ajouter} />
           <View style={styles.liens}>
-            <LienDiscret label="Noter mes tâches" onPress={p.noter} vague={CALME.vague} couleur={lavande.lien} />
+            <LienDiscret label="Ma liste du jour" onPress={p.noter} vague={CALME.vague} couleur={lavande.lien} />
             <LienDiscret label="Mes routines" onPress={p.ouvrirRoutines} vague={CALME.vague} couleur={lavande.lien} />
           </View>
           <Text style={[text(16.5, berryFonts.bouton), styles.reste]}>

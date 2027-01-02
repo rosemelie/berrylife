@@ -57,7 +57,7 @@ function MainTabs() {
           tabBarStyle: (route.params as { carnet?: boolean } | undefined)?.carnet ?? todayBasket.length > 0 ? undefined : { display: 'none' },
         })}
       />
-      <Tab.Screen name="Jardin" component={EcranTerrarium} />
+      <Tab.Screen name="Jardin" component={EcranTerrarium} options={{ title: "Écosystème" }} />
       <Tab.Screen name="AncienJardin" component={JardinScreen} />
       <Tab.Screen name="Jauges" component={EcranJauges} />
       <Tab.Screen name="Mondes" component={EcranMondes} />

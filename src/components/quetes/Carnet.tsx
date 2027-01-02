@@ -1,14 +1,13 @@
 import React from 'react';
-import { StyleSheet, Text as TexteFixe } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
-import { useNuit } from '../../nuit/useNuit';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { berryFonts, couleursBoutons as c } from '../../theme/berry';
 import { BoutonImage } from '../boutons/BoutonImage';
-import { VISUELS } from '../boutons/visuels';
+import { Visuel } from '../boutons/visuels';
 import { lavande } from './bonbons';
-import { CALME } from './dessins';
+import { CALME, LIGNES } from './dessins';
 import { LigneQuete } from './LigneQuete';
 import { importanceDe, Importance, Listes, Onglet, Quete } from './types';
 import { PRIORITES } from './priorites';
@@ -17,6 +16,13 @@ import { effectiveDateStr, useStore } from '../../store/useStore';
 import { useGlisser } from './useGlisser';
 
 const NOMS: [Onglet, string][] = [['faire', 'À faire'], ['coince', 'Ça coince'], ['finies', 'Finies']];
+const RIEN: Visuel[] = [{ l: 1, h: 1, source: { uri: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==' } }];
+/** La case choisie prend la couleur de son tissu. */
+const TISSU: Record<Onglet, Visuel[]> = {
+  faire: LIGNES.jaune,
+  coince: [{ l: 200, h: 54, source: require('../../../assets/pages/cf-l-livre.webp') }],
+  finies: LIGNES.verte,
+};
 const VIDE: Record<Onglet, string> = {
   faire: 'Rien à faire ici.',
   coince: 'Maintiens une quête, puis glisse-la sur «\u00a0Ça\u00a0coince\u00a0».',
@@ -47,30 +53,33 @@ interface Props {
 /** Les trois onglets et leur liste. On peut maintenir une quête et la poser dans un autre onglet. */
 export function Carnet({ listes, onglet, onOnglet, variation, glissement, deposer, toucher, modifier, dessous, children }: Props) {
   const { calm, text } = useBerryStyle();
-  const nuit = useNuit();
   const { geste, enMain, survol } = glissement;
   const heure = useStore(s => s.bonbonResetHour);
   const aujourdhui = effectiveDateStr(heure);
   return (
-    <View>
-      <View style={[styles.onglets, !calm && styles.ongletsCousus]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
-        {NOMS.map(([id, nom]) => {
+    <View style={!calm && styles.bloc}>
+      <View style={[styles.onglets, !calm && styles.sommaire]} accessibilityRole="tablist" accessibilityLabel="Mes quêtes">
+        {NOMS.map(([id, nom], i) => {
           const actif = id === onglet;
           const label = `${nom} · ${listes[id].length}`;
           return (
-            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, !calm && styles.ongletCousu, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
-              <BoutonImage
-                label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
-                visuels={calm ? CALME.onglet : VISUELS.reponse} visuelsChoisis={calm ? CALME.ongletActif : VISUELS.principal}
-                style={[styles.bouton, calm && actif && styles.actif, !calm && styles.cousu]}
-              >
-                {calm ? <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: lavande.bouton }]}>{label}</Text> : (
-                  <View style={styles.nomOnglet}>
-                    <Text numberOfLines={1} style={[text(15, berryFonts.bouton), { color: actif ? c.blanc : c.texte }]}>{nom}</Text>
-                    <View style={[styles.nombre, { backgroundColor: actif ? '#FFD95E' : '#F9C6D6' }]}><TexteFixe style={[text(13.5, berryFonts.titre), { color: actif || !nuit ? '#5A2413' : '#FFFFFF' }]}>{listes[id].length}</TexteFixe></View>
-                  </View>
-                )}
-              </BoutonImage>
+            <View key={id} ref={geste.cadre(id)} collapsable={false} style={[styles.onglet, !calm && i > 0 && styles.pli, survol === id && styles.vise, survol === id && calm && styles.viseCalme]}>
+              {calm ? (
+                <BoutonImage
+                  label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
+                  visuels={CALME.onglet} visuelsChoisis={CALME.ongletActif} style={[styles.bouton, actif && styles.actif]}
+                >
+                  <Text style={[text(15.5, berryFonts.bouton), styles.centre, { color: lavande.bouton }]}>{label}</Text>
+                </BoutonImage>
+              ) : (
+                <BoutonImage
+                  label={label} role="tab" selected={actif} onPress={() => onOnglet(id)}
+                  visuels={RIEN} visuelsChoisis={TISSU[id]} style={styles.case}
+                >
+                  <Text style={[text(27, berryFonts.titre), { color: actif ? c.texte : c.secondaire }]}>{listes[id].length}</Text>
+                  <Text numberOfLines={1} style={[text(15.5, berryFonts.bouton), { color: actif ? c.texte : c.secondaire }]}>{nom}</Text>
+                </BoutonImage>
+              )}
             </View>
           );
         })}
@@ -120,12 +129,12 @@ function TitrePriorite({ importance }: { importance: Importance }) {
 const styles = StyleSheet.create({
   priorite: { alignSelf: 'flex-start', marginTop: 6, marginBottom: 2, paddingHorizontal: 12, paddingVertical: 3, borderRadius: 14 },
   onglets: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 4, gap: 2, zIndex: 1 },
-  ongletsCousus: { paddingHorizontal: 0, gap: 6 },
-  ongletCousu: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-  cousu: { minHeight: 60, paddingBottom: 12, paddingHorizontal: 13 },
-  nomOnglet: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  nombre: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 4, alignItems: 'center', justifyContent: 'center' },
-  pagePosee: { marginTop: 8 },
+  // Un seul papier : le sommaire en haut, la liste dessous.
+  bloc: { borderRadius: 22, backgroundColor: c.papier, boxShadow: `0px 5px 0px ${c.ombre}` },
+  sommaire: { paddingHorizontal: 8, paddingTop: 8, paddingBottom: 8, gap: 0, alignItems: 'stretch', borderBottomWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6' },
+  pli: { borderLeftWidth: 2, borderStyle: 'dashed', borderColor: '#F0A9C6', borderRadius: 0 },
+  case: { minHeight: 76, marginHorizontal: 4, paddingTop: 4, paddingBottom: 9 },
+  pagePosee: { marginTop: 0, boxShadow: 'none', backgroundColor: 'transparent' },
   onglet: { flex: 1, borderRadius: 18 },
   vise: { boxShadow: `0px 0px 0px 3px ${c.titre}` },
   viseCalme: { boxShadow: `0px 0px 0px 3px ${lavande.lien}` },

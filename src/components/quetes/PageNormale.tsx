@@ -68,8 +68,8 @@ export function PageNormale(p: ProprietesPage) {
             <BoutonRond petit icone="reglages" label="Paramètres rapides" onPress={p.ouvrirReglages} />
           </View>
           {!!total && <SceneMonstre monstre={p.monstre} reste={reste} total={total} />}
-          <BandeBonbons onTenir={setTenu} />
           <LienDiscret taille={15} label="Refaire le questionnaire" onPress={p.refaireLeTest} couleur={titre} />
+          <BandeBonbons onTenir={setTenu} />
           {!!message && <Text style={[text(15, berryFonts.bouton), styles.message, { color: doux }]}>{message}</Text>}
 
           {seule ? (

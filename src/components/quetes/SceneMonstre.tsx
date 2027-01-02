@@ -1,4 +1,4 @@
-import { Text as TexteFonce } from 'react-native';
+import { Text as TexteFonce, View as VueFixe } from 'react-native';
 import React, { useState } from 'react';
 import { StyleSheet } from 'react-native';
 import { Image, Text, View } from '../../nuit/rn';
@@ -17,7 +17,8 @@ export const etatDe = (vie: number): Etat =>
 
 const ETATS: Etat[] = ['enrage', 'coule', 'mou', 'flaque', 'doux'];
 
-const BARRE = 248;
+const BARRE = 272;
+const HAUT = 42;
 const SCENE = [{ l: 361, h: 220, source: DESSINS.scene }];
 
 export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { monstre: MonstreDuJour; reste: number; total: number }) {
@@ -32,13 +33,13 @@ export function SceneMonstre({ monstre: { espece, humeur }, reste, total }: { mo
     >
       <FondImage visuels={SCENE} taille={taille} />
       <ImageFixe sources={ETATS.map(e => imageNette(espece.dessins[e]))} montre={ETATS.indexOf(etatDe(vie))} resizeMode="cover" style={styles.legume} />
-      <View style={styles.etiquette}><TexteFonce style={[text(19, berryFonts.titre), styles.nom]}>{nom}</TexteFonce></View>
+      <VueFixe style={styles.etiquette}><TexteFonce style={[text(19, berryFonts.titre), styles.nom]}>{nom}</TexteFonce></VueFixe>
       <View style={styles.barre}>
         <Image source={DESSINS.vieVide} accessible={false} resizeMode="stretch" style={styles.dessin} />
         {reste > 0 && <View style={[styles.plein, { width: 30 + (BARRE - 30) * vie }]}><Image source={DESSINS.viePleine} accessible={false} resizeMode="stretch" style={styles.dessin} /></View>}
         {/* La barre reste claire, de nuit aussi : son texte reste foncé. */}
-        <TexteFonce style={[text(16, berryFonts.titre), styles.compte]}>Vie {reste}/{total}</TexteFonce>
-        <Image source={imageNette(BONBONS[reste ? 'rose' : 'vert'])} accessible={false} style={styles.bonbon} />
+        <TexteFonce style={[text(18, berryFonts.titre), styles.compte]}>Vie {reste} sur {total}</TexteFonce>
+        <Image source={imageNette(BONBONS[reste ? 'jaune' : 'vert'])} accessible={false} style={styles.bonbon} />
       </View>
     </View>
   );
@@ -51,9 +52,9 @@ const styles = StyleSheet.create({
   // Fond blanc : le nom se lisait mal sur les rayons roses.
   etiquette: { backgroundColor: c.blanc, borderRadius: 16, paddingHorizontal: 14, paddingVertical: 1 },
   nom: { color: '#7A0019', textAlign: 'center' },
-  barre: { width: BARRE, height: 36, justifyContent: 'center', marginTop: 2 },
-  dessin: { position: 'absolute', left: 0, top: 0, width: BARRE, height: 36 },
-  plein: { position: 'absolute', left: 0, top: 0, height: 36, overflow: 'hidden', borderTopRightRadius: 18, borderBottomRightRadius: 18 },
-  compte: { alignSelf: 'center', textAlign: 'center', color: '#3A0A14', marginBottom: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.9)' },
-  bonbon: { position: 'absolute', left: -8, top: -2, width: 38, height: 38 },
+  barre: { width: BARRE, height: HAUT, justifyContent: 'center', marginTop: 4 },
+  dessin: { position: 'absolute', left: 0, top: 0, width: BARRE, height: HAUT },
+  plein: { position: 'absolute', left: 0, top: 0, height: HAUT, overflow: 'hidden', borderTopRightRadius: 18, borderBottomRightRadius: 18 },
+  compte: { alignSelf: 'center', textAlign: 'center', color: '#3A0A14', marginBottom: 3, paddingHorizontal: 10, borderRadius: 10, backgroundColor: '#FFFFFF' },
+  bonbon: { position: 'absolute', left: -8, top: -2, width: 44, height: 44 },
 });

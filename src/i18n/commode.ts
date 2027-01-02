@@ -52,7 +52,7 @@ interface Textes {
 /** Les tiroirs de la commode, sur l'accueil. */
 export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
   fr: {
-    compte: ['Ce qui a compté', 'Pourquoi ce chiffre\u00A0?'], demain: ['Demain', 'Préparer ma journée'],
+    compte: ['Ce qui a compté', 'Pourquoi ce chiffre\u00A0?'], demain: ['Ma journée de demain', 'La préparer'],
     conseils: ['Conseils', 'Bon à savoir'], unAutre: 'Un autre',
     faits: [
       ['La dette de sommeil', 'Le sommeil qui manque s’ajoute, nuit après nuit.', 'Van Dongen, 2003'],
@@ -81,7 +81,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     bonbons: { bonbons: ['bonbon', 'bonbons'], etoiles: ['étoile', 'étoiles'] },
   },
   en: {
-    compte: ['What counted', 'Why this number?'], demain: ['Tomorrow', 'Plan my day'],
+    compte: ['What counted', 'Why this number?'], demain: ['My day tomorrow', 'Plan it'],
     conseils: ['Tips', 'Good to know'], unAutre: 'Another one',
     faits: [
       ['Sleep debt', 'Missed sleep adds up, night after night.', 'Van Dongen, 2003'],
@@ -110,7 +110,7 @@ export const TEXTE_COMMODE: Record<AppLanguage, Textes> = {
     bonbons: { bonbons: ['candy', 'candies'], etoiles: ['star', 'stars'] },
   },
   es: {
-    compte: ['Lo que contó', '¿Por qué este número?'], demain: ['Mañana', 'Preparar mi día'],
+    compte: ['Lo que contó', '¿Por qué este número?'], demain: ['Mi día de mañana', 'Prepararlo'],
     conseils: ['Consejos', 'Es bueno saberlo'], unAutre: 'Otro',
     faits: [
       ['La deuda de sueño', 'El sueño que falta se suma, noche tras noche.', 'Van Dongen, 2003'],
