@@ -17,7 +17,7 @@ import { CALME, NORMAL } from '../commode/dessins';
 import { Ouverture } from '../commode/Ouverture';
 import { MOMENTS } from '../commode/preparation';
 import { chiffre, lavande, useMotBonbon } from '../quetes/bonbons';
-import { Calendrier } from '../planning/Calendrier';
+import { majuscule, nomJour } from '../../data/planning';
 import { BocalBonbons } from '../quetes/BoiteBonbons';
 import { CarteJauges } from '../jauges/CarteJauges';
 import { dessinsDe } from '../jauges/dessins';
@@ -28,11 +28,12 @@ const CHAMPIGNON = require('../../../assets/chambre/champignon.webp');
 const COMMODE = require('../../../assets/chambre/commode.webp');
 const TIROIR = require('../../../assets/chambre/tiroir.webp');
 const POIGNEE = require('../../../assets/chambre/poignee.webp');
+const CALENDRIER = require('../../../assets/chambre/calendrier.webp');
 
 const RAYURES = Array.from({ length: 60 }, (_, i) => i);
 
 /** Sous la chambre : le bocal du jour, posé sur la commode, et ses tiroirs. */
-export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges, montrer, onTenir }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre cette quête, seule. */ voirQuete: (id?: number) => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void }) {
+export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges, montrer, onTenir, calendrier }: { k: number; largeur: number; haut: number; bas: number; refaire: () => void; /** Ouvre cette quête, seule. */ voirQuete: (id?: number) => void; /** Ouvre la page des jauges, en Overstimulated. */ voirJauges: () => void; /** Fait défiler jusqu'à ce tiroir. */ montrer: (tiroir: View) => void; /** Un bonbon est tenu : la page ne défile pas. */ onTenir: (tenu: boolean) => void; /** Ouvre le calendrier. */ calendrier: () => void }) {
   const { text, calm } = useBerryStyle();
   const mot = useMotBonbon();
   const { t, jourLong } = useTexteCommode();
@@ -43,11 +44,22 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
   const posees = preparations.find(p => p.pour === pour)?.quetes ?? [];
   const s = useStore();
   const prochaine = useProchaine();
+  // Le prochain rendez-vous, écrit sous le petit calendrier.
+  const jour = effectiveDateStr(bonbonResetHour);
+  const rdv = [...s.evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
+  const quand = rdv && (rdv.date === jour ? 'Aujourd’hui' : majuscule(nomJour(rdv.date)));
   const cache = hideIfLow && estBas(reste, bonbonsMax);
   // Le texte grand a besoin de place : la carte passe alors au-dessus du bocal.
   const police = text(15, berryFonts.bouton);
   const etroit = (police.fontSize ?? 15) > 17;
   const l = 390 * k;
+
+  const petit = (
+    <Pressable accessibilityRole="button" accessibilityLabel={rdv ? `Mon calendrier. Prochain : ${rdv.nom}, ${nomJour(rdv.date)}` : 'Mon calendrier'} onPress={calendrier} style={({ pressed }) => [styles.petit, pressed && styles.appui]}>
+      <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 62 * k, height: 60 * k }} />
+      <View style={styles.date}><Text numberOfLines={1} style={[text(12.5, berryFonts.titre), { color: c.titre }]}>{quand ?? 'Calendrier'}</Text></View>
+    </Pressable>
+  );
 
   return (
     <View style={[styles.bas, { paddingTop: haut + Math.max(74, Math.min(96, 58 * k + 32)), paddingBottom: bas + 40, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
@@ -75,14 +87,13 @@ export function Commode({ k, largeur, haut, bas, refaire, voirQuete, voirJauges,
             {!calm && !etroit && (
               <View style={[styles.objets, { gap: 4 * k }]}>
                 <Image source={LAPIN} accessible={false} resizeMode="contain" style={{ width: 40 * k, height: 67 * k }} />
-                <Image source={CHAMPIGNON} accessible={false} resizeMode="contain" style={{ width: 80 * k, height: 70 * k }} />
+                {petit}
+                <Image source={CHAMPIGNON} accessible={false} resizeMode="contain" style={{ width: 56 * k, height: 49 * k }} />
               </View>
             )}
+            {/* Sans les décorations (écran calme, grandes lettres), le calendrier reste là. */}
+            {(calm || etroit) && <View style={styles.objets}>{petit}</View>}
           </View>
-        </View>
-        <View style={[styles.calendrier, calm && styles.tiroirCalme, { marginHorizontal: 14 * k }]}>
-          <Text accessibilityRole="header" style={[text(21, berryFonts.titre), styles.nombre]}>Mon calendrier</Text>
-          <Calendrier court />
         </View>
         <View style={[calm ? styles.cartes : [styles.commode, { paddingTop: 36 * k, paddingHorizontal: 11 * k, paddingBottom: 14 * k }], { marginHorizontal: 14 * k, gap: (calm ? 11 : 19) * k }]}>
           {!calm && <Image source={COMMODE} accessible={false} resizeMode="stretch" style={{ position: 'absolute', left: -8 * k, right: -8 * k, top: -4 * k, width: 378 * k, height: 39 * k }} />}
@@ -177,7 +188,8 @@ const styles = StyleSheet.create({
   texte: { color: c.texte, textAlign: 'center' },
   nombre: { color: c.titre, textAlign: 'center' },
   cartes: { marginTop: 14 },
-  calendrier: { marginTop: 14, gap: 10, padding: 14, borderRadius: 20, backgroundColor: c.papier, boxShadow: '0px 5px 0px #F4B9D6', zIndex: 1 },
+  petit: { alignItems: 'center' },
+  date: { marginTop: -4, paddingHorizontal: 8, paddingVertical: 1, borderRadius: 10, backgroundColor: c.blanc },
   tiroir: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingLeft: 20, paddingRight: 12, paddingTop: 10, paddingBottom: 14, zIndex: 1 },
   tiroirCalme: { borderRadius: 24, borderWidth: 2, borderColor: '#DDD2EA', backgroundColor: c.blanc },
   appui: { transform: [{ translateY: 3 }], opacity: 0.88 },
