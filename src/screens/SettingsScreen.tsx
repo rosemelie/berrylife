@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Platform, Share, StyleSheet } from 'react-native';
+import { Alert, Linking, Platform, Share, StyleSheet } from 'react-native';
 import { Image, Pressable, ScrollView, Text, TextInput, View } from '../nuit/rn';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
@@ -58,6 +58,13 @@ function confirmer(titre: string, message: string, oui: string, faire: () => voi
 }
 
 /** Toutes les données de l'application, dans un fichier lisible. Sur téléphone, on choisit où l'envoyer. */
+const ADRESSE = 'berrylife.service@gmail.com';
+/** Ouvre un message déjà adressé. Dans la même page : un nouvel onglet resterait blanc sur l'écran d'accueil d'un iPad. */
+function ecrire() {
+  const lien = `mailto:${ADRESSE}?subject=${encodeURIComponent('Berry Life')}`;
+  if (Platform.OS === 'web') window.location.href = lien; else Linking.openURL(lien).catch(() => {});
+}
+
 async function exporter() {
   const donnees = JSON.stringify(Object.fromEntries(Object.entries(useStore.getState()).filter(([, v]) => typeof v !== 'function')), null, 2);
   if (Platform.OS !== 'web') { await Share.share({ message: donnees }).catch(() => {}); return; }
@@ -360,6 +367,10 @@ export function SettingsScreen() {
                 {!store.restrictedMode && <Bande bande="coeurs" dessin={FRAISETTE} titre="Premium" aide="ce qu’il ajoute" onPress={() => nav.navigate('Premium')} />}
               </Carte>
             )}
+            <Carte>
+              <Ouvrir label="Nous écrire" aide={ADRESSE} onPress={ecrire} />
+              <Note>Une idée, un bug ? On lit tout, mais pas tout de suite. Si c’est urgent pour toi, touche « Besoin d’aide ? » en haut.</Note>
+            </Carte>
           </>
         )}
       </ScrollView></Passage>
