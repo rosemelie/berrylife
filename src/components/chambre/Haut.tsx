@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, StyleSheet } from 'react-native';
 import { Image, Pressable, Text, View } from '../../nuit/rn';
 import Svg, { Path } from 'react-native-svg';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DESSINS_COMPAGNONS } from '../../data/dessinsCompagnons';
 import { useBerryStyle } from '../../hooks/useBerryStyle';
 import { useMouvementReduit, useSansAnimation } from '../../hooks/useSansAnimation';
@@ -42,6 +43,7 @@ export function Haut({ page, k, parler, descendre, calendrier, question, mainten
   const jour = effectiveDateStr(useStore(s => s.bonbonResetHour));
   const prochain = [...evenements].filter(x => x.date >= jour).sort((a, b) => a.date.localeCompare(b.date) || (a.heure ?? '').localeCompare(b.heure ?? ''))[0];
   const { text, calm } = useBerryStyle();
+  const insets = useSafeAreaInsets();
   const { companion, userName } = useStore();
   const { nom, corps, content, bulle } = DESSINS_COMPAGNONS[companion];
   const immobile = useSansAnimation();
@@ -112,14 +114,12 @@ export function Haut({ page, k, parler, descendre, calendrier, question, mainten
   const prenom = userName.trim();
   const milieu = page.l / 2;
   // Le compagnon reste petit, debout sur le tapis : la chambre se voit autour.
-  const haut = Math.min(page.h * 0.37, 420);
+  const haut = Math.min(page.h * 0.41, 460, page.h - 385);
   const pied = Math.max(page.h * 0.16, 132);
   const kc = haut / 400;
   const cadre = (x: number, bas: number, l: number, h: number) => ({ position: 'absolute', left: milieu + (x - 195) * kc, bottom: pied + (bas - 64) * kc, width: l * kc, height: h * kc }) as const;
-  // Le calendrier est accroché au mur, à la place qu'avaient les cadres. La bulle s'arrête avant lui.
-  const gaucheCalendrier = gaucheMur + 339 * kMur - 60;
-  const gaucheBulle = page.l < 560 ? 14 : milieu - 170;
-  const largeurBulle = Math.min(256, Math.max(200, gaucheCalendrier - gaucheBulle - 4));
+  // La bulle est au milieu, au-dessus de la tête. Le calendrier est accroché en haut à gauche, face à la fenêtre.
+  const largeurBulle = Math.min(300, page.l - 48);
 
   return (
     <View accessibilityLabel={`La chambre de ${nom}`} style={[styles.haut, { height: page.h, backgroundColor: calm ? '#FFF3F6' : '#FFDCE9' }]}>
@@ -127,8 +127,8 @@ export function Haut({ page, k, parler, descendre, calendrier, question, mainten
         ? <Image source={COLLINE} accessible={false} resizeMode="stretch" style={[styles.decor, { width: 1200 * kColline, height: 660 * kColline, left: milieu - 600 * kColline, bottom: -505 * kColline }]} />
         : <Image source={MUR} accessible={false} resizeMode="stretch" style={[styles.decor, { width: MUR_VU.l * kMur, height: 1084 * kMur, left: gaucheMur, bottom: 0 }]} />}
 
-      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon planning. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon planning'} onPress={calendrier} style={[styles.calendrier, { top: page.h - 553 * kMur, left: gaucheCalendrier }]}>
-        <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 88 * kMur, height: 84 * kMur }} />
+      <Pressable accessibilityRole="button" accessibilityLabel={prochain ? `Mon planning. Prochain : ${prochain.nom}, ${nomJour(prochain.date)}` : 'Mon planning'} onPress={calendrier} style={[styles.calendrier, { top: insets.top + 14 }]}>
+        <Image source={CALENDRIER} accessible={false} resizeMode="contain" style={{ width: 74, height: 70 }} />
         {prochain && (
           <View style={styles.prochain}>
             <Text style={[text(13, berryFonts.titre), { color: c.titre }]}>{prochain.date === jour ? 'Aujourd’hui' : majuscule(nomJour(prochain.date))}</Text>
@@ -161,7 +161,7 @@ export function Haut({ page, k, parler, descendre, calendrier, question, mainten
         </>
       )}
 
-      <View style={{ position: 'absolute', bottom: pied + haut - 8, left: gaucheBulle, width: largeurBulle }}>
+      <View style={{ position: 'absolute', bottom: pied + haut - 8, left: milieu - largeurBulle / 2, width: largeurBulle }}>
         {/* Toucher la bulle ouvre la discussion. */}
         <BulleCompagnon entier compacte compagnon={bulle} nom={nom} texte={merci ?? `Coucou${prenom ? ` ${prenom}` : ''}\u00A0!\n${question.replace('-', '-\u2060')}`} onFini={parler} />
       </View>
@@ -203,7 +203,7 @@ function Coeur({ rang, k, cadre, fini }: { rang: number; k: number; cadre: objec
 
 const styles = StyleSheet.create({
   haut: { overflow: 'hidden' },
-  calendrier: { position: 'absolute', width: 120, alignItems: 'center' },
+  calendrier: { position: 'absolute', left: 8, width: 104, alignItems: 'center' },
   maintenant: { alignSelf: 'stretch', minHeight: 62 },
   prochain: { marginTop: 2, maxWidth: '100%', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 12, borderWidth: 2.5, borderColor: '#562618', backgroundColor: c.papier, alignItems: 'center' },
   decor: { position: 'absolute', pointerEvents: 'none' },

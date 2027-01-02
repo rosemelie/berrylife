@@ -19,7 +19,7 @@ export function HomeScreen() {
   const prochaine = useProchaine();
   const voirQuete = (quete?: number) => nav.navigate('Quête', { quete });
   // Une seule chose à faire, écrite en grand : d'abord le questionnaire, puis la prochaine quête.
-  const maintenant = !fait ? { label: morningQuiz ? 'Dire comment je vais' : 'Préparer ma journée', onPress: () => voirQuete() }
+  const maintenant = !fait ? { label: 'Commencer ma journée', onPress: () => voirQuete() }
     : prochaine ? { label: 'Ma prochaine quête', onPress: () => voirQuete(prochaine.id) } : undefined;
   const insets = useSafeAreaInsets();
   const sansAnimation = useSansAnimation();
@@ -49,7 +49,7 @@ export function HomeScreen() {
     <View ref={vue} collapsable={false} style={styles.page} onLayout={({ nativeEvent: { layout } }) => setPage({ l: layout.width, h: layout.height })}>
       {page.l > 0 && (
         <ScrollView ref={defile} scrollEnabled={!tenu} scrollEventThrottle={16} onScroll={e => { position.current = e.nativeEvent.contentOffset.y; }} showsVerticalScrollIndicator={false}>
-          <Haut question={!fait ? 'Comment vas-tu\u00A0?' : prochaine ? 'On continue\u00A0?' : 'On papote\u00A0?'} maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Planning', { onglet: 'mois' })} />
+          <Haut question={!fait ? (morningQuiz ? '5 petites questions, et je prépare ta journée.' : 'On prépare ta journée\u00A0?') : prochaine ? 'On continue\u00A0?' : 'On papote\u00A0?'} maintenant={maintenant} page={page} k={k} parler={() => nav.navigate('Compagnon')} descendre={() => defile.current?.scrollTo({ y: page.h, animated: !sansAnimation })} calendrier={() => nav.navigate('Planning', { onglet: 'mois' })} />
           <Commode k={Math.min(page.l / 390, 1.5)} largeur={page.l} haut={insets.top} bas={0} refaire={() => nav.navigate('Quête', { refaire: true })} voirQuete={voirQuete} voirJauges={() => nav.navigate('Jauges')} montrer={montrer} onTenir={setTenu} />
         </ScrollView>
       )}
